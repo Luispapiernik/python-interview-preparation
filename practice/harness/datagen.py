@@ -117,7 +117,7 @@ def cmd_money(a):
         "total_by_currency": {k: str(v) for k, v in sorted(totals.items())},
         "total_in_chf_round_each_half_even": str(chf_even),
         "total_in_chf_round_each_half_up": str(chf_up),
-        "note": "Each row converted to CHF (amount * chf_per_unit), rounded to 0.01, then summed. About 1 row in 200 "
+        "note": "Each row converted to CHF (amount * chf_per_unit), rounded to 0.01, then summed. About 1 row in 700 "
                 "lands exactly on half a rappen, so HALF_EVEN and HALF_UP give different totals — which one is right "
                 "is a business/contract decision, and rounding once at the end gives a third answer.",
         "total_in_chf_round_once_at_end_half_even": str(chf_raw.quantize(Decimal("0.01"), ROUND_HALF_EVEN)),

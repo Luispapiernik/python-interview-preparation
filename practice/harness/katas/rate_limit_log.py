@@ -21,6 +21,8 @@ def brute(times, limit, window):
     return out
 
 
+# limit stays at 1..4 for every n, so `kata.py time` can't tell list.pop(0) from deque.popleft().
+# To see the difference, use bench.py with a limit that grows with n (drill D6.6).
 def gen(rng, n):
     t, times = 0, []
     for _ in range(n):

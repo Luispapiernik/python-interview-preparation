@@ -130,9 +130,7 @@ services:
 
   jaeger:
     profiles: ["obs"]
-    image: jaegertracing/all-in-one:latest
-    environment:
-      COLLECTOR_OTLP_ENABLED: "true"
+    image: cr.jaegertracing.io/jaegertracing/jaeger:2.23.0      # v2: UI and storage in one process, OTLP on by default
     ports: ["16686:16686", "4317:4317", "4318:4318"]
 
   pgvector:

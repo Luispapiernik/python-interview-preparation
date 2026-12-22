@@ -7,4 +7,5 @@ if [ ! -s "$PGDATA/PG_VERSION" ]; then
   PGPASSWORD=replicator pg_basebackup -h postgres -U replicator -D "$PGDATA" -R -X stream -P
   chmod 0700 "$PGDATA"
 fi
-exec postgres -c hot_standby=on
+# max_connections must be at least the primary's value (200 in docker-compose.yml) or the standby refuses to start.
+exec postgres -c hot_standby=on -c max_connections=200

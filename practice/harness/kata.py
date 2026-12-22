@@ -13,6 +13,7 @@ Your solution file defines solve(*args) (or the name given with --func).
   python kata.py list
   python kata.py show top_k                         # prints the prompt and starts the clock
   python kata.py test top_k my_top_k.py             # 300 random cases vs the oracle, smallest failing case shown
+                                                    # (inputs up to n = 8; use --max-n 25 for lru_cache_ops)
   python kata.py time top_k my_top_k.py             # timing table + growth exponent across sizes
   python kata.py done top_k                         # stops the clock, prints elapsed time
 
