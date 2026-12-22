@@ -204,6 +204,21 @@ With `(customer_id, created_at)` the date filter becomes an index condition rath
 
 **Result: ~41s → ~200ms.**
 
+### The same thing as a repeatable procedure
+
+When a query is slow:
+
+1. Capture the exact SQL and representative parameter values.
+2. Run `EXPLAIN (ANALYZE, BUFFERS)` in a safe environment; remember that `ANALYZE` executes the query.
+3. Find the most expensive nodes and examine their actual rows, loops, and buffers.
+4. Compare estimated rows with actual rows.
+5. Determine whether the problem is too many rows, too many pages, repeated work, sorting, hashing, or lock/wait time outside the plan.
+6. Check whether the predicates match existing index definitions.
+7. Check statistics and data distribution.
+8. Change one thing at a time and measure again.
+
+Do not start by forcing a particular join algorithm or disabling sequential scans. First understand why the optimizer chose the plan it did.
+
 ---
 
 ## 6. Where to find the slow queries in the first place

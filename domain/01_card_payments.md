@@ -321,6 +321,114 @@ Q: Why must amounts be stored as integer minor units with a currency?
 
 ---
 
+## 10b. A reliable payment workflow, step by step
+
+The rules above, assembled into one design. The reasons behind each step — why a timeout proves nothing, why delivery is at least once — are derived in `foundations/06_distributed_systems.md`.
+
+Consider an API that allows a customer to pay an invoice. The architecture includes:
+
+- A Django API.
+- A relational database.
+- A payment provider.
+- A background worker and message broker.
+- An event consumer that updates invoice projections and sends notifications.
+
+The desired business outcome is: one logical payment request must not charge the customer twice, and the invoice must eventually reflect the confirmed payment.
+
+### Identify the uncertainty
+
+The API calls the provider. The provider may charge the customer, but the response may be lost. Therefore the API cannot infer from a timeout that no charge occurred.
+
+### Define the logical operation
+
+The client creates one payment intent and supplies an idempotency key. The server binds that key to a canonical request hash and a durable payment-operation record.
+
+The key identifies the logical payment, not an individual network attempt.
+
+### Use a state machine
+
+A simplified state machine might be:
+
+```text
+created
+   |
+   v
+pending_provider_confirmation
+   |                 \
+   v                  v
+succeeded           failed
+   |
+   v
+invoice_settlement_pending
+   |
+   v
+completed
+```
+
+Real payment workflows need more states, including unknown/needs-reconciliation, authorization, capture, refund, cancellation, and provider-specific statuses. The important point is that an ambiguous timeout should not automatically become `failed` if the provider may have completed the charge.
+
+### Make provider calls idempotent
+
+Send the same stable operation key to the payment provider if supported. If the provider supports idempotency, it can return the original result for repeated requests with that key.
+
+If it does not, use a stable merchant reference and a reconciliation process to query whether the payment exists before retrying a potentially duplicate charge.
+
+### Persist intent before asynchronous work
+
+The API creates the payment operation in the local database and commits it. If the provider call is performed asynchronously, write an outbox event in the same transaction.
+
+A worker consumes the event and attempts the provider operation. The worker uses a stable idempotency key and records the outcome.
+
+### Handle unknown outcomes explicitly
+
+If the provider call times out:
+
+- Do not assume the charge failed.
+- Mark the operation as `unknown` or `pending_reconciliation`.
+- Retry safely with the same provider idempotency key, or query by merchant reference.
+- Reconcile provider state with local state.
+
+This is an example of designing for uncertainty rather than converting uncertainty into a false business fact.
+
+### Publish the result through an outbox
+
+When the payment is confirmed, one local database transaction:
+
+1. Marks the payment operation as succeeded.
+2. Updates the invoice/payment relationship as appropriate.
+3. Inserts `PaymentSucceeded` into the outbox.
+
+The outbox publisher sends the event. Consumers deduplicate by event ID and apply their own local effects transactionally.
+
+### Choose ordering scope
+
+Events for one payment or invoice should be processed in the order required by that entity's state machine. There is no need to globally serialize every payment in the platform.
+
+Partition by `payment_id` or another key that matches the invariant. If multiple payment operations can affect one invoice, the invoice's own invariant may require serialization at the invoice boundary as well.
+
+### Define degradation
+
+- Payment authorization/capture: fail closed when the provider outcome is unknown; show a pending state rather than claiming success or failure prematurely.
+- Invoice display: show the last confirmed state and communicate that confirmation is pending.
+- Notifications: retry asynchronously; do not block the payment response on email delivery.
+- Analytics: buffer or drop under overload according to business importance.
+
+### What guarantees does this design actually provide?
+
+A defensible guarantee statement might be:
+
+- The API accepts one logical payment operation per idempotency key and rejects reuse with a different request.
+- The provider request uses a stable idempotency/reference key where supported.
+- Local payment state changes and outbox intent commit atomically.
+- Event publication is at least once.
+- Consumers deduplicate events transactionally with their local effects.
+- Payment state is reconciled against the provider when outcomes are ambiguous.
+- The design does not claim global exactly-once delivery across every service.
+
+This is much stronger than saying "we use exactly-once processing."
+
+---
+
 ## 11. Connect it to your Bold work — rehearse this
 
 > "At Bold I built the flows for new POS terminal models on AWS. The terminal talks MQTT to IoT Core, the rules engine routes to Lambda, and our backend talks to the acquiring side. The parts I'd point at are the ones that exist because payments fail in specific ways: authorizations that come back after the terminal has given up, which we resolve with timeout reversals; voids versus refunds depending on whether the transaction has cleared; and idempotency at every hop, because MQTT is at-least-once and the acquirer retries too. Card data stays out of our services — we handle tokens and masked PANs — which keeps most of the system out of PCI scope."

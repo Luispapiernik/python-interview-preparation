@@ -18,7 +18,7 @@ A bug where the outcome depends on the relative timing of concurrent operations.
 
 ### A4 — Virtual memory (5 pts)
 
-Virtual memory: each process sees a private contiguous address space, translated to physical memory by OS + MMU via page tables. Page: the fixed translation unit (~4 KiB). Page fault: the trap when a process touches an unmapped page; the OS resolves it by allocating/loading. Thrashing: working set exceeds RAM → continuous faulting/swapping → throughput collapse. RSS = physical pages actually resident; virtual size = address space reserved. **Alert on RSS** (and swap activity) — virtual size is mostly noise.
+Virtual memory: each process has its own private address space, translated to physical memory by OS + MMU via page tables. Page: the fixed translation unit (~4 KiB). Page fault: the trap when a process touches an unmapped page; the OS resolves it by allocating/loading. Thrashing: working set exceeds RAM → continuous faulting/swapping → throughput collapse. RSS = physical pages actually resident; virtual size = address space reserved. **Alert on RSS** (and swap activity) — virtual size is mostly noise.
 
 ### A5 — Durability gap (5 pts)
 
@@ -30,7 +30,7 @@ Virtual memory: each process sees a private contiguous address space, translated
 
 ### B1 — Floats and money (5 pts)
 
-IEEE 754 is binary scientific notation with a fixed mantissa; 0.1 and 0.2 have infinite binary expansions and are stored rounded, so their sum differs from rounded 0.3. Rules: compare with tolerance (`math.isclose`), never `==`; money is decimal-exact by nature → `decimal.Decimal` with explicit rounding, or integer minor units — because ledgers require exact sums, and binary floats cannot represent decimal cents exactly.
+IEEE 754 is binary scientific notation with a fixed mantissa; 0.1 and 0.2 have infinite binary expansions and are stored rounded, so their sum differs from rounded 0.3. Rules: compare *computed* floats with a justified tolerance (`math.isclose`), not `==`; money follows exact decimal accounting rules → `decimal.Decimal` with explicit rounding, or integer minor units — because ledgers require exact sums, and binary floats cannot represent decimal cents exactly.
 
 ### B2 — Text (5 pts)
 
@@ -66,7 +66,7 @@ Writes create new row versions stamped with creator (xmin) and eventually delete
 
 ### C4 — Exactly-once (6 pts)
 
-Two Generals: over a lossy channel, the final acknowledgment can always be the lost one, so certain mutual knowledge never terminates — **exactly-once delivery is impossible**. Menu: at-most-once (no retry — loss possible), at-least-once (retry on doubt — duplicates guaranteed). Construction of exactly-once *effect*: at-least-once delivery + idempotency key (the operation's unique id) stored **under a unique constraint in the same transaction as the side effect** — the constraint, not application logic, makes replays no-ops. Full marks: "same transaction" and "unique constraint" both present.
+Two Generals: over a lossy channel, the final acknowledgment can always be the lost one, so certain mutual knowledge is never reached. For the sender, a missing ack never proves the operation didn't happen — so **exactly-once *delivery* can't be assumed**. Menu: at-most-once (no retry — loss possible), at-least-once (retry on doubt — duplicates guaranteed). Construction of exactly-once *effect*: at-least-once delivery + idempotency key (the operation's unique id) stored **under a unique constraint in the same transaction as the side effect** — the constraint, not application logic, makes replays no-ops. Full marks: "same transaction" and "unique constraint" both present.
 
 ### C5 — Consistency ladder + CAP (6 pts)
 

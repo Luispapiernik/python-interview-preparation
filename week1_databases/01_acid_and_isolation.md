@@ -311,6 +311,36 @@ Now `SELECT count(*) FROM oncall WHERE on_call;` → **`0`**. Invariant broken, 
 
 **Rerun the identical sequence with `ISOLATION LEVEL SERIALIZABLE`.** The second `COMMIT` fails with `could not serialize access due to read/write dependencies among transactions`. That is SSI catching the dangerous dependency structure. Seeing this once will fix it in your memory permanently.
 
+### Experiment 5 — cause a deadlock on purpose
+
+| Session 1 | Session 2 |
+|---|---|
+| `BEGIN;` | `BEGIN;` |
+| `UPDATE accounts SET balance=balance-1 WHERE id='A';` | |
+| | `UPDATE accounts SET balance=balance-1 WHERE id='B';` |
+| `UPDATE accounts SET balance=balance+1 WHERE id='B';` *(waits for session 2)* | |
+| | `UPDATE accounts SET balance=balance+1 WHERE id='A';` *(waits for session 1 → cycle)* |
+| | → after about a second, one of the two gets `ERROR: deadlock detected` |
+
+MVCC didn't prevent it: these are two *writers*. Now repeat it with both sessions updating `A` first and `B` second. The second session simply waits, and nobody dies — that is what "consistent lock order" buys.
+
+### Experiment 6 — a forgotten transaction stops VACUUM
+
+```sql
+CREATE TABLE bloat AS SELECT g AS id, repeat('x', 100) AS payload FROM generate_series(1, 200000) g;
+```
+
+| Session 1 | Session 2 |
+|---|---|
+| `BEGIN ISOLATION LEVEL REPEATABLE READ;` | |
+| `SELECT count(*) FROM bloat;` *(the snapshot is taken here — now leave it open)* | |
+| | `UPDATE bloat SET payload = 'y' WHERE id % 2 = 0;` |
+| | `VACUUM VERBOSE bloat;` → reports 100,000 dead rows that **cannot be removed yet** |
+| `COMMIT;` | |
+| | `VACUUM VERBOSE bloat;` → now they are removed |
+
+Session 1 did nothing but read, once — and it kept 100,000 dead versions alive. That is what an idle transaction in a notebook does to a production table.
+
 ---
 
 ## 7. Connecting this to your own work

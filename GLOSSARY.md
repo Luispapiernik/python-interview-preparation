@@ -42,6 +42,27 @@ A hardware signal that suspends the CPU's current execution to run a kernel hand
 ### Kernel
 The core of the operating system: the always-resident, privileged program that manages memory, schedules threads, mediates hardware access, and enforces isolation. User programs interact with it only through system calls.
 
+### Program counter
+The CPU register holding the address of the next instruction to execute (also *instruction pointer*). Branches, loops and calls work by changing it.
+
+### Instruction set architecture (ISA)
+The contract between software and a processor family: the instructions, registers and addressing rules a program may rely on. x86-64 and AArch64 (64-bit ARM) are the common ones; machine code for one doesn't run on the other.
+
+### Locality of reference
+The tendency of programs to reuse recently accessed data (*temporal locality*) and data next to it (*spatial locality*). Caches, page-based storage and the speed of contiguous arrays all depend on it.
+
+### Translation lookaside buffer (TLB)
+A small CPU cache of recent virtual-to-physical address translations. A hit avoids walking the page tables in memory; it caches *translations*, while the L1–L3 caches hold *data*.
+
+### Copy-on-write (COW)
+Sharing one physical copy between several owners until one of them writes, at which point the writer gets its own copy. It makes `fork()` cheap, because a child doesn't copy its parent's memory up front.
+
+### Resident set size (RSS)
+The part of a process's memory that is in physical RAM right now. Compare *virtual size*, the address space it has reserved, which can be far larger. RSS is the number to watch for growth.
+
+### Zombie process
+A process that has exited but whose parent hasn't collected its exit status with `wait()`. It uses no CPU or memory, only an entry in the process table. An *orphan* is the opposite case: still running, but its parent has died.
+
 ---
 
 ## Data representation
@@ -69,6 +90,15 @@ A function mapping arbitrary-size input to a fixed-size value such that equal in
 
 ### Serialization
 Converting an in-memory data structure into a byte sequence that can be stored or transmitted, and back (deserialization). Formats trade off human readability (JSON, YAML), compactness and schema evolution (Protocol Buffers, Avro), and self-description; deserializing *untrusted* bytes with a format that can encode arbitrary objects (Python pickle) is code execution.
+
+### Mojibake
+Garbled text produced by decoding bytes with the wrong encoding — `Ã©` where `é` was written is UTF-8 read as Latin-1. The bytes are intact; the interpretation is wrong.
+
+### Grapheme cluster
+What a reader perceives as one character. It may consist of several Unicode code points (a letter plus a combining accent, or an emoji with a skin tone), which is why `len(text)` can disagree with what a user counts.
+
+### Message framing
+The rule that lets a receiver find where one message ends and the next begins inside a byte stream: a length prefix, a delimiter or fixed-size records. TCP provides none, so every protocol on top of it defines its own.
 
 ---
 
@@ -112,6 +142,21 @@ The situation where the item at the front of an ordered queue delays every item 
 
 ### NAT (Network Address Translation)
 A router technique rewriting private source addresses to a shared public address (tracking the mapping per connection), which conserves IPv4 addresses and incidentally blocks unsolicited inbound connections — the reason peer-to-peer protocols need hole-punching or relays.
+
+### ARP (Address Resolution Protocol)
+How an IPv4 host finds the MAC address of a neighbour on its local network. For a remote destination, it resolves the *gateway's* address, not the destination's. IPv6 uses Neighbor Discovery instead.
+
+### MTU (maximum transmission unit)
+The largest packet a link carries, commonly 1500 bytes on Ethernet and less inside tunnels and VPNs. TCP sizes its segments to fit (the *MSS*). When path-MTU discovery is blocked, small requests work and large ones hang.
+
+### CIDR notation
+An address plus the number of leading bits that identify the network: `10.0.0.0/16` fixes 16 bits and leaves 16 for hosts (65,536 addresses).
+
+### Ephemeral port
+The temporary local port the operating system assigns to an outgoing connection. The range is finite, so opening connections without reusing them can exhaust it.
+
+### Bandwidth-delay product (BDP)
+Bandwidth × round-trip time: how much data must be in flight to keep a path full. At 100 Mbit/s and 100 ms it is 1.25 MB; a window smaller than that caps throughput however fast the link is.
 
 ---
 
@@ -171,6 +216,21 @@ An umbrella term for non-relational data stores, usefully split by data model: k
 ### ORM (Object-Relational Mapper)
 A library mapping database rows to program objects and generating SQL from object operations (Django ORM, SQLAlchemy). It removes boilerplate and injection risk at the cost of hiding query costs — the N+1 problem (one query per object in a loop) being the canonical failure.
 
+### Functional dependency
+`X → Y`: whenever two rows agree on X they must agree on Y. It states a rule of the domain, not a pattern in today's data, and it is the tool normalization is defined with.
+
+### Grain of a table
+What exactly one row represents: one order, one order line, one customer per day. Stating the grain of every input is how you detect a join that will multiply rows before it corrupts a SUM.
+
+### Three-valued logic
+SQL's logic of TRUE, FALSE and UNKNOWN. Comparing with NULL gives UNKNOWN, and `WHERE` keeps only TRUE — which explains `IS NULL` and the `NOT IN` trap.
+
+### Database checkpoint
+The point at which all pages changed before a certain WAL position have been written to the data files, so crash recovery can start replaying from there. A *commit* makes one transaction durable; a checkpoint limits how much log must be replayed.
+
+### Bloom filter
+A compact structure that answers "definitely not present" or "possibly present". False positives happen, false negatives don't. LSM storage engines use it to skip files that can't contain a key.
+
 ---
 
 ## Distributed systems
@@ -220,6 +280,42 @@ The propagation of "slow down" from an overloaded consumer back to producers —
 ### Circuit breaker
 A resilience pattern that stops calling a failing dependency after an error threshold (open state), fails fast for a cooldown, then probes with limited traffic (half-open) before resuming. It prevents a slow dependency from consuming all callers' threads and gives the dependency room to recover.
 
+### Partial failure
+Some components fail while others keep working — the defining difficulty of distributed systems. The caller often can't tell whether the remote side failed, is slow, or finished and lost its reply.
+
+### FLP impossibility
+In a fully asynchronous system, no deterministic consensus protocol can guarantee that it terminates if even one process may crash (Fischer, Lynch, Paterson). Real protocols stay safe always and make progress when the network behaves.
+
+### PACELC
+CAP extended to normal operation: if there is a **P**artition, choose **A**vailability or **C**onsistency; **E**lse choose **L**atency or **C**onsistency. The second half is the trade-off you pay on every request.
+
+### Replication lag
+How far a replica is behind the primary, in time, bytes or log position. It is why a read from a replica may miss a write that was just acknowledged.
+
+### Split-brain
+Two nodes both believing they are the leader and both accepting writes for the same data. Majority elections keep two leaders from being elected in the same term; *fencing* stops the old one from acting.
+
+### Distributed lease
+Ownership granted for a limited time and renewed by heartbeat, so a crashed holder frees it automatically. A paused holder can still wake up after expiry and act, which is why it needs a fencing token.
+
+### Fencing token
+A number that increases with every ownership grant and is checked **by the protected resource**, which rejects any request carrying a lower token than it has already seen. It stops a stale lease holder from writing.
+
+### CRDT (conflict-free replicated data type)
+A data type whose merge operation makes concurrently modified replicas converge to the same value without coordination: grow-only counters, observed-remove sets, collaborative text.
+
+### Causal consistency
+Operations related by cause and effect are seen in that order everywhere — a reply never appears before the message it answers. Concurrent operations may be seen in different orders.
+
+### Anti-entropy
+Background comparison and repair of replicas, often using Merkle trees to find the differing ranges cheaply. *Read repair* does the same opportunistically when a read finds replicas that disagree.
+
+### Monotonic clock
+A clock that only moves forward, for measuring elapsed time (`time.monotonic()`). Use it for timeouts and durations; a wall clock (`time.time()`) can jump when it is corrected.
+
+### Deadline propagation
+Passing the time left for the whole operation to each downstream call, instead of giving every hop its own timeout. Work stops when the original caller has given up.
+
 ---
 
 ## Python language and runtime
@@ -268,6 +364,12 @@ A class declaration replacing the per-instance `__dict__` with fixed storage for
 
 ### Dataclass
 A decorator generating boilerplate (`__init__`, `__eq__`, `__repr__`, ordering, hashing) from class-level type annotations. `frozen=True` yields immutable, hashable instances (value objects); `slots=True` adds the memory optimization; validation at runtime is *not* included — that's pydantic's job at trust boundaries.
+
+### Code object
+The immutable, compiled form of a block of Python: bytecode, constants and names. A *function object* wraps one together with its globals, defaults and closure; a *frame* is one execution of it.
+
+### Free-threaded Python
+A CPython build without the Global Interpreter Lock, so threads can run Python code in parallel. Experimental in 3.13, officially supported since 3.14, and not the default build.
 
 ---
 

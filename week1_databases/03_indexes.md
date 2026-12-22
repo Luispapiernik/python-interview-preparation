@@ -179,6 +179,17 @@ Because an UPDATE writes a new row version (Day 1, §5), every index normally ge
 
 Postgres indexes the referenced side (it's a primary key) but **not the referencing column**. `DELETE FROM merchants WHERE id = 42` must check `payments.merchant_id` for children — without an index on it, that's a sequential scan of `payments` per deleted merchant, under lock. Index your foreign-key columns unless you've decided not to.
 
+### Index the endpoint, not the model
+
+"Every foreign key and every filter field gets an index" is a guess. Start from the queries your endpoints really run:
+
+- Which columns do they filter on, and in which combinations?
+- Which column do they sort by, and with what `LIMIT`?
+- What fraction of the table comes back? (If it's a large part of it, the index won't help.)
+- Is the table read-heavy or write-heavy? Every index is paid for on every write.
+
+`GET /customers/{id}/orders?status=open&sort=-created_at` asks for one index: `(customer_id, status, created_at DESC)`. Three single-column indexes on the same fields would cost more on every write and answer it worse. Later, check `pg_stat_user_indexes` for indexes with `idx_scan = 0` and drop the ones that aren't there to enforce a constraint.
+
 ---
 
 ## 5. Why an index isn't used (the diagnostic list)
