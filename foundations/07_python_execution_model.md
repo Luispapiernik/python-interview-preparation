@@ -768,7 +768,7 @@ items = []
 print(sys.getrefcount(items))
 ```
 
-Be careful: passing the object to `sys.getrefcount` can itself add a temporary reference, so up to Python 3.13 the displayed count is typically one higher than a naive count of your visible names; from 3.14 on the interpreter often *borrows* the reference and the extra one disappears. It is a CPython-specific diagnostic, not a portable application-level way to reason about ownership.
+This prints `2`, not `1`: one reference from the name `items`, and a temporary one because the object is the argument of the call. Up to Python 3.13 the result is always one higher than a count of your visible names. Since 3.14 the extra one can disappear, but only when the argument is a **local variable of a function**: the interpreter may then *borrow* the reference, which means that it passes the pointer without changing the count. At module level, as here, it is still included. `getrefcount` is a CPython-specific diagnostic, not a portable application-level way to reason about ownership.
 
 Reference counting makes many object destructions deterministic in ordinary CPython cases. But it cannot reclaim a cycle solely by waiting for reference counts to reach zero.
 
@@ -793,11 +793,13 @@ print(gc.get_threshold())
 print(gc.get_count())
 ```
 
+The collector sorts containers into three generations by age and examines the young ones often. `get_threshold()` returns the limits that trigger an examination: `(2000, 10, 10)` since Python 3.13, `(700, 10, 10)` before. The first number means: examine the youngest objects when 2,000 more containers were created than freed. `get_count()` returns the current state of the three counters, so its output changes from run to run.
+
 Most application code should not need to manually tune the collector. First understand the lifetime and reference graph; optimize only after measurement.
 
 #### Why `__del__` is not a reliable cleanup strategy
 
-A finalizer such as `__del__` may run when an object is being finalized, but its timing and behavior can be complicated by cycles, interpreter shutdown, resurrection, and implementation differences.
+A finalizer such as `__del__` may run when an object is being finalized, but its timing and behavior can be complicated by cycles, interpreter shutdown, resurrection (the finalizer stores `self` somewhere, so the object stays alive), and implementation differences.
 
 External resources need an explicit lifetime boundary. Files, sockets, locks, and database transactions should be managed with context managers or explicit close/commit/rollback operations.
 
