@@ -16,3 +16,4 @@ site/assets/content.js
 __pycache__/
 *.pyc
 .venv/
+*.tmp
