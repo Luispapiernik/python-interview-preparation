@@ -1,0 +1,16 @@
+# Idempotency done wrong: "if the key isn't there, insert it" in two concurrent requests
+-- No unique constraint. Both requests check, both see nothing, both charge.
+-- setup
+DROP TABLE IF EXISTS idem;
+CREATE TABLE idem (key text NOT NULL, charge_id int NOT NULL);
+-- steps
+A: BEGIN ISOLATION LEVEL {level}
+B: BEGIN ISOLATION LEVEL {level}
+A: SELECT count(*) FROM idem WHERE key = 'k-42' -> a_seen
+B: SELECT count(*) FROM idem WHERE key = 'k-42' -> b_seen
+A: INSERT INTO idem SELECT 'k-42', 1 WHERE {a_seen} = 0
+B: INSERT INTO idem SELECT 'k-42', 2 WHERE {b_seen} = 0
+A: COMMIT
+B: COMMIT
+-- check
+SELECT count(*) AS charges_for_k42, 1 AS correct FROM idem WHERE key = 'k-42'

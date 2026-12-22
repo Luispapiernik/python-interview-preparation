@@ -1,0 +1,152 @@
+# Practice infrastructure. Postgres always starts; everything else is opt-in by profile.
+#
+#   docker compose up -d                                   # Postgres 17 on :5432 (lab/lab, db lab)
+#   docker compose --profile replica up -d                 # + streaming replica on :5433 (replication-lag drills)
+#   docker compose --profile pool up -d                    # + PgBouncer (transaction pooling) on :6432
+#   docker compose --profile cache up -d                   # + Redis on :6379
+#   docker compose --profile mq up -d                      # + RabbitMQ :5672, UI http://localhost:15672 (guest/guest)
+#   docker compose --profile sqs up -d                     # + ElasticMQ (SQS API) on :9324
+#   docker compose --profile mqtt up -d                    # + Mosquitto :1883, websockets :9001
+#   docker compose --profile chaos up -d                   # + Toxiproxy API :8474, proxies :15432 pg, :16379 redis, :11883 mqtt, :15673 rabbit
+#   docker compose --profile obs up -d                     # + Prometheus :9090, Grafana :3000, Jaeger :16686 (OTLP 4317/4318)
+#   docker compose --profile vector up -d                  # + Postgres 17 with pgvector on :5434 (lab/lab) — drill D11.5
+#   docker compose --profile cache --profile chaos up -d   # profiles combine
+#   docker compose down -v                                 # stop and wipe all data
+#
+# DSN for the harness tools:  export DSN=postgresql://lab:lab@127.0.0.1:5432/lab
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: lab
+      POSTGRES_PASSWORD: lab
+      POSTGRES_DB: lab
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - pg_stat_statements.track=all
+      - -c
+      - log_min_duration_statement=200
+      - -c
+      - log_lock_waits=on
+      - -c
+      - deadlock_timeout=1s
+      - -c
+      - wal_level=replica
+      - -c
+      - max_wal_senders=5
+      - -c
+      - max_connections=200
+    ports: ["5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./config/pg-primary-init.sh:/docker-entrypoint-initdb.d/01-init.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lab -d lab"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  postgres-replica:
+    profiles: ["replica"]
+    image: postgres:17
+    user: postgres
+    environment:
+      PGDATA: /var/lib/postgresql/data
+    entrypoint: ["/bin/bash", "/replica.sh"]
+    ports: ["5433:5432"]
+    volumes:
+      - pgreplica:/var/lib/postgresql/data
+      - ./config/pg-replica.sh:/replica.sh:ro
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  pgbouncer:
+    profiles: ["pool"]
+    image: edoburu/pgbouncer:latest
+    environment:
+      DATABASE_URL: postgres://lab:lab@postgres:5432/lab
+      POOL_MODE: transaction
+      MAX_CLIENT_CONN: "1000"
+      DEFAULT_POOL_SIZE: "10"
+      AUTH_TYPE: scram-sha-256
+      LISTEN_PORT: "6432"
+    ports: ["6432:6432"]
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  redis:
+    profiles: ["cache"]
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    ports: ["6379:6379"]
+
+  rabbitmq:
+    profiles: ["mq"]
+    image: rabbitmq:3-management
+    ports: ["5672:5672", "15672:15672"]
+
+  elasticmq:
+    profiles: ["sqs"]
+    image: softwaremill/elasticmq-native
+    ports: ["9324:9324", "9325:9325"]
+
+  mosquitto:
+    profiles: ["mqtt"]
+    image: eclipse-mosquitto:2
+    ports: ["1883:1883", "9001:9001"]
+    volumes:
+      - ./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+
+  toxiproxy:
+    profiles: ["chaos"]
+    image: ghcr.io/shopify/toxiproxy:2.9.0
+    command: ["-host=0.0.0.0", "-config=/config/toxiproxy.json"]
+    ports: ["8474:8474", "15432:15432", "16379:16379", "11883:11883", "15673:15673"]
+    volumes:
+      - ./config/toxiproxy.json:/config/toxiproxy.json:ro
+
+  prometheus:
+    profiles: ["obs"]
+    image: prom/prometheus:latest
+    ports: ["9090:9090"]
+    volumes:
+      - ./config/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    extra_hosts: ["host.docker.internal:host-gateway"]
+
+  grafana:
+    profiles: ["obs"]
+    image: grafana/grafana:latest
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+    ports: ["3000:3000"]
+    volumes:
+      - ./config/grafana-datasources.yml:/etc/grafana/provisioning/datasources/ds.yml:ro
+
+  jaeger:
+    profiles: ["obs"]
+    image: jaegertracing/all-in-one:latest
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports: ["16686:16686", "4317:4317", "4318:4318"]
+
+  pgvector:
+    profiles: ["vector"]
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: lab
+      POSTGRES_PASSWORD: lab
+      POSTGRES_DB: lab
+    ports: ["5434:5432"]
+    volumes:
+      - pgvectordata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:
+  pgreplica:
+  pgvectordata:

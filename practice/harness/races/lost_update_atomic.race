@@ -1,0 +1,15 @@
+# The same two debits as one atomic UPDATE each — no read in the application
+-- Under READ COMMITTED B waits, then re-reads the row and applies on top of A. Under REPEATABLE READ? Predict.
+-- setup
+DROP TABLE IF EXISTS acct;
+CREATE TABLE acct (id int PRIMARY KEY, balance int NOT NULL CHECK (balance >= 0));
+INSERT INTO acct VALUES (1, 100);
+-- steps
+A: BEGIN ISOLATION LEVEL {level}
+B: BEGIN ISOLATION LEVEL {level}
+A: UPDATE acct SET balance = balance - 30 WHERE id = 1 AND balance >= 30 RETURNING balance
+B: UPDATE acct SET balance = balance - 50 WHERE id = 1 AND balance >= 50 RETURNING balance
+A: COMMIT
+B: COMMIT
+-- check
+SELECT balance AS final, 20 AS correct FROM acct WHERE id = 1

@@ -1,0 +1,15 @@
+# Idempotency done right: the unique key decides, inside the same transaction as the effect
+-- Watch B: it does NOT fail immediately. It BLOCKS until A's transaction ends, then gets its answer.
+-- Variant to try: change B's INSERT to "... ON CONFLICT (key) DO NOTHING RETURNING charge_id".
+-- setup
+DROP TABLE IF EXISTS idem;
+CREATE TABLE idem (key text PRIMARY KEY, charge_id int NOT NULL);
+-- steps
+A: BEGIN ISOLATION LEVEL {level}
+B: BEGIN ISOLATION LEVEL {level}
+A: INSERT INTO idem VALUES ('k-42', 1)
+B: INSERT INTO idem VALUES ('k-42', 2)
+A: COMMIT
+B: COMMIT
+-- check
+SELECT count(*) AS charges_for_k42, max(charge_id) AS winner FROM idem WHERE key = 'k-42'

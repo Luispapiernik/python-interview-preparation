@@ -1,0 +1,6 @@
+[
+  {"name": "postgres",  "listen": "0.0.0.0:15432", "upstream": "postgres:5432",  "enabled": true},
+  {"name": "redis",     "listen": "0.0.0.0:16379", "upstream": "redis:6379",     "enabled": true},
+  {"name": "mosquitto", "listen": "0.0.0.0:11883", "upstream": "mosquitto:1883", "enabled": true},
+  {"name": "rabbitmq",  "listen": "0.0.0.0:15673", "upstream": "rabbitmq:5672",  "enabled": true}
+]

@@ -1,0 +1,27 @@
+[project]
+name = "payments-refactor"
+version = "0.1.0"
+requires-python = ">=3.11"
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "mypy>=1.10", "ruff>=0.5", "import-linter>=2"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.importlinter]
+root_package = "src"
+
+[[tool.importlinter.contracts]]
+name = "Domain depends on nothing external"
+type = "forbidden"
+source_modules = ["src.domain"]
+forbidden_modules = [
+    "src.application", "src.infrastructure", "src.entrypoints",
+    "sqlalchemy", "boto3", "fastapi", "requests", "sqlite3", "urllib",
+]
+
+[[tool.importlinter.contracts]]
+name = "Layers point inward"
+type = "layers"
+layers = ["src.entrypoints", "src.infrastructure", "src.application", "src.domain"]

@@ -1,0 +1,17 @@
+# Write skew: two payouts each check the daily limit, each insert — together they break it
+-- Daily payout limit per merchant = 1000. Each transaction reads the sum, sees room, inserts.
+-- No row is updated by both, so row locks can't help. Which level stops it?
+-- setup
+DROP TABLE IF EXISTS payouts;
+CREATE TABLE payouts (id serial PRIMARY KEY, merchant int NOT NULL, amount int NOT NULL);
+-- steps
+A: BEGIN ISOLATION LEVEL {level}
+B: BEGIN ISOLATION LEVEL {level}
+A: SELECT coalesce(sum(amount), 0) FROM payouts WHERE merchant = 1 -> a_sum
+B: SELECT coalesce(sum(amount), 0) FROM payouts WHERE merchant = 1 -> b_sum
+A: INSERT INTO payouts (merchant, amount) SELECT 1, 800 WHERE {a_sum} + 800 <= 1000
+B: INSERT INTO payouts (merchant, amount) SELECT 1, 700 WHERE {b_sum} + 700 <= 1000
+A: COMMIT
+B: COMMIT
+-- check
+SELECT coalesce(sum(amount), 0) AS paid_out, 1000 AS limit_ FROM payouts WHERE merchant = 1

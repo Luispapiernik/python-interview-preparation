@@ -1,0 +1,11 @@
+# Phantom: the same range query returns a new row inside one transaction
+-- setup
+DROP TABLE IF EXISTS pay;
+CREATE TABLE pay (id serial PRIMARY KEY, status text NOT NULL);
+INSERT INTO pay (status) VALUES ('pending'), ('pending'), ('settled');
+-- steps
+A: BEGIN ISOLATION LEVEL {level}
+A: SELECT count(*) AS pending_first FROM pay WHERE status = 'pending'
+B: INSERT INTO pay (status) VALUES ('pending')
+A: SELECT count(*) AS pending_second FROM pay WHERE status = 'pending'
+A: COMMIT
