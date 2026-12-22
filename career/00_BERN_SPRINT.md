@@ -24,10 +24,25 @@ How the practice works — the loop, the failure-first protocol, the evidence fi
 |---|---|---|
 | **Review queue** | 15 min | Hub → *Review queue*. Only your debts: lapsed cards, missed exam and quiz questions. |
 | **CV walk** | 15 min | One CV line, four layers, three follow-ups, recorded (`career/02_knowledge_ownership.md` §9). |
-| **Theory** | 60 min | The day's chapter, its **simulators** and its **chapter quiz**. |
+| **Theory** | 60 min | The day's chapter, read by its gaps (see *How to read a long chapter* below), its **simulators** and its **chapter quiz**. |
 | **Drill** | 45 min | The drill(s) listed for the day — hard stop at 60 min. Prediction first, number at the end. The hub shows them under the chapter and on *Today*. |
 | **Lab** | 90 min | The day's pypay milestone. On the day after an exam: port the practice-day winners into pypay with an ADR (the 48-hour rule). |
 | **Search & speak** | 45 min | Applications (target 6–10/week) + 15 min in the **interview simulator**. |
+
+## How to read a long chapter in the time you have
+
+Since December 2026 every chapter explains its topic completely, so most are 6,000–12,000 words: 40 to 70 minutes of plain reading, more when you run the code. You don't need all of it every time. **Let the self-check decide what you read:**
+
+| Step | Time | What |
+|---|---|---|
+| 1. Cold test | 10 min | Open the chapter at its *Self-check* and answer out loud, before reading. Mark each question *Got it*, *Shaky* or *Missed* |
+| 2. Summaries | 5–10 min | Read only the *section in one minute* blocks, in order |
+| 3. Read the gaps | 30–45 min | Read in full the sections behind *Shaky* and *Missed* (the *Where?* button jumps there) and any summary you couldn't explain to a colleague. Run their code |
+| 4. Close | 5 min | Answer the missed questions again without looking. What still fails goes to the review queue |
+
+- **A topic that is new to you** (often infrastructure, protocols or DDD): read it in full, in two sittings, and move the optional drill.
+- **A day with two chapters:** do steps 1 and 2 for both first, then spend step 3 on the weaker one.
+- **Before an interview:** only the summaries, the 🎯 boxes and `CHEATSHEET.md`.
 
 ## The practice day (~6 h, then take the evening off)
 
@@ -43,7 +58,7 @@ How the practice works — the loop, the failure-first protocol, the evidence fi
 
 Exam in the morning (closed book — the evidence is in your head now) → mark it against the answer key → misses go to the review queue → applications → 15 min interview simulator on the week's track.
 
-**Four rules:**
+**Five rules:**
 
 1. **The lab never stalls for theory.** If a proof needs a chapter, read that chapter that day — the calendar is a default, not a cage.
 2. **No exam before its practice day.** Two evidence files must pass `evidence.py check` first; the hub shows the count on the exam page.
