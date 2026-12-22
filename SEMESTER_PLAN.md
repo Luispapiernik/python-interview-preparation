@@ -6,6 +6,8 @@
 >
 > **Practice before every exam (added November 2026):** each week of this plan maps to a practice unit in `practice/` (Foundations → U0, Databases → U1, Python → U2 … Protocols → U8, Tooling → U9, Domain → U10). Do the unit's drills on the days you read their chapters, and run its practice day before the exam. Start with `practice/00_PRACTICE_SYSTEM.md`.
 >
+> **Chapters are long because they are complete.** Read by your gaps: self-check first, then the *section in one minute* blocks, then the sections you couldn't explain. The method is in `career/00_BERN_SPRINT.md`, "How to read a long chapter in the time you have".
+>
 > **The three standing rules of the semester:**
 >
 > 1. **The review queue is daily and non-negotiable** — 15 minutes, first thing. It holds only your debts (lapsed cards + missed exam questions).

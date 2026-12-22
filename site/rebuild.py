@@ -230,7 +230,7 @@ def extract_cards(md_text, d):
         i += 1
 
     # pattern B: ### Q1: "..."  blocks (deep dive files)
-    for m in re.finditer(r'^###\s+Q\d*[:.]?\s*"?(.+?)"?\s*$\n(.*?)(?=^###\s|^##\s|\Z)',
+    for m in re.finditer(r'^###\s+Q(?:\d+[:.]?|:)\s*"?(.+?)"?\s*$\n(.*?)(?=^###\s|^##\s|\Z)',
                          md_text, flags=re.M | re.S):
         cards.append(dict(q=m.group(1).strip(), a=m.group(2).strip()[:2600], kind="interview"))
 
@@ -292,7 +292,23 @@ def parse_exam(md_text, answers):
 # "Docker namespaces", "SQL aggregate"): never auto-linked bare, only in the unambiguous phrases below.
 AMBIGUOUS_BARE = {"process", "signal", "port", "page", "operation", "scope", "namespace", "list", "queue",
                   "stack", "heap", "repository", "protocols", "generators", "normalization", "image",
-                  "container", "aggregate", "entity", "transaction", "index", "snapshot"}
+                  "container", "aggregate", "entity", "transaction", "index", "snapshot",
+                  "bit", "trie", "cursor", "lazy", "optimistic", "pessimistic", "structural", "future", "task", "frame",
+                  "executor", "driving", "invariant", "variance", "precision", "recall", "certificate",
+                  "authorization", "binding", "offset", "capture", "void", "drift", "region", "head",
+                  "readiness", "saturation", "utilisation", "the knee", "london", "issuer", "wheel", "pickle",
+                  "pod", "salting", "interchange", "churn", "hotspot", "ratchet", "ingress", "last will",
+                  "testament", "compaction", "conflation", "shuffle", "cardinality", "aliasing", "profiler",
+                  "spawn", "fork", "rebalance", "clearing", "settlement", "refund", "bin", "pan", "sic", "rfc",
+                  "cid", "az", "ci", "cd", "redis", "metaclasses", "selectivity", "sentinel", "sweeper",
+                  "fan-out", "lwt", "misfire", "nonce", "tombstone", "tokenization", "finalizer", "keyset"}
+# Text in parentheses that only names the context of a term ("Offset (Kafka)"), so it is not an alias for it.
+CONTEXT_ONLY = {"kafka", "payments", "messaging", "code", "python", "django", "spark", "container", "memory",
+                "redis", "redis cluster", "amqp", "asyncio", "multiprocessing", "gil", "infrastructure",
+                "data processing", "quality rule", "test anti-pattern", "web server", "in a join",
+                "of a metric label or field", "of unit testing", "pgbouncer", "numpy", "mqtt", "ci/cd", "ci", "cd",
+                "core", "supporting", "generic", "primary and secondary", "tracing and sampling", "on read",
+                "card payment", "vector search", "`concurrent.futures`", "`contextvars`", "`traceparent`"}
 EXTRA_ALIASES = {
     "process": ["OS process", "child process", "worker process"],
     "signal": ["Unix signal", "POSIX signal", "SIGTERM", "SIGKILL", "SIGINT"],
@@ -313,7 +329,19 @@ EXTRA_ALIASES = {
     "transaction": ["database transaction", "DB transaction"],
     "index": ["database index", "B-tree index", "composite index", "covering index", "partial index",
               "secondary index", "unique index", "GIN index", "BRIN index"],
-    "snapshot": ["snapshot isolation", "MVCC snapshot", "transaction snapshot"],
+    "snapshot": ["MVCC snapshot", "transaction snapshot"],
+    "trie-prefix-tree": ["prefix trie"],
+    "offset-kafka": ["Kafka offset", "consumer offset", "committed offset"],
+    "certificate-x509": ["TLS certificate", "X.509 certificate"],
+    "authorization-clearing-and-settlement": ["card authorization"],
+    "capture-card-payment": ["partial capture"],
+    "drift-infrastructure": ["configuration drift", "infrastructure drift"],
+    "optimistic-and-pessimistic-locking": ["optimistic locking", "optimistic lock", "pessimistic lock"],
+    "lazy-and-eager-loading": ["lazy loading"],
+    "keyset-cursor-pagination": ["keyset pagination", "cursor pagination"],
+    "structural-and-nominal-typing": ["nominal subtyping"],
+    "readiness-and-liveness-probes": ["readiness probe", "liveness probe"],
+    "cardinality-of-a-metric-label-or-field": ["label cardinality", "high cardinality"],
 }
 # phrases that contain a glossary alias but mean something else: matched first and left unlinked
 NO_LINK = ["flame graph", "lock-in", "failure injection", "fault injection", "fault-injection"]
@@ -336,7 +364,8 @@ def parse_glossary():
         if paren:
             aliases.add((paren.group(1) + " " + paren.group(3)).strip())
             for part in re.split(r"\s*/\s*|\s*,\s*", paren.group(2)):
-                aliases.add(part.strip())
+                if part.strip().lower() not in CONTEXT_ONLY:
+                    aliases.add(part.strip())
             base = paren.group(1).strip()
         for part in re.split(r"\s+and\s+|,\s+|\s+vs\s+|\s*/\s*", base):
             part = part.strip()
