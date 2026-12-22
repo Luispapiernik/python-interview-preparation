@@ -28,6 +28,8 @@ def brute(amount, denoms):
     return f(amount)
 
 
+# amount and coin system are random at every size, so the exponent of `kata.py time` means nothing here.
+# To measure the growth, use bench.py with amount = n and one fixed coin system (drill D6.5).
 def gen(rng, n):
     pool = [[1, 3, 4], [5, 10, 20, 50, 100, 200, 500], [2, 7, 11], [3, 5], [1, 5, 6, 9], [4, 6]]
     d = tuple(rng.choice(pool))

@@ -2,7 +2,7 @@
 
 **Two parts. Part 1 after T-Week 1, Part 2 after T-Week 2.**
 **90 minutes each. No notes. Answer out loud first, then write.**
-**100 points per part.** Target ≥ 80.
+**100 points per part.** Target ≥ 80 in each. Score the two parts separately; the bonus Section I is outside both.
 
 ---
 
@@ -14,7 +14,7 @@
 
 **A2. (3)** Why is message framing your problem in TCP but not in UDP or WebSockets?
 
-**A3. (5)** What is TIME_WAIT, why does it exist (two reasons), and what is the *correct* fix for exhaustion? Why is kernel tuning the wrong instinct?
+**A3. (5)** What is TIME_WAIT, why does it exist (two reasons), and what is the *correct* fix when a service runs out of local ports because of it? Why is kernel tuning the wrong instinct?
 
 **A4. (3)** You see thousands of sockets in `CLOSE_WAIT`. What does that tell you specifically, and where do you look?
 
@@ -26,11 +26,11 @@
 
 **B1. (4)** Safe vs idempotent. Which methods are which? Why isn't PATCH idempotent?
 
-**B2. (4)** `no-cache` vs `no-store`. Why is confusing them a security problem, not just a performance one?
+**B2. (4)** `Cache-Control: no-cache` vs `no-store`. Why is confusing them a security problem, not just a performance one?
 
-**B3. (3)** What does `Vary` do? What specifically breaks without `Vary: Authorization` on a CDN?
+**B3. (3)** What does `Vary` do? What specifically can go wrong when a CDN caches a personalised response without `Vary: Authorization`, and which header is the better protection?
 
-**B4. (4)** How do ETags give you optimistic concurrency? Which status code, and what database concept is this equivalent to?
+**B4. (4)** How do ETags give you optimistic concurrency on a write? Which status code reports the conflict, and what database concept is this equivalent to?
 
 **B5. (5)** Explain head-of-line blocking at **three** layers, and how HTTP/3 resolves it.
 
@@ -44,9 +44,9 @@
 
 **C2. (3)** Why must client→server frames be masked? What attack does it prevent?
 
-**C3. (5)** WebSocket vs SSE vs long polling. Give three reasons SSE is often the better choice, and what it gives you for free.
+**C3. (5)** WebSocket vs SSE (Server-Sent Events) vs long polling. Give three reasons SSE is often the better choice, and what it gives you for free.
 
-**C4. (6)** Two app instances, two users on different instances, one message. Describe the problem and the solution. Then name four operational concerns beyond message delivery.
+**C4. (6)** A chat over WebSockets: two app instances, two users on different instances, one message. Describe the problem and the solution. Then name four operational concerns beyond message delivery, each with its answer.
 
 **C5. (6)** ⚠️ Describe MQTT QoS 0, 1, and 2 — the packet flow for each. Then: **why is QoS 2 usually the wrong choice, and what do you use instead?**
 
@@ -82,7 +82,7 @@
 
 **E3. (6)** `select_related` vs `prefetch_related` — the rule and the *reason*. How do you catch N+1 in development and prevent regression in CI?
 
-**E4. (3)** What does Django's `F()` prevent? What database concept is that?
+**E4. (3)** What does Django's `F()` prevent, for example in `update(stock=F("stock") - 1)`? What database concept is that?
 
 **E5. (3)** ⚠️ What does FastAPI do differently with `def` vs `async def` handlers? What's the symptom of blocking the event loop, and why doesn't it appear in tests?
 
@@ -96,9 +96,9 @@
 
 **F3. (4)** What is a distributed monolith? Name its three tells.
 
-**F4. (5)** Give the Strangler Fig steps in order. Which step dominates the effort, and why do you do it while still in-process?
+**F4. (5)** Give the steps of a Strangler Fig extraction (moving one part of a monolith into its own service) in order. Which step dominates the effort, and why do you do it while the code is still in-process?
 
-**F5. (5)** Cache stampede vs penetration vs avalanche — mechanism and fix for each.
+**F5. (5)** Cache failures: stampede vs penetration vs avalanche — mechanism and fix for each.
 
 **F6. (3)** Offset vs cursor pagination — give two reasons offset is worse.
 
@@ -114,7 +114,7 @@
 
 **G3. (3)** Why can't you average p99 across instances to get a fleet p99?
 
-**G4. (3)** Head vs tail sampling. Why is tail-based better?
+**G4. (3)** Head vs tail sampling of traces. Why is tail-based better?
 
 **G5. (6)** ⚠️ Define SLI, SLO, SLA, and error budget. At 99.9% over 30 days, how much downtime is budgeted? **What organisational argument does an error budget resolve, and how?** Why is 100% the wrong target?
 
@@ -128,7 +128,7 @@
 
 **H2. (3)** What *is* a branch, physically? Why does rebase change commit hashes, and what rule follows?
 
-**H3. (4)** What is `reflog` and what can it recover? What does `git bisect run` do, and how many runs for a 1000-commit range?
+**H3. (4)** What is `reflog`, what can it recover, and what can it not? What does `git bisect run` do, and how many runs for a 1000-commit range?
 
 **H4. (5)** What is OIDC federation in GitHub Actions, and what problem does it eliminate? Why does it matter more than any other pipeline hardening?
 
@@ -165,4 +165,4 @@
 - **C5 and C7 must be ✅ fluent, not merely correct.** Those two are the ones that convert Cloud 1/4 into a real answer.
 - **G5 (error budgets)** is the strongest seniority signal in Part 2. If it isn't fluent, redo Day 11.
 
-**Answers map to the `Self-check` section of each day's file.**
+**Answers:** `exams/EXAM_tooling_ANSWERS.md` has a model answer, the points and the usual mistakes for every question. Open it only after you have finished a part. The questions also match the `Self-check` section of each day's file.

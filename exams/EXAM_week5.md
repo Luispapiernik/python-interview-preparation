@@ -15,7 +15,7 @@
 
 **A3. (4)** Core vs supporting vs generic subdomain. Give the strategy for each and explain why the classification is fundamentally a budgeting decision.
 
-**A4. (6)** What is an Anticorruption Layer and when do you need one? **Give a concrete example from your own experience.** What's the design rule that tells you an ACL has leaked?
+**A4. (6)** What is an Anticorruption Layer (ACL) and when do you need one? **Give a concrete example from your own experience.** What's the design rule that tells you an ACL has leaked?
 
 ---
 
@@ -69,7 +69,7 @@
 
 **E1. (4)** Why do quality attributes drive architecture more than features? Name five, with the design choice each drives. Why p99 rather than average?
 
-**E2. (4)** What are the sections of an ADR? Which two are most valuable and why? Why are ADRs immutable?
+**E2. (4)** What are the sections of an ADR (architecture decision record)? Which two are most valuable and why? Why are ADRs immutable?
 
 **E3. (3)** What is a fitness function? Give three concrete examples. Why does documented-but-unenforced architecture decay?
 
@@ -81,11 +81,13 @@
 
 ## Section F — Applied (bonus, 15 pts)
 
-**F1. (5)** Sketch the bounded contexts for a POS payments company. For each: is it core, supporting, or generic? What does "transaction" mean inside it? Which relationships need an ACL?
+Not part of the 100 points. Write its score separately.
+
+**F1. (5)** Sketch the bounded contexts for a POS payments company (POS = point of sale: it offers card terminals to shops and processes the payments). For each: is it core, supporting, or generic? What does "transaction" mean inside it? Which relationships need an ACL?
 
 **F2. (5)** You inherit a 200k-line Django monolith. The business wants to extract payments into its own service. Walk through your approach — how you'd find the boundary, how you'd migrate without a big-bang cutover, and what you'd do about the shared database.
 
-**F3. (5)** A colleague argues that hexagonal architecture is over-engineering and you should just use Django models with fat model methods. **Steelman their position properly**, then give your response, then name the question that would decide it.
+**F3. (5)** A colleague argues that hexagonal architecture is over-engineering and you should just use Django models with fat model methods. **Steelman their position properly** (give the strongest version of their argument, one they would agree with), then give your response, then name the question that would decide it.
 
 ---
 
@@ -116,4 +118,4 @@
 | Did I distinguish what I've done from what I've read? | |
 | Did I avoid reciting definitions where a trade-off was wanted? | |
 
-**Answers map to the `Self-check` section of each Week 5 day file.**
+**Answers:** `exams/EXAM_week5_ANSWERS.md` has a model answer, the points and the usual mistakes for every question. Open it only after you have finished. The questions also match the `Self-check` section of each day's file in `week5_architecture/`.

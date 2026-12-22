@@ -146,7 +146,7 @@ Each day: **4h focused study + 1h active recall.** Non-negotiable rule — every
 | 44 | AuthN/AuthZ: sessions vs JWT, OAuth2/OIDC, RBAC, IDOR | `week7_security_design/02_authn_authz.md` |
 | 45 | Applied crypto, secrets management, IAM & cloud hardening | `week7_security_design/03_secrets_crypto_cloud.md` |
 | 46 | The system design interview: method, building blocks, estimation | `week7_security_design/04_system_design_method.md` |
-| 47 | Six timed design drills with model answers (payments, IoT, scheduler) | `week7_security_design/05_system_design_drills.md` |
+| 47 | Seven timed design drills with model answers (payments, IoT, scheduler) | `week7_security_design/05_system_design_drills.md` |
 | 48 | The staff engineer interview: scope, influence, strategy | `week7_security_design/06_staff_engineer.md` |
 | 49 | **Week 7 exam** (incl. one cold 35-min design) + **final mock re-run** | `exams/EXAM_week7.md`, `FINAL_MOCK_INTERVIEW.md` |
 
@@ -161,7 +161,7 @@ Your interview scored **1/4 on Cloud while the same feedback praised your AWS ex
 | Gap | Project that answers it |
 |---|---|
 | Python.Core — *"struggled explaining multi-threading"* | **Fractales** — real `multiprocessing.Pool`, measured chunksize tuning |
-| Solution Architecture 2/4 | **PyCellsLib** — a 5-ABC framework; DIP and OCP before you had the words |
+| Solution Architecture 2/4 | **PyCellsLib** — a framework of four abstract classes and a coordinator; DIP and OCP before you had the words |
 | DDD/Hexagonal (CV claims) | **Comics Translator** — your own TODO describes ports and adapters |
 | Inheritance / LSP | **AlgebraicObject** — Semigroup→Monoid→Group |
 | Interpreter internals | **Turing Machine (C++)** |
@@ -186,7 +186,7 @@ Genuinely new here: **WebSockets · MQTT · gRPC/protobuf · MVC · OpenTelemetr
 
 | Block | Duration | What you do |
 |---|---|---|
-| **Read** | 60 min | Work through the day's `.md` file. Do not skim. Stop at every "🎯 Interview answer" box and read it aloud. |
+| **Read** | 60–90 min, two sittings for a long chapter | Work through the day's `.md` file. Do not skim. Stop at every "🎯 Interview answer" box and read it aloud. |
 | **Build** | 90 min | Run the labs. Type the code and SQL yourself — do not copy-paste. Break things deliberately. |
 | **Recall** | 45 min | Close everything. Write the day's key answers from memory. Compare. The gap is your real study list. |
 | **Rehearse** | 45 min | Record yourself answering the day's interview questions **out loud in English.** Play it back once. |
@@ -223,7 +223,7 @@ Senior answer: "ACID is the contract a transaction gives you. The one that actua
 You have unusually good material: payment authorizations/voids/reversions at Bold.co, vendor-agnostic HR/finance middleware with idempotency at Headcount365, PySpark pipelines at Guane, a C++ interpreter, a multiprocessing fractal renderer. Every one of those is a concrete answer to an abstract question. The interviewer noted your professional AWS experience as a *strength* — but scored Cloud 1/4. **You had the evidence and didn't spend it.**
 
 **3. When you don't know, say so — then reason.**
-"I haven't used Terraform in production. I have used CloudFormation via SAM for the Lambda deployments at Bold, so let me tell you what I understand the model to be and you can correct me." That reads as senior. Bluffing reads as junior, and the interviewer will find the edge of your knowledge within two follow-ups regardless.
+"I haven't used Terraform in production. I've built and broken a small setup in a lab, and I know the deployment side from ____ *(what your team really uses)*, so let me tell you what I understand the model to be and you can correct me." That reads as senior. Bluffing reads as junior, and the interviewer will find the edge of your knowledge within two follow-ups regardless.
 
 ---
 

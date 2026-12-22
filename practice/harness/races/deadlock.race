@@ -1,6 +1,7 @@
 # Deadlock: two transfers lock the same two accounts in opposite order
 -- Postgres notices after deadlock_timeout (1 s by default) and kills one side with 40P01.
--- Fix to try: always lock accounts in id order (UPDATE … WHERE id IN (1,2) ORDER BY id, or SELECT … FOR UPDATE ordered).
+-- Fix to try: lock both rows in id order first: SELECT … WHERE id IN (1, 2) ORDER BY id FOR UPDATE.
+-- (PostgreSQL has no UPDATE … ORDER BY.)
 -- setup
 DROP TABLE IF EXISTS acct;
 CREATE TABLE acct (id int PRIMARY KEY, balance int NOT NULL);

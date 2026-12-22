@@ -868,6 +868,13 @@ Consequences can include:
 
 This is why long-lived transactions are an operational concern, even if they are not actively executing SQL most of the time.
 
+Not every open transaction holds vacuum back. What counts is whether it still has a snapshot or a transaction ID:
+
+- A Repeatable Read or Serializable transaction keeps its first snapshot until it ends, so it does (§5.10).
+- A transaction that has written something has a transaction ID that is still in progress, so it does too.
+- A long query does, at any isolation level, while it runs.
+- An idle Read Committed transaction that has only read does **not**: each statement takes a new snapshot, and the last one is already gone (§5.9). It still holds locks on the tables it read, so it can block an `ALTER TABLE`.
+
 #### Practical application rule
 
 Do not keep a database transaction open while waiting for a user to fill out a form, while making a slow external HTTP request, or while doing lengthy CPU work unless there is a compelling reason and the consequences are understood.

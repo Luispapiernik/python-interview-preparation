@@ -1,6 +1,10 @@
 # Python Mastery: From Functions to Metaprogramming
 
-> A comprehensive guide for engineers who want to understand Python at its deepest level. This document builds from foundational concepts to advanced metaprogramming, connecting Python's design to its functional programming roots.
+> From functions as values to code that creates classes. Each part uses only what the parts before it explained, so read them in order the first time.
+
+`foundations/07_python_execution_model.md` §3 and §4 introduce scopes, closures and protocols. The short interview versions are the chapters `week2_python/03_decorators_exceptions.md`, `week2_python/04_oop_mro.md` and `week2_python/07_iterators_generators_context.md`. This document is the full reference.
+
+The examples are complete programs with their printed results. They run on Python 3.10 and later, except where a newer version is named.
 
 ---
 
@@ -18,2451 +22,2219 @@
 
 ## Part 1: Foundations - Functions as First-Class Citizens
 
-Before diving into decorators, generators, and metaclasses, you must understand the fundamental principle that makes all of Python's "magic" possible: **functions are objects**.
+Decorators, generators and metaclasses look like separate tricks. They all rest on one fact: **a function is an object**, like a string or a list. You can store it, pass it and return it.
 
 ### 1.1 What Does "First-Class" Mean?
 
-In Python, functions are first-class citizens. This means they can be:
+A value is **first-class** if the language treats it like any other value. For functions this means that you can:
 
-1. **Assigned to variables**
-2. **Passed as arguments to other functions**
-3. **Returned from other functions**
-4. **Stored in data structures**
+1. assign them to a name,
+2. pass them as an argument,
+3. return them from another function,
+4. store them in a data structure.
 
 ```python
-# Functions are objects with attributes
-def greet(name):
-    """A simple greeting function."""
-    return f"Hello, {name}"
+def domestic(amount: int) -> int:
+    """Fee for a payment inside Switzerland."""
+    return 0
 
-# Assign to a variable
-say_hello = greet
-print(say_hello("World"))  # Hello, World
 
-# Functions have attributes
-print(greet.__name__)      # greet
-print(greet.__doc__)       # A simple greeting function.
-print(type(greet))         # <class 'function'>
+def international(amount: int) -> int:
+    """Fee for a payment abroad."""
+    return max(5, amount // 100)
 
-# Store in data structures
-operations = {
-    'add': lambda x, y: x + y,
-    'sub': lambda x, y: x - y,
-    'mul': lambda x, y: x * y,
-}
-print(operations['add'](5, 3))  # 8
+
+fees = {"CH": domestic, "XX": international}      # stored, not called
+
+print(fees["XX"](2_000))                          # looked up, then called
+print(international.__name__, "|", international.__doc__)
 ```
+
+```text
+20
+international | Fee for a payment abroad.
+```
+
+The parentheses make the difference. `international` is the function object; `international(2_000)` calls it. The dictionary replaces a chain of `if country == ...` statements, and adding a country means adding an entry.
 
 ### 1.2 Higher-Order Functions
 
-A **higher-order function** is a function that either:
-
-- Takes one or more functions as arguments, OR
-- Returns a function as its result
-
-This concept comes directly from **lambda calculus** and is foundational to functional programming.
+A **higher-order function** takes a function as an argument or returns one (or both). `sorted(rows, key=...)` is one you use every day: it calls your function to learn how to compare.
 
 ```python
-from typing import Callable, List, TypeVar
+from collections.abc import Callable
 
-T = TypeVar('T')
-R = TypeVar('R')
 
-# A function that takes a function as an argument
-def apply_twice(func: Callable[[T], T], value: T) -> T:
-    """Apply a function twice to a value."""
+def apply_twice(func: Callable[[int], int], value: int) -> int:
     return func(func(value))
 
-def add_ten(x: int) -> int:
-    return x + 10
 
-print(apply_twice(add_ten, 5))  # 25 (5 + 10 + 10)
-
-# A function that returns a function
 def make_multiplier(factor: int) -> Callable[[int], int]:
-    """Factory function that creates multiplier functions."""
     def multiplier(x: int) -> int:
         return x * factor
     return multiplier
 
-double = make_multiplier(2)
-triple = make_multiplier(3)
 
-print(double(5))   # 10
-print(triple(5))   # 15
-print(double(triple(5)))  # 30
+double = make_multiplier(2)
+print(apply_twice(double, 5))
+print(sorted(["bob", "Ana", "cleo"], key=str.lower))
 ```
 
-**The FP Connection**: Higher-order functions are the backbone of functional programming. Python's `map`, `filter`, `reduce`, and `sorted` (with `key=`) are all higher-order functions inherited from Lisp and Haskell.
+```text
+20
+['Ana', 'bob', 'cleo']
+```
+
+`Callable[[int], int]` is the type of a function that takes one `int` and returns an `int`.
+
+Look at `make_multiplier`. When `double(5)` runs, the call `make_multiplier(2)` has long finished. How does `double` still know that `factor` is 2? That is the next section.
 
 ### 1.3 Closures and Lexical Scoping
 
-A **closure** is a function that "remembers" the variables from its enclosing scope, even after that scope has finished executing. This is possible because Python uses **lexical scoping** (also called static scoping).
+**Lexical scoping** means: which variable a name refers to is decided by where the function is **written**, not by where it is called. An inner function can use the variables of the function around it.
+
+A **closure** is an inner function together with the outer variables it uses. Python stores such a variable in a small object called a **cell**. Both functions refer to the cell, so it survives when the outer function returns:
 
 ```python
-def outer_function(message: str):
-    """The outer function defines a variable."""
+from collections.abc import Callable
 
-    def inner_function():
-        """The inner function 'closes over' the outer variable."""
-        print(f"Message: {message}")
 
-    return inner_function
+def make_multiplier(factor: int) -> Callable[[int], int]:
+    def multiplier(x: int) -> int:
+        return x * factor
+    return multiplier
 
-# The outer function has finished executing, but...
-my_func = outer_function("Hello from the closure!")
-my_func()  # Message: Hello from the closure!
 
-# The closure still has access to 'message'
-print(my_func.__closure__)  # (<cell at 0x...: str object at 0x...>,)
-print(my_func.__closure__[0].cell_contents)  # Hello from the closure!
+double = make_multiplier(2)
+print(double.__code__.co_freevars)               # names taken from outside
+print(double.__closure__[0].cell_contents)       # the value in the cell
 ```
 
-**Critical Insight**: Closures are why decorators work. When a decorator wraps a function, it creates a closure that "remembers" the original function.
+```text
+('factor',)
+2
+```
+
+This is the mechanism behind every decorator in Part 3: the wrapper is a closure that remembers the original function.
 
 #### The `nonlocal` Keyword
 
-To modify variables in an enclosing scope (not global), use `nonlocal`:
+Reading an outer variable works without any keyword. **Assigning** to it doesn't, because an assignment makes a name local to the function. `nonlocal` says: use the variable of the enclosing function.
 
 ```python
-def counter():
-    """Create a counter using closure."""
+from collections.abc import Callable
+
+
+def make_counter() -> Callable[[], int]:
     count = 0
 
-    def increment():
-        nonlocal count  # Without this, we'd get UnboundLocalError
+    def increment() -> int:
+        nonlocal count          # without this line: UnboundLocalError
         count += 1
         return count
 
     return increment
 
-my_counter = counter()
-print(my_counter())  # 1
-print(my_counter())  # 2
-print(my_counter())  # 3
 
-# Each call to counter() creates a NEW closure
-another_counter = counter()
-print(another_counter())  # 1 (independent state)
+first, second = make_counter(), make_counter()
+print(first(), first(), second())
 ```
+
+```text
+1 2 1
+```
+
+Each call of `make_counter` creates a new cell, so the two counters are independent.
 
 #### Common Closure Pitfall: Late Binding
 
+A closure holds the **variable**, not the value it had at that moment:
+
 ```python
-# WRONG: All functions capture the SAME variable
-functions = []
-for i in range(3):
-    functions.append(lambda: i)
-
-print([f() for f in functions])  # [2, 2, 2] - NOT [0, 1, 2]!
-
-# FIX: Use default argument to capture current value
-functions = []
-for i in range(3):
-    functions.append(lambda x=i: x)  # x captures i's VALUE at each iteration
-
-print([f() for f in functions])  # [0, 1, 2]
+wrong = [lambda: i for i in range(3)]
+right = [lambda i=i: i for i in range(3)]
+print([f() for f in wrong], [f() for f in right])
 ```
+
+```text
+[2, 2, 2] [0, 1, 2]
+```
+
+All three functions in `wrong` share one variable `i`. When they are finally called, the loop has ended and `i` is 2. In `right`, `i=i` is a default argument. Defaults are evaluated when the function is **created**, so each function stores its own value. The bug appears in practice when callbacks or tasks are registered in a loop.
 
 ### 1.4 The LEGB Rule
 
-Python resolves variable names using the LEGB rule:
+When a function reads a name, Python searches four places in this order:
 
-1. **L**ocal: Variables inside the current function
-2. **E**nclosing: Variables in enclosing functions (closures)
-3. **G**lobal: Variables at the module level
-4. **B**uilt-in: Python's built-in names (`len`, `print`, etc.)
+1. **L**ocal: names assigned in the function itself.
+2. **E**nclosing: names of the functions around it.
+3. **G**lobal: names of the module.
+4. **B**uilt-in: `len`, `print` and so on.
+
+Two details that surprise people:
+
+- **Local is decided for the whole function, before it runs.** If there is an assignment to `x` anywhere in the function, `x` is local everywhere in it. Reading it before the assignment raises `UnboundLocalError`, even if a global `x` exists.
+- **A class body is not an enclosing scope for its methods.** A method cannot read a class attribute by its bare name; it needs `self.name` or `ClassName.name`.
 
 ```python
-x = "global"
+class Service:
+    timeout = 5
 
-def outer():
-    x = "enclosing"
+    def wait(self) -> str:
+        try:
+            return str(timeout)          # type: ignore[name-defined]
+        except NameError as error:
+            return f"{error}; self.timeout = {self.timeout}"
 
-    def inner():
-        x = "local"
-        print(f"Inner sees: {x}")  # local
 
-    inner()
-    print(f"Outer sees: {x}")  # enclosing
-
-outer()
-print(f"Module sees: {x}")  # global
+print(Service().wait())
 ```
+
+```text
+name 'timeout' is not defined; self.timeout = 5
+```
+
+More on names and scopes: `foundations/07_python_execution_model.md` §3.
 
 ---
 
 ## Part 2: Iterators, Generators & Lazy Evaluation
 
-In fintech and large-scale data processing, memory is often your most expensive bottleneck. Moving from **Eager Evaluation** (loading everything now) to **Lazy Evaluation** (calculating only what you need, when you need it) is the hallmark of a Senior Engineer.
+A settlement file has 10 GB, and your container has 512 MB of memory. Loading the file is impossible. But you never need all rows at once: you need one row, then the next. **Lazy evaluation** means producing each value only when somebody asks for it.
 
 ### 2.1 The Core Philosophy: Eager vs. Lazy
 
-In traditional imperative programming, when you create a list, the computer allocates memory for every element immediately (**Eager**).
-
-In **Functional Programming** (FP), we treat data as a stream. Concepts like **Lazy Evaluation** (pioneered by languages like Haskell) mean an expression is not evaluated as soon as it is bound to a variable, but when the evaluator is forced to produce a value.
-
-**Why this matters for Fintech:**
-
-| Aspect | Eager (List) | Lazy (Generator) |
+| | Eager (list) | Lazy (generator) |
 |--------|--------------|------------------|
-| **Time Complexity** | Must wait for full load | Start processing immediately |
-| **Memory Complexity** | O(n) | O(1) |
-| **Infinite Sequences** | Impossible | Trivial |
-| **Composability** | Limited | Excellent |
+| When is the work done? | all at once, at creation | one value at a time, on request |
+| Memory | grows with the number of items | constant |
+| First result available | after everything is computed | immediately |
+| Endless sequences | impossible | possible |
+| Can be read twice, `len()`, index | yes | **no** |
 
 ```python
 import sys
 
-# Eager: Creates 10 million integers in memory
-eager_list = [x for x in range(10_000_000)]
-print(f"List size: {sys.getsizeof(eager_list):,} bytes")  # ~89,000,000 bytes
-
-# Lazy: Creates a generator object (tiny)
-lazy_gen = (x for x in range(10_000_000))
-print(f"Generator size: {sys.getsizeof(lazy_gen)} bytes")  # ~200 bytes
+eager = [x * x for x in range(1_000_000)]
+lazy = (x * x for x in range(1_000_000))
+print(f"list object: {sys.getsizeof(eager):,} bytes (without the integers)")
+print(f"generator:   {sys.getsizeof(lazy):,} bytes")
+print(sum(lazy), sum(lazy))
 ```
+
+Output on Python 3.10 (the size of a generator object varies between versions, about 100 to 250 bytes):
+
+```text
+list object: 8,448,728 bytes (without the integers)
+generator:   104 bytes
+333332833333500000 0
+```
+
+The last line shows the price. The first `sum` consumed the generator; the second found nothing and returned 0, **without an error**. If you need the values twice, build a list or create the generator again.
 
 ### 2.2 The Iterator Protocol
 
-To master lazy evaluation, you must distinguish between the **Container** and the **Pointer**.
+A `for` loop works with files, lists, dictionaries and database cursors, because they all follow one agreement, the **iterator protocol**. It has two roles:
 
-**Iterable**: An object capable of returning its members one at a time. It implements `__iter__()` which returns an iterator.
+- An **iterable** can be looped over. Its method `__iter__()` returns an iterator.
+- An **iterator** remembers the position. Its method `__next__()` returns the next value, or raises `StopIteration` when there is none. Its `__iter__()` returns itself, so an iterator can also be used in a `for` loop.
 
-**Iterator**: The object that does the actual work. It remembers its state (where it is in the sequence) and implements both `__iter__()` (returns self) and `__next__()`.
+A book is an iterable; a bookmark is an iterator. Several bookmarks can be in one book.
 
 ```python
-# Demonstrating the protocol manually
-my_list = [1, 2, 3]
+amounts = [10, 20]
 
-# Get an iterator from the iterable
-iterator = iter(my_list)  # Calls my_list.__iter__()
-
-# Get values one by one
-print(next(iterator))  # 1 - Calls iterator.__next__()
-print(next(iterator))  # 2
-print(next(iterator))  # 3
-# print(next(iterator))  # StopIteration exception
-
-# What Python does behind the scenes in a for loop:
-# for x in my_list:
-#     ...
-# Is equivalent to:
-iterator = iter(my_list)
-while True:
+iterator = iter(amounts)             # calls amounts.__iter__()
+while True:                          # this is what a for loop does
     try:
-        x = next(iterator)
-        # ... loop body
+        amount = next(iterator)      # calls iterator.__next__()
     except StopIteration:
         break
+    print(amount)
+
+print(iter(amounts) is iter(amounts), iter(iterator) is iterator)
 ```
+
+```text
+10
+20
+False True
+```
+
+The last line shows the two roles: a list gives a new iterator each time; an iterator gives itself.
 
 #### Building a Custom Iterator
 
 ```python
-class CountDown:
-    """A custom iterator that counts down from n to 0."""
+from collections.abc import Iterator
 
-    def __init__(self, start: int):
+
+class CountDown:
+    def __init__(self, start: int) -> None:
         self.current = start
 
-    def __iter__(self):
-        """Return the iterator object (self)."""
+    def __iter__(self) -> Iterator[int]:
         return self
 
-    def __next__(self):
-        """Return the next value or raise StopIteration."""
+    def __next__(self) -> int:
         if self.current < 0:
             raise StopIteration
-        value = self.current
         self.current -= 1
-        return value
+        return self.current + 1
 
-# Usage
-for num in CountDown(5):
-    print(num)  # 5, 4, 3, 2, 1, 0
 
-# Manual iteration
 countdown = CountDown(3)
-print(next(countdown))  # 3
-print(next(countdown))  # 2
-print(list(countdown))  # [1, 0] - consumes the rest
+print(next(countdown), list(countdown), list(countdown))
 ```
+
+```text
+3 [2, 1, 0] []
+```
+
+`list()` takes what is left after the first `next`. Then the iterator is exhausted and stays so.
 
 #### Separating Iterable from Iterator (Best Practice)
 
-For reusable iterables, separate the container from the iterator:
+A container that should be readable many times must return a **new** iterator from `__iter__`. The shortest way is to write `__iter__` as a generator (next section):
 
 ```python
+from collections.abc import Iterator
+
+
 class TransactionLog:
-    """An iterable container of transactions."""
+    def __init__(self, entries: list[str]) -> None:
+        self._entries = entries
 
-    def __init__(self, transactions: list):
-        self.transactions = transactions
+    def __iter__(self) -> Iterator[str]:
+        for entry in self._entries:
+            yield entry
 
-    def __iter__(self):
-        """Return a NEW iterator each time."""
-        return TransactionLogIterator(self.transactions)
 
-class TransactionLogIterator:
-    """The iterator that maintains state."""
+log = TransactionLog(["tx1", "tx2"])
+print(list(log), list(log))
+```
 
-    def __init__(self, transactions: list):
-        self.transactions = transactions
-        self.index = 0
-
-    def __iter__(self):
-        return self
-
-    def __next__(self):
-        if self.index >= len(self.transactions):
-            raise StopIteration
-        value = self.transactions[self.index]
-        self.index += 1
-        return value
-
-# Now the iterable can be used multiple times
-log = TransactionLog(["tx1", "tx2", "tx3"])
-print(list(log))  # ['tx1', 'tx2', 'tx3']
-print(list(log))  # ['tx1', 'tx2', 'tx3'] - Works again!
+```text
+['tx1', 'tx2'] ['tx1', 'tx2']
 ```
 
 ### 2.3 Generators: The Lazy Powerhouse
 
-Generators are functions that use `yield` instead of `return`. They provide a cleaner syntax for creating iterators.
-
-When a generator function is called, it returns a **generator object** without executing the function body. The function only runs until it hits `yield`, "pauses" its state (including local variables and instruction pointer), and hands the value back to the caller.
-
-```python
-def stream_transaction_logs(file_path: str):
-    """Process a massive file line by line."""
-    with open(file_path, "r") as file:
-        for line_num, line in enumerate(file, 1):
-            # Only ONE line is in RAM at a time
-            yield {
-                "line_num": line_num,
-                "data": line.strip().split(",")
-            }
-
-# Usage - memory efficient even for 10GB files
-for transaction in stream_transaction_logs("huge_ledger.csv"):
-    process(transaction)
-    if transaction["line_num"] >= 1000:
-        break  # Early exit - we never loaded the whole file
-```
+A function that contains `yield` is a **generator function**. Calling it does not run its body. It returns a **generator**, an iterator that runs the body piece by piece: until the next `yield`, then it pauses and keeps its local variables and its position.
 
 #### Generator State Machine
 
 ```python
-def simple_generator():
-    print("Starting...")
+from collections.abc import Iterator
+
+
+def steps() -> Iterator[int]:
+    print("  start")
     yield 1
-    print("Resuming after first yield...")
+    print("  continue")
     yield 2
-    print("Resuming after second yield...")
-    yield 3
-    print("Generator exhausted")
+    print("  end")
 
-gen = simple_generator()
-print(type(gen))  # <class 'generator'>
 
-print(next(gen))  # Starting... -> 1
-print(next(gen))  # Resuming after first yield... -> 2
-print(next(gen))  # Resuming after second yield... -> 3
-# print(next(gen))  # Generator exhausted -> StopIteration
+gen = steps()
+print("created, nothing has run")
+print(next(gen))
+print(next(gen))
+print(next(gen, "exhausted"))        # second argument: value instead of StopIteration
 ```
+
+```text
+created, nothing has run
+  start
+1
+  continue
+2
+  end
+exhausted
+```
+
+The typical use is reading a large file:
+
+```python
+import csv
+import os
+import tempfile
+from collections.abc import Iterator
+
+
+def read_rows(path: str) -> Iterator[dict[str, str]]:
+    with open(path, newline="") as file:
+        yield from csv.DictReader(file)      # one row at a time
+
+
+with tempfile.NamedTemporaryFile("w", suffix=".csv", delete=False) as tmp:
+    tmp.write("id,amount\n1,10.50\n2,-3.00\n3,7.25\n")
+
+for row in read_rows(tmp.name):
+    print(row)
+    if row["id"] == "2":
+        break                                # the rest is never read
+os.unlink(tmp.name)
+```
+
+```text
+{'id': '1', 'amount': '10.50'}
+{'id': '2', 'amount': '-3.00'}
+```
+
+⚠️ **Errors come late.** `read_rows("missing.csv")` raises nothing. The `FileNotFoundError` comes at the first `next()`, perhaps in another part of the program. If you want the check at once, split the function: a normal function checks and then returns an inner generator.
+
+⚠️ **The file stays open while the generator is paused.** After the `break`, it is closed when the generator is freed. If you stop early and need certainty, wrap the generator: `with contextlib.closing(read_rows(path)) as rows:`.
 
 ### 2.4 Generator Expressions
 
-Think of these as **Lazy List Comprehensions**:
+`(x * x for x in numbers)` is a generator written as an expression, like a list comprehension with round brackets. As the only argument of a function it needs no extra brackets:
 
 ```python
-import sys
-
-# List Comprehension (Eager) - DON'T do this for large ranges
-# eager = [x**2 for x in range(10**9)]  # MemoryError!
-
-# Generator Expression (Lazy) - Safe for any size
-lazy = (x**2 for x in range(10**9))
-print(sys.getsizeof(lazy))  # ~200 bytes regardless of range
-
-# They work anywhere an iterable is expected
-print(sum(x**2 for x in range(1000)))  # No intermediate list created
-print(max(x for x in range(1000) if x % 7 == 0))  # 994
+payments = [120, -5, 300]
+print(sum(p for p in payments if p > 0))
+print(any(p < 0 for p in payments))
 ```
+
+```text
+420
+True
+```
+
+`any` stops at the first true value, so with a generator the remaining elements are never computed. With `any([...])` the whole list would be built first.
 
 ### 2.5 Advanced Generator Features
 
 #### `yield from`: Delegating to Sub-generators
 
-`yield from` flattens nested generators and properly handles exceptions:
+`yield from other` passes on every value of another iterable. It saves a loop, and it makes recursion readable:
 
 ```python
-def flatten(nested_list):
-    """Flatten a nested list structure."""
-    for item in nested_list:
+from collections.abc import Iterator
+
+
+def flatten(items: list) -> Iterator[int]:
+    for item in items:
         if isinstance(item, list):
-            yield from flatten(item)  # Delegate to recursive call
+            yield from flatten(item)
         else:
             yield item
 
-nested = [1, [2, 3, [4, 5]], 6, [7]]
-print(list(flatten(nested)))  # [1, 2, 3, 4, 5, 6, 7]
 
-# Without yield from, you'd need:
-def flatten_old(nested_list):
-    for item in nested_list:
-        if isinstance(item, list):
-            for sub_item in flatten_old(item):  # Manual iteration
-                yield sub_item
-        else:
-            yield item
+print(list(flatten([1, [2, [3, 4]], 5])))
 ```
+
+```text
+[1, 2, 3, 4, 5]
+```
+
+It also forwards `send()` and `throw()` (below) to the inner generator, and its own value is the inner generator's `return` value. `await` was built on this mechanism.
 
 #### `send()`: Two-Way Communication
 
-Generators can receive values through `send()`:
+`yield` is an expression: it can also **receive** a value. `gen.send(x)` continues the generator, and the paused `yield` returns `x`.
 
 ```python
-def accumulator():
-    """A generator that accumulates values sent to it."""
-    total = 0
-    while True:
-        value = yield total  # yield current total, receive new value
-        if value is not None:
-            total += value
+from collections.abc import Generator
 
-acc = accumulator()
-print(next(acc))       # 0 - Must call next() first to start
-print(acc.send(10))    # 10
-print(acc.send(20))    # 30
-print(acc.send(5))     # 35
 
-# Practical example: Running average
-def running_average():
-    total = 0.0
-    count = 0
+def running_average() -> Generator[float | None, float, None]:
+    total, count = 0.0, 0
     average = None
     while True:
-        value = yield average
-        if value is not None:
-            total += value
-            count += 1
-            average = total / count
+        value = yield average            # give out the average, wait for a value
+        total += value
+        count += 1
+        average = total / count
+
 
 avg = running_average()
-next(avg)  # Initialize
-print(avg.send(10))  # 10.0
-print(avg.send(20))  # 15.0
-print(avg.send(30))  # 20.0
+next(avg)                                # run to the first yield
+print(avg.send(10), avg.send(20), avg.send(30))
 ```
+
+```text
+10.0 15.0 20.0
+```
+
+`Generator[Y, S, R]` names three types: what is yielded, what is sent, what is returned. The first `next()` is needed because a generator that has not started has no `yield` to receive a value. You will rarely write such code today, since async functions replaced most uses. But it explains how an event loop hands results to a coroutine.
 
 #### `throw()` and `close()`: Exception Handling
 
+`gen.throw(error)` raises an exception at the paused `yield`. `gen.close()` raises the special exception `GeneratorExit` there, so that `finally` blocks run:
+
 ```python
-def resilient_generator():
-    """A generator that handles exceptions gracefully."""
+from collections.abc import Iterator
+
+
+def worker() -> Iterator[None]:
     try:
         while True:
             try:
-                value = yield
-                print(f"Received: {value}")
-            except ValueError as e:
-                print(f"Handled ValueError: {e}")
+                yield
+            except ValueError as error:
+                print("handled:", error)
     finally:
-        print("Generator cleanup performed")
+        print("cleanup")
 
-gen = resilient_generator()
-next(gen)  # Start the generator
 
-gen.send("Hello")  # Received: Hello
-gen.throw(ValueError, "Bad value!")  # Handled ValueError: Bad value!
-gen.close()  # Generator cleanup performed
+gen = worker()
+next(gen)
+gen.throw(ValueError("bad row"))
+gen.close()
 ```
+
+```text
+handled: bad row
+cleanup
+```
+
+Pass an exception **object**. The old form with separate arguments, `throw(ValueError, "bad row")`, is deprecated since Python 3.12.
 
 ### 2.6 Async Generators (Python 3.6+)
 
-For asynchronous iteration (I/O-bound operations):
+An `async def` function with `yield` can `await` between its values. You read it with `async for`. It suits data that arrives page by page from the network:
 
 ```python
 import asyncio
+from collections.abc import AsyncIterator
 
-async def async_stream_data(urls: list[str]):
-    """Asynchronously yield data from multiple URLs."""
-    for url in urls:
-        data = await fetch_data(url)  # Non-blocking I/O
-        yield data
 
-async def process_stream():
-    async for data in async_stream_data(["url1", "url2"]):
-        await process_data(data)
+async def fetch_pages(count: int) -> AsyncIterator[list[int]]:
+    for page in range(count):
+        await asyncio.sleep(0.01)          # stands for an HTTP request
+        yield [page * 10, page * 10 + 1]
 
-# Also supports async comprehensions
-# async_gen = (x async for x in async_stream_data(urls))
+
+async def main() -> None:
+    print([item async for page in fetch_pages(2) for item in page])
+
+
+asyncio.run(main())
 ```
+
+```text
+[0, 1, 10, 11]
+```
+
+The pages are fetched one after the other. While one is loading, other tasks can run.
 
 ### 2.7 Functional Programming Influence
 
-Python's `map`, `filter`, and `zip` are direct descendants of Lisp and Haskell. In Python 3, these are all **lazy** (return iterators, not lists).
+**Functional programming** is a style in which a program is built from functions that transform values and don't change shared state. Languages such as Lisp and Haskell made it popular. Python took over several ideas:
 
-| Concept | FP Origin | Python Implementation |
+| Idea | Python | Usual spelling today |
 |---------|-----------|----------------------|
-| Mapping | Higher-order function applying f(x) to a stream | `map(func, iterable)` |
-| Filtering | Predicate logic to discard elements | `filter(pred, iterable)` |
-| Reduction | Fold/reduce a sequence to a single value | `functools.reduce(func, iterable)` |
-| Infinite Sequences | Streams that never end | `itertools.count()` |
-| Pipelines | Composing functions to transform data | Generator Chaining |
+| transform each element | `map(func, items)` | `(func(x) for x in items)` |
+| keep some elements | `filter(pred, items)` | `(x for x in items if pred(x))` |
+| combine all into one value | `functools.reduce(func, items, start)` | `sum`, `max`, `any`, or a loop |
+| endless sequences | `itertools.count()` | – |
+
+`map`, `filter` and `zip` return iterators, so they are lazy and can be read only once. A comprehension is usually easier to read than `map` with a `lambda`.
 
 ```python
 from functools import reduce
 
-# Map: Transform each element
-numbers = [1, 2, 3, 4, 5]
-squared = map(lambda x: x**2, numbers)  # Returns iterator
-print(list(squared))  # [1, 4, 9, 16, 25]
+numbers = [1, 2, 3, 4]
+print(list(map(str, numbers)), list(filter(lambda n: n % 2 == 0, numbers)))
+print(reduce(lambda acc, n: acc * n, numbers, 1))      # ((((1*1)*2)*3)*4)
+```
 
-# Filter: Keep elements matching predicate
-evens = filter(lambda x: x % 2 == 0, numbers)  # Returns iterator
-print(list(evens))  # [2, 4]
-
-# Reduce: Combine all elements into one
-total = reduce(lambda acc, x: acc + x, numbers, 0)
-print(total)  # 15
-
-# Combining them (lazy until consumed)
-result = reduce(
-    lambda acc, x: acc + x,
-    filter(lambda x: x % 2 == 0,
-           map(lambda x: x**2, range(1, 100))),
-    0
-)
-print(result)  # Sum of squares of even numbers from 1-99
+```text
+['1', '2', '3', '4'] [2, 4]
+24
 ```
 
 ### 2.8 Generator Chaining (The "Fintech Pipeline")
 
-You can "pipe" generators into each other. Data flows through the pipeline **element-by-element**, never materializing the full list in memory.
+Generators can feed each other. Each stage does one thing, and each row travels through the whole chain before the next row is read:
 
 ```python
-def parse_line(line: str) -> dict:
-    parts = line.strip().split(",")
-    return {"id": parts[0], "amount": float(parts[1]), "status": parts[2]}
+from collections.abc import Iterable, Iterator
+from decimal import Decimal
 
-def is_valid(record: dict) -> bool:
-    return record["amount"] > 0 and record["status"] == "COMPLETED"
 
-def calculate_fee(record: dict) -> dict:
-    record["fee"] = record["amount"] * 0.02
-    return record
+def parse(lines: Iterable[str]) -> Iterator[tuple[str, Decimal]]:
+    for line in lines:
+        print("  parse", line)
+        payment_id, amount = line.split(",")
+        yield payment_id, Decimal(amount)
 
-# The Pipeline
-raw_data = (line for line in open("huge_ledger.csv"))
-parsed = (parse_line(line) for line in raw_data)
-valid = (record for record in parsed if is_valid(record))
-with_fees = (calculate_fee(record) for record in valid)
 
-# NO WORK HAS BEEN DONE YET!
-# The first line is processed only when we do:
-first_record = next(with_fees)
+def positive(rows: Iterable[tuple[str, Decimal]]) -> Iterator[tuple[str, Decimal]]:
+    return (row for row in rows if row[1] > 0)
 
-# Or process all lazily:
-for record in with_fees:
-    save_to_database(record)
+
+def with_fee(rows: Iterable[tuple[str, Decimal]]) -> Iterator[tuple[str, Decimal]]:
+    for payment_id, amount in rows:
+        yield payment_id, amount * Decimal("1.02")
+
+
+pipeline = with_fee(positive(parse(["a,100", "b,-5", "c,50"])))
+print("pipeline built")
+for result in pipeline:
+    print("save", result)
 ```
+
+```text
+pipeline built
+  parse a,100
+save ('a', Decimal('102.00'))
+  parse b,-5
+  parse c,50
+save ('c', Decimal('51.00'))
+```
+
+Row `a` is parsed **and saved** before `b` is read. So memory stays constant for any file size. (Amounts use `Decimal`, because binary `float` cannot represent values like 0.10 exactly.)
+
+Limits: a generator pipeline runs in one thread, and one row at a time. If the slow part is writing to a database, group the rows into batches (§2.10). An operation that needs all rows, such as sorting, breaks the laziness.
 
 ### 2.9 Mastering `itertools`
 
-For a Senior role, knowing `yield` isn't enough. You must master the `itertools` library—Python's **Standard Library for Functional Programming**.
+The standard module `itertools` contains tested building blocks for such pipelines. All of them are lazy.
 
 #### Infinite Iterators
 
 ```python
-from itertools import count, cycle, repeat
+from itertools import count, cycle, islice, repeat
 
-# count: Infinite counter
-for i in count(10, 2):  # 10, 12, 14, 16, ...
-    if i > 20:
-        break
-    print(i)
-
-# cycle: Infinite cycling through an iterable
-colors = cycle(['red', 'green', 'blue'])
-for _, color in zip(range(7), colors):
-    print(color)  # red, green, blue, red, green, blue, red
-
-# repeat: Repeat a value (optionally n times)
-for x in repeat("Hello", 3):
-    print(x)  # Hello, Hello, Hello
+print(list(islice(count(10, 5), 4)))                 # start 10, step 5
+print(list(islice(cycle(["red", "green"]), 3)))      # repeats without end
+print(list(repeat("retry", 2)))                      # a value n times (or endlessly)
 ```
+
+```text
+[10, 15, 20, 25]
+['red', 'green', 'red']
+['retry', 'retry']
+```
+
+`islice(iterable, n)` takes the first *n* values. Without it, `list(count())` would never end.
 
 #### Finite Iterators
 
 ```python
-from itertools import islice, chain, takewhile, dropwhile, groupby, accumulate
+from itertools import accumulate, chain, dropwhile, groupby, islice, pairwise, takewhile
 
-# islice: Slice a generator without consuming the whole thing
-gen = (x**2 for x in range(1000000))
-first_five = list(islice(gen, 5))  # [0, 1, 4, 9, 16]
-next_three = list(islice(gen, 3))  # [25, 36, 49] - continues from where we left
+squares = (x * x for x in range(100))
+print(list(islice(squares, 3)), list(islice(squares, 3)))     # continues where it stopped
+print(list(chain(["a"], ["b", "c"])))                         # several iterables as one
+print(list(accumulate([100, -30, 50])))                       # running balance
+print(list(pairwise([1, 4, 9])))                              # neighbours
+print(list(takewhile(lambda x: x < 5, [1, 3, 7, 2])))         # stops at the first failure
+print(list(dropwhile(lambda x: x < 5, [1, 3, 7, 2])))         # skips until the first failure
 
-# chain: Connect multiple iterables into one stream
-log1 = ["entry1", "entry2"]
-log2 = ["entry3", "entry4"]
-all_logs = chain(log1, log2)  # No list concatenation in memory
-print(list(all_logs))  # ['entry1', 'entry2', 'entry3', 'entry4']
-
-# chain.from_iterable: Chain from an iterable of iterables
-files = ["log1.txt", "log2.txt", "log3.txt"]
-all_lines = chain.from_iterable(open(f) for f in files)
-
-# takewhile / dropwhile: Take/skip while predicate is true
-data = [1, 3, 5, 7, 2, 4, 6]
-print(list(takewhile(lambda x: x < 6, data)))  # [1, 3, 5]
-print(list(dropwhile(lambda x: x < 6, data)))  # [7, 2, 4, 6]
-
-# groupby: Group consecutive elements (MUST be sorted first!)
-from operator import itemgetter
-transactions = [
-    {"type": "BUY", "amount": 100},
-    {"type": "BUY", "amount": 200},
-    {"type": "SELL", "amount": 150},
-    {"type": "BUY", "amount": 50},
-]
-# Sort first!
-sorted_tx = sorted(transactions, key=itemgetter("type"))
-for tx_type, group in groupby(sorted_tx, key=itemgetter("type")):
-    print(f"{tx_type}: {list(group)}")
-
-# accumulate: Running totals
-print(list(accumulate([1, 2, 3, 4])))  # [1, 3, 6, 10]
-print(list(accumulate([1, 2, 3, 4], lambda a, b: a * b)))  # [1, 2, 6, 24]
+trades = [("BUY", 1), ("BUY", 2), ("SELL", 3), ("BUY", 4)]
+print([(kind, len(list(group))) for kind, group in groupby(trades, key=lambda t: t[0])])
 ```
+
+```text
+[0, 1, 4] [9, 16, 25]
+['a', 'b', 'c']
+[100, 70, 120]
+[(1, 4), (4, 9)]
+[1, 3]
+[7, 2]
+[('BUY', 2), ('SELL', 1), ('BUY', 1)]
+```
+
+⚠️ `groupby` groups only **neighbours** with the same key. `BUY` appears twice above. For one group per key, sort by the same key first, or collect in a `dict` of lists.
 
 #### Combinatoric Generators
 
 ```python
-from itertools import product, permutations, combinations, combinations_with_replacement
+from itertools import combinations, combinations_with_replacement, permutations, product
 
-# product: Cartesian product
-print(list(product("AB", "12")))  # [('A','1'), ('A','2'), ('B','1'), ('B','2')]
-
-# permutations: All orderings
-print(list(permutations("ABC", 2)))  # [('A','B'), ('A','C'), ('B','A'), ...]
-
-# combinations: Subsets without replacement
-print(list(combinations("ABC", 2)))  # [('A','B'), ('A','C'), ('B','C')]
-
-# combinations_with_replacement: Subsets with replacement
-print(list(combinations_with_replacement("AB", 2)))  # [('A','A'), ('A','B'), ('B','B')]
+print(list(product("AB", "12")))                       # every pair from two inputs
+print(list(permutations("ABC", 2)))                    # order matters
+print(list(combinations("ABC", 2)))                    # order does not matter
+print(list(combinations_with_replacement("AB", 2)))    # an element may repeat
 ```
+
+```text
+[('A', '1'), ('A', '2'), ('B', '1'), ('B', '2')]
+[('A', 'B'), ('A', 'C'), ('B', 'A'), ('B', 'C'), ('C', 'A'), ('C', 'B')]
+[('A', 'B'), ('A', 'C'), ('B', 'C')]
+[('A', 'A'), ('A', 'B'), ('B', 'B')]
+```
+
+Their number grows very fast: 10 elements have 3,628,800 full permutations.
 
 ### 2.10 Real-World Application: The 10GB CSV Challenge
 
-If you were to process this in a Lambda environment (which has strict RAM limits), your strategy would look like this:
+A favourite interview question: *"Import a 10 GB CSV file into a database with little memory."* The answer has four parts: read lazily, validate and convert each row, insert in **batches**, and don't lose bad rows silently. A batch is a compromise: one insert per row means one network round trip per row; one insert for everything needs all the memory.
 
 ```python
 import csv
+import io
+from collections.abc import Iterable, Iterator
+from decimal import Decimal, InvalidOperation
 from itertools import islice
-from typing import Iterator, Dict, Any
 
-def read_csv_lazy(file_path: str) -> Iterator[Dict[str, Any]]:
-    """Memory-efficient CSV reader using generators."""
-    with open(file_path, "r", newline="") as file:
-        reader = csv.DictReader(file)
-        for row in reader:
-            yield row
+Row = tuple[str, Decimal]
+rejected: list[str] = []
 
-def validate_transaction(tx: Dict[str, Any]) -> bool:
-    """Business logic validation."""
-    return float(tx.get("amount", 0)) > 0
 
-def transform_transaction(tx: Dict[str, Any]) -> Dict[str, Any]:
-    """Transform to domain object."""
-    return {
-        "id": tx["transaction_id"],
-        "amount": float(tx["amount"]),
-        "timestamp": tx["created_at"],
-        "processed": True
-    }
+def convert(rows: Iterable[dict[str, str]]) -> Iterator[Row]:
+    for row in rows:
+        try:
+            yield row["id"], Decimal(row["amount"])
+        except InvalidOperation:
+            rejected.append(row["id"])            # in real code: write to a reject file
 
-def batch_generator(iterable: Iterator, batch_size: int) -> Iterator[list]:
-    """Yield batches of items for bulk operations."""
-    iterator = iter(iterable)
-    while True:
-        batch = list(islice(iterator, batch_size))
-        if not batch:
-            break
+
+def batches(rows: Iterable[Row], size: int) -> Iterator[tuple[Row, ...]]:
+    iterator = iter(rows)
+    while batch := tuple(islice(iterator, size)):
         yield batch
 
-# The Complete Pipeline
-def process_massive_file(file_path: str, batch_size: int = 1000):
-    """Process a 10GB file with O(1) memory complexity."""
-    # Step 1: Lazy file reading
-    raw_data = read_csv_lazy(file_path)
 
-    # Step 2: Filter invalid records
-    valid_data = (tx for tx in raw_data if validate_transaction(tx))
-
-    # Step 3: Transform to domain objects
-    transformed = (transform_transaction(tx) for tx in valid_data)
-
-    # Step 4: Batch for bulk inserts
-    batches = batch_generator(transformed, batch_size)
-
-    # Step 5: Process batches
-    total_processed = 0
-    for batch in batches:
-        # bulk_insert_to_dynamodb(batch)
-        total_processed += len(batch)
-        print(f"Processed {total_processed} records...")
-
-    return total_processed
-
-# Pro Tip: Pandas with chunking
-def pandas_chunked_processing(file_path: str, chunksize: int = 10000):
-    """Use pandas with chunking for large files."""
-    import pandas as pd
-
-    # Returns TextFileReader (an iterator), NOT a DataFrame
-    chunks = pd.read_csv(file_path, chunksize=chunksize)
-
-    for chunk_df in chunks:
-        # Process each chunk (a DataFrame)
-        valid = chunk_df[chunk_df['amount'] > 0]
-        # ... further processing
-        yield valid
+file = io.StringIO("id,amount\np1,10.00\np2,oops\np3,5.50\np4,1.25\n")   # instead of open(path)
+total = 0
+for batch in batches(convert(csv.DictReader(file)), size=2):
+    total += len(batch)                           # here: INSERT all rows of the batch
+    print("insert", [row[0] for row in batch])
+print("inserted", total, "rejected", rejected)
 ```
+
+```text
+insert ['p1', 'p3']
+insert ['p4']
+inserted 3 rejected ['p2']
+```
+
+- Memory holds one batch, never the file.
+- Python 3.12 has `itertools.batched(rows, 1000)`, which does the same as `batches`.
+- What the interviewer asks next: **what if it fails in the middle?** Commit after each batch and store the position, or make the insert repeatable with a unique ID and `INSERT ... ON CONFLICT DO NOTHING` (PostgreSQL skips rows whose key already exists). Then you can start again from the beginning.
+- PostgreSQL's `COPY` command loads data much faster than `INSERT`. For a clean file, load it into a temporary table with `COPY` and validate there with SQL.
+- pandas can also read in pieces: `pd.read_csv(path, chunksize=10_000)` returns an iterator of DataFrames.
 
 ---
 
 ## Part 3: Decorators - The Wrapper Pattern
 
-If closures are the foundation, decorators are the first floor. A decorator is simply a **higher-order function** that takes a function and returns a modified version of it.
+Ten functions should be logged, timed or retried. Writing that code into each of them mixes two concerns and repeats it ten times. A **decorator** is a function that takes a function and returns a replacement, usually one that does something extra around the original.
 
 ### 3.1 Basic Function Decorators
 
 ```python
-def simple_decorator(func):
-    """A decorator that wraps a function with logging."""
-    def wrapper(*args, **kwargs):
-        print(f"Calling {func.__name__}")
+from collections.abc import Callable
+from typing import Any
+
+
+def logged(func: Callable[..., Any]) -> Callable[..., Any]:
+    print("decorating", func.__name__)
+
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
+        print("call", args, kwargs)
         result = func(*args, **kwargs)
-        print(f"{func.__name__} returned {result}")
+        print("result", result)
         return result
+
     return wrapper
 
-# Using @ syntax (syntactic sugar)
-@simple_decorator
-def add(a, b):
+
+@logged
+def add(a: int, b: int) -> int:
     return a + b
 
-# Equivalent to: add = simple_decorator(add)
 
-add(3, 4)
-# Output:
-# Calling add
-# add returned 7
+print("--- now calling")
+add(3, b=4)
 ```
+
+```text
+decorating add
+--- now calling
+call (3,) {'b': 4}
+result 7
+```
+
+`@logged` above `def add` is short for `add = logged(add)`. Read the output in that light:
+
+- `logged` runs **once**, when the function is defined, usually at import.
+- After that, the name `add` refers to `wrapper`. Every call goes to `wrapper`, which calls the original through its closure (§1.3).
+- `*args, **kwargs` accept any arguments and pass them on. `return result` is easy to forget; without it, every decorated function returns `None`.
 
 ### 3.2 The Critical Role of `functools.wraps`
 
-Without `functools.wraps`, your decorated function loses its identity:
+After decoration, `add.__name__` is `"wrapper"`, and its docstring is gone. Log messages, documentation tools and frameworks that read the signature then see the wrong function. `functools.wraps(func)` copies name, docstring and other metadata to the wrapper, and stores the original as `__wrapped__`:
 
 ```python
-def bad_decorator(func):
-    def wrapper(*args, **kwargs):
-        return func(*args, **kwargs)
-    return wrapper
-
-@bad_decorator
-def my_function():
-    """My docstring."""
-    pass
-
-print(my_function.__name__)  # wrapper (WRONG!)
-print(my_function.__doc__)   # None (WRONG!)
-
-# The fix:
 import functools
+import inspect
+from collections.abc import Callable
 
-def good_decorator(func):
-    @functools.wraps(func)  # Copies metadata from func to wrapper
-    def wrapper(*args, **kwargs):
+
+def traced[**P, R](func: Callable[P, R]) -> Callable[P, R]:
+    @functools.wraps(func)
+    def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
         return func(*args, **kwargs)
     return wrapper
 
-@good_decorator
-def my_function():
-    """My docstring."""
-    pass
 
-print(my_function.__name__)  # my_function (CORRECT!)
-print(my_function.__doc__)   # My docstring. (CORRECT!)
+@traced
+def transfer(amount: int, currency: str = "CHF") -> bool:
+    """Move money."""
+    return True
+
+
+print(transfer.__name__, "|", transfer.__doc__, "|", inspect.signature(transfer))
 ```
+
+Expected output:
+
+```text
+transfer | Move money. | (amount: int, currency: str = 'CHF') -> bool
+```
+
+`[**P, R]` (Python 3.12 syntax) declares two type placeholders: `P` for all parameters and `R` for the return type. The annotation says "returns a function with the same signature", so a type checker still finds wrong calls. On older versions, use `ParamSpec("P")` and `TypeVar("R")` from `typing`.
 
 ### 3.3 Decorators with Arguments (Parameterized Decorators)
 
-When you need to pass arguments to a decorator, you need **three levels of nesting**:
+`@retry(attempts=3)` first **calls** `retry(attempts=3)`. Whatever that returns is used as the decorator. So there are three levels: the outer function takes the settings, the middle one takes the function, and the inner one takes the arguments of each call.
 
 ```python
 import functools
 import time
+from collections.abc import Callable
+from typing import Any
 
-def retry(max_attempts: int = 3, delay: float = 1.0):
-    """Decorator factory that creates a retry decorator."""
-    def decorator(func):
+
+def retry(attempts: int, delay: float, on: type[Exception]) -> Callable[..., Any]:
+    def decorator(func: Callable[..., Any]) -> Callable[..., Any]:
         @functools.wraps(func)
-        def wrapper(*args, **kwargs):
-            last_exception = None
-            for attempt in range(1, max_attempts + 1):
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
+            for attempt in range(1, attempts + 1):
                 try:
                     return func(*args, **kwargs)
-                except Exception as e:
-                    last_exception = e
-                    print(f"Attempt {attempt} failed: {e}")
-                    if attempt < max_attempts:
-                        time.sleep(delay)
-            raise last_exception
+                except on as error:
+                    print(f"attempt {attempt} failed: {error}")
+                    if attempt == attempts:
+                        raise                       # give up, keep the original error
+                    time.sleep(delay * 2 ** (attempt - 1))
         return wrapper
     return decorator
 
-@retry(max_attempts=5, delay=2.0)
-def unreliable_api_call():
-    """A function that might fail."""
-    import random
-    if random.random() < 0.7:
-        raise ConnectionError("Network timeout")
-    return "Success!"
+
+calls = 0
+
+
+@retry(attempts=3, delay=0.01, on=ConnectionError)
+def fetch_rate() -> float:
+    global calls
+    calls += 1
+    if calls < 3:
+        raise ConnectionError("timeout")
+    return 0.95
+
+
+print(fetch_rate())
 ```
+
+```text
+attempt 1 failed: timeout
+attempt 2 failed: timeout
+0.95
+```
+
+What a reviewer will check in a retry decorator:
+
+- It catches **only errors that can disappear by themselves**. Repeating after a `ValueError` is pointless.
+- The waiting time grows after each failure (*exponential backoff*). In production add a random part, so that many clients don't repeat at the same moment.
+- The repeated call must be **idempotent**: doing it twice has the same effect as once. A payment that is sent again after a timeout may be executed twice.
 
 ### 3.4 Decorators for Methods (Handling `self`)
 
-When decorating methods, remember that `self` is passed as the first argument:
+A wrapper written as a **function** works on methods without changes. When you call `calc.add(3, 4)`, Python inserts the instance as the first argument, and `*args` receives `(calc, 3, 4)`. The mechanism that inserts it is a descriptor (§5.2).
 
-```python
-import functools
-import time
-
-def timed_method(func):
-    """Decorator that works on both functions and methods."""
-    @functools.wraps(func)
-    def wrapper(*args, **kwargs):
-        start = time.perf_counter()
-        result = func(*args, **kwargs)
-        elapsed = time.perf_counter() - start
-        print(f"{func.__name__} took {elapsed:.4f}s")
-        return result
-    return wrapper
-
-class Calculator:
-    @timed_method
-    def slow_add(self, a, b):
-        time.sleep(0.1)
-        return a + b
-
-calc = Calculator()
-calc.slow_add(3, 4)  # slow_add took 0.1001s
-```
+A decorator for an `async def` function needs its own version: the wrapper must be `async def` and use `await func(...)`. A normal wrapper would measure only the creation of the coroutine, not its run.
 
 ### 3.5 Class Decorators
 
-Decorators can also be applied to classes:
+A decorator can also receive a **class**. It is called once after the class is created, may change it, and returns it. `@dataclass` works this way: it reads the annotations and adds `__init__`, `__repr__` and `__eq__`.
 
 ```python
-import functools
-def singleton(cls):
-    """Class decorator that makes a class a singleton."""
-    instances = {}
+handlers: dict[str, type] = {}
 
-    @functools.wraps(cls)
-    def get_instance(*args, **kwargs):
-        if cls not in instances:
-            instances[cls] = cls(*args, **kwargs)
-        return instances[cls]
 
-    return get_instance
+def register[T: type](cls: T) -> T:
+    handlers[cls.__name__] = cls
+    return cls
 
-@singleton
-class DatabaseConnection:
-    def __init__(self, url: str):
-        self.url = url
-        print(f"Connecting to {url}")
 
-# Only one instance is ever created
-db1 = DatabaseConnection("postgres://localhost")  # Connecting to postgres://localhost
-db2 = DatabaseConnection("postgres://localhost")  # No output - returns existing instance
-print(db1 is db2)  # True
+@register
+class PaymentSettled: ...
+
+
+print(handlers)
 ```
+
+Expected output:
+
+```text
+{'PaymentSettled': <class '__main__.PaymentSettled'>}
+```
+
+⚠️ You often see a `@singleton` decorator that replaces the class with a function returning one stored instance. Then the name no longer refers to a class: `isinstance(x, Database)` raises a `TypeError`, and nobody can inherit from it. The plain Python solution for "one shared object" is a module-level instance, or a function with `@functools.cache` that creates it on first use.
 
 ### 3.6 Decorator Stacking and Order
 
-Decorators are applied **bottom-up** but execute **top-down**:
-
 ```python
 import functools
-def decorator_a(func):
-    @functools.wraps(func)
-    def wrapper(*args, **kwargs):
-        print("A: before")
-        result = func(*args, **kwargs)
-        print("A: after")
-        return result
-    return wrapper
+from collections.abc import Callable
 
-def decorator_b(func):
-    @functools.wraps(func)
-    def wrapper(*args, **kwargs):
-        print("B: before")
-        result = func(*args, **kwargs)
-        print("B: after")
-        return result
-    return wrapper
 
-@decorator_a
-@decorator_b
-def greet():
-    print("Hello!")
+def tag(name: str) -> Callable[[Callable[[], None]], Callable[[], None]]:
+    def decorator(func: Callable[[], None]) -> Callable[[], None]:
+        @functools.wraps(func)
+        def wrapper() -> None:
+            print(name, "before")
+            func()
+            print(name, "after")
+        return wrapper
+    return decorator
 
-# Equivalent to: greet = decorator_a(decorator_b(greet))
 
-greet()
-# Output:
-# A: before
-# B: before
-# Hello!
-# B: after
-# A: after
+@tag("outer")
+@tag("inner")
+def work() -> None:
+    print("work")
+
+
+work()
 ```
+
+```text
+outer before
+inner before
+work
+inner after
+outer after
+```
+
+It means `work = tag("outer")(tag("inner")(work))`. Decorators are **applied** from bottom to top, and the call passes through them from top to bottom.
+
+Order can be a security question. With `@cache` above `@require_login`, the cache answers first and may give a protected result to somebody who is not logged in. The check must be outermost.
 
 ### 3.7 Class-Based Decorators
 
-Using a class as a decorator provides more control:
+An object with `__call__` can be called like a function, so a class can be a decorator. It is useful when the wrapper has state that others should read:
 
 ```python
 import functools
+from collections.abc import Callable
+from types import MethodType
+from typing import Any
+
 
 class CountCalls:
-    """A decorator that counts how many times a function is called."""
-
-    def __init__(self, func):
-        functools.update_wrapper(self, func)
+    def __init__(self, func: Callable[..., Any]) -> None:
+        functools.update_wrapper(self, func)      # what wraps() does, for an object
         self.func = func
-        self.call_count = 0
+        self.calls = 0
 
-    def __call__(self, *args, **kwargs):
-        self.call_count += 1
-        print(f"Call {self.call_count} of {self.func.__name__}")
+    def __call__(self, *args: Any, **kwargs: Any) -> Any:
+        self.calls += 1
         return self.func(*args, **kwargs)
 
-@CountCalls
-def say_hello():
-    print("Hello!")
+    def __get__(self, obj: object, owner: type | None = None) -> Any:
+        return self if obj is None else MethodType(self, obj)
 
-say_hello()  # Call 1 of say_hello \n Hello!
-say_hello()  # Call 2 of say_hello \n Hello!
-print(say_hello.call_count)  # 2
+
+class Gateway:
+    @CountCalls
+    def charge(self, amount: int) -> str:
+        return f"charged {amount}"
+
+
+gateway = Gateway()
+print(gateway.charge(10), gateway.charge(20), Gateway.charge.calls)
 ```
+
+```text
+charged 10 charged 20 2
+```
+
+⚠️ Without `__get__` this fails on methods with `missing 1 required positional argument`. Functions insert `self` by themselves; an ordinary object doesn't. `MethodType(self, obj)` builds the same kind of bound method. §5.2 explains `__get__`. If this seems too much, use a function as a decorator and store the counter as an attribute: `wrapper.calls = 0`.
 
 ### 3.8 Practical Decorator Patterns
 
 #### Authentication Decorator
 
 ```python
-from functools import wraps
-from typing import Callable
+import functools
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import Any
 
-def require_auth(permission: str = None):
-    """Decorator that enforces authentication and optional permissions."""
-    def decorator(func: Callable) -> Callable:
-        @wraps(func)
-        def wrapper(request, *args, **kwargs):
-            if not request.user.is_authenticated:
-                raise PermissionError("Authentication required")
-            if permission and permission not in request.user.permissions:
-                raise PermissionError(f"Permission '{permission}' required")
-            return func(request, *args, **kwargs)
+
+@dataclass
+class User:
+    name: str
+    permissions: set[str] = field(default_factory=set)
+
+
+@dataclass
+class Request:
+    user: User | None
+
+
+def require(permission: str) -> Callable[..., Any]:
+    def decorator(view: Callable[..., Any]) -> Callable[..., Any]:
+        @functools.wraps(view)
+        def wrapper(request: Request, *args: Any, **kwargs: Any) -> Any:
+            if request.user is None:
+                return 401                     # not logged in
+            if permission not in request.user.permissions:
+                return 403                     # logged in, but not allowed
+            return view(request, *args, **kwargs)
         return wrapper
     return decorator
 
-@require_auth(permission="admin")
-def delete_user(request, user_id):
-    """Delete a user from the system."""
-    pass
+
+@require("refund")
+def refund(request: Request, payment_id: int) -> int:
+    return 200
+
+
+print(refund(Request(None), 1), refund(Request(User("ana")), 1),
+      refund(Request(User("ben", {"refund"})), 1))
+```
+
+```text
+401 403 200
 ```
 
 #### Memoization (Caching) Decorator
 
+**Memoization** stores the result for each combination of arguments and returns it when the same call comes again. Write it once to understand it, then use the standard library:
+
 ```python
-from functools import wraps
-from typing import Callable
+import functools
+from collections.abc import Callable
+from typing import Any
 
-def memoize(func: Callable) -> Callable:
-    """Cache function results based on arguments."""
-    cache = {}
 
-    @wraps(func)
-    def wrapper(*args, **kwargs):
-        # Create a hashable key from arguments
-        key = (args, tuple(sorted(kwargs.items())))
+def memoize(func: Callable[..., Any]) -> Callable[..., Any]:
+    cache: dict[Any, Any] = {}
+
+    @functools.wraps(func)
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
+        key = (args, tuple(sorted(kwargs.items())))      # must be hashable
         if key not in cache:
             cache[key] = func(*args, **kwargs)
         return cache[key]
-
-    wrapper.cache = cache  # Expose cache for inspection
-    wrapper.cache_clear = lambda: cache.clear()
     return wrapper
 
+
 @memoize
-def fibonacci(n: int) -> int:
-    if n < 2:
-        return n
-    return fibonacci(n - 1) + fibonacci(n - 2)
+def fib(n: int) -> int:
+    return n if n < 2 else fib(n - 1) + fib(n - 2)
 
-print(fibonacci(100))  # Instant! Without memoization, this would take forever
-print(fibonacci.cache)  # View the cache
+
+@functools.lru_cache(maxsize=1000)
+def country_of(iban: str) -> str:
+    return iban[:2]
+
+
+print(fib(90))
+country_of("CH93"), country_of("CH93")
+print(country_of.cache_info())
 ```
 
-**Note**: For production, use `functools.lru_cache` which provides bounded caching:
-
-```python
-from functools import lru_cache
-
-@lru_cache(maxsize=128)
-def expensive_computation(x, y):
-    return x ** y
+```text
+2880067194370816120
+CacheInfo(hits=1, misses=1, maxsize=1000, currsize=1)
 ```
+
+Without the cache, `fib(90)` would need billions of billions of calls. `lru_cache` removes the **least recently used** entry when it is full; `functools.cache` has no limit. Four traps:
+
+- The arguments must be hashable. A list raises `TypeError`.
+- There is no expiry. An exchange rate would stay the same until the process restarts.
+- Each process has its own cache. For a cache shared by several servers, use Redis.
+- On a **method**, the cache also stores `self`, so instances are never freed until their entry leaves the cache. For a value per instance, use `functools.cached_property` (§5.4).
 
 ---
 
 ## Part 4: Context Managers - Resource Management
 
-A context manager ensures that "what goes up must come down." They guarantee cleanup even when exceptions occur.
+A connection must go back to the pool, a lock must be released, a transaction must end, **also when an exception occurs in between**. `try` / `finally` can do that, but it must be written correctly at every place. A **context manager** puts the pair "acquire, release" into one object, and `with` guarantees the second half.
 
 ### 4.1 The `with` Statement Protocol
 
-The `with` statement calls two special methods:
+An object works with `with` if its class has two methods: `__enter__()` runs at the start, and its return value goes to the name after `as`. `__exit__()` runs at the end, whatever happened.
 
-```python
-# When you write:
-with expression as var:
-    ...  # body
+`with expression as var: body` does the same as this:
 
-# Python does (simplified from PEP 343):
+```text
 manager = expression
-enter, exit_ = type(manager).__enter__, type(manager).__exit__   # looked up on the type
-var = enter(manager)
+var = type(manager).__enter__(manager)
 try:
-    ...  # body
+    body
 except BaseException as e:
-    if not exit_(manager, type(e), e, e.__traceback__):
-        raise                  # __exit__ returned a falsy value → the exception propagates
+    if not type(manager).__exit__(manager, type(e), e, e.__traceback__):
+        raise                        # falsy return value: the exception continues
 else:
-    exit_(manager, None, None, None)
+    type(manager).__exit__(manager, None, None, None)
 ```
 
-`__exit__` receives the exception (or three `None`s) and can **suppress** it by returning a true value — that's how `contextlib.suppress` works.
+- `__exit__` receives the exception as three arguments (class, object, traceback), or three times `None`.
+- If it returns a true value, the exception is **suppressed**, and the program continues after the block. Returning nothing means `None`, so the exception continues. That is what you want almost always.
+- `return`, `break` and `continue` inside the block also run `__exit__`.
+- If `__enter__` itself fails, `__exit__` is not called: nothing was acquired.
 
 ### 4.2 Implementing Custom Context Managers
 
 #### Class-Based Implementation
 
+A transaction either saves everything or nothing. `sqlite3` is a small database in the standard library, so the example runs without setup:
+
 ```python
-class DatabaseTransaction:
-    """Context manager for database transactions."""
+import sqlite3
+from types import TracebackType
 
-    def __init__(self, connection):
+
+class Transaction:
+    def __init__(self, connection: sqlite3.Connection) -> None:
         self.connection = connection
-        self.cursor = None
 
-    def __enter__(self):
-        """Set up the resource. Return value becomes the 'as' variable."""
-        print("BEGIN TRANSACTION")
-        self.cursor = self.connection.cursor()
-        return self.cursor
+    def __enter__(self) -> sqlite3.Connection:
+        self.connection.execute("BEGIN")
+        return self.connection
 
-    def __exit__(self, exc_type, exc_val, exc_tb):
-        """
-        Clean up the resource.
-
-        Args:
-            exc_type: Exception class if an exception occurred, else None
-            exc_val: Exception instance if an exception occurred, else None
-            exc_tb: Traceback if an exception occurred, else None
-
-        Returns:
-            True to suppress the exception, False to propagate it
-        """
-        if exc_type is not None:
-            print(f"ROLLBACK due to: {exc_val}")
-            self.connection.rollback()
+    def __exit__(self, exc_type: type[BaseException] | None, exc: BaseException | None,
+                 tb: TracebackType | None) -> None:
+        if exc is None:
+            self.connection.execute("COMMIT")
         else:
-            print("COMMIT")
-            self.connection.commit()
+            print("rollback:", exc)
+            self.connection.execute("ROLLBACK")
 
-        self.cursor.close()
-        return False  # Don't suppress exceptions
 
-# Usage:
-# with DatabaseTransaction(conn) as cursor:
-#     cursor.execute("INSERT INTO users VALUES (?)", ("Alice",))
-#     # If an exception occurs, transaction is rolled back
-#     # Otherwise, it's committed
+db = sqlite3.connect(":memory:", isolation_level=None)      # we manage transactions ourselves
+db.execute("CREATE TABLE account (name TEXT, balance INTEGER CHECK (balance >= 0))")
+db.execute("INSERT INTO account VALUES ('ana', 100), ('ben', 0)")
+
+try:
+    with Transaction(db) as conn:
+        conn.execute("UPDATE account SET balance = balance + 150 WHERE name = 'ben'")
+        conn.execute("UPDATE account SET balance = balance - 150 WHERE name = 'ana'")
+except sqlite3.IntegrityError:
+    print("transfer refused")
+print(db.execute("SELECT * FROM account").fetchall())
 ```
+
+```text
+rollback: CHECK constraint failed: balance >= 0
+transfer refused
+[('ana', 100), ('ben', 0)]
+```
+
+Ben's update had already been executed. The rollback removed it, and the exception still reached the caller.
 
 #### Generator-Based Implementation with `@contextmanager`
 
-For simpler cases, use `contextlib.contextmanager`:
+For simple cases a generator is shorter. `contextlib.contextmanager` turns it into a context manager: everything before `yield` is `__enter__`, the yielded value goes to `as`, everything after it is `__exit__`.
 
 ```python
-from contextlib import contextmanager
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
+
 
 @contextmanager
-def timer(label: str):
-    """Context manager that times a block of code."""
+def timer(label: str) -> Iterator[None]:
     start = time.perf_counter()
     try:
-        yield  # This is where the 'with' block executes
+        yield
     finally:
-        elapsed = time.perf_counter() - start
-        print(f"{label}: {elapsed:.4f}s")
+        print(f"{label}: {time.perf_counter() - start:.1f}s")
 
-# Usage:
-with timer("Database query"):
-    time.sleep(0.5)
-    # ... do work
-# Output: Database query: 0.5001s
+
+try:
+    with timer("query"):
+        time.sleep(0.1)
+        raise RuntimeError("connection lost")
+except RuntimeError as error:
+    print("caller sees:", error)
 ```
 
-```python
-from contextlib import contextmanager
-@contextmanager
-def temporary_directory():
-    """Create and clean up a temporary directory."""
-    import tempfile
-    import shutil
-
-    path = tempfile.mkdtemp()
-    try:
-        yield path
-    finally:
-        shutil.rmtree(path)
-
-with temporary_directory() as tmpdir:
-    # Use tmpdir...
-    print(f"Working in {tmpdir}")
-# Directory is automatically deleted
+```text
+query: 0.1s
+caller sees: connection lost
 ```
+
+⚠️ **The `try` / `finally` is not optional.** An exception in the block is raised inside the generator at the `yield`. Without `finally`, the code after `yield` is skipped, and the resource is never released.
+
+The standard library has ready-made ones: `tempfile.TemporaryDirectory()`, `contextlib.closing(x)` (calls `x.close()`), and `contextlib.redirect_stdout(target)`.
 
 ### 4.3 Exception Handling in Context Managers
 
+A context manager may handle an exception. In the generator form you catch it around the `yield`. The standard library offers the most common case:
+
 ```python
 import os
-from contextlib import contextmanager
-
-@contextmanager
-def suppressed_errors(*exceptions):
-    """Suppress specific exceptions."""
-    try:
-        yield
-    except exceptions as e:
-        print(f"Suppressed: {e}")
-
-with suppressed_errors(ValueError, TypeError):
-    raise ValueError("This is suppressed")
-
-print("Execution continues!")
-
-# Using contextlib.suppress (built-in):
 from contextlib import suppress
 
 with suppress(FileNotFoundError):
-    os.remove("nonexistent_file.txt")
-# No exception raised
+    os.remove("does_not_exist.txt")
+    print("this line is skipped")
+print("continues here")
 ```
+
+```text
+continues here
+```
+
+The rest of the block after the failing line is **not** executed. So keep such blocks to one statement, and name the exact exception. `suppress(Exception)` hides real bugs.
 
 ### 4.4 Async Context Managers
 
-For async resources:
+Opening a database connection needs the network, so entering and leaving must be able to `await`. `async with` uses `__aenter__` and `__aexit__`, and `@asynccontextmanager` is the generator form. A runnable example with a transaction is in `python_concurrency.md` §8.7.
 
-```python
-class AsyncDatabaseConnection:
-    async def __aenter__(self):
-        print("Connecting asynchronously...")
-        await self.connect()
-        return self
-
-    async def __aexit__(self, exc_type, exc_val, exc_tb):
-        print("Disconnecting...")
-        await self.disconnect()
-        return False
-
-# Usage:
-async def main():
-    async with AsyncDatabaseConnection() as db:
-        await db.query("SELECT * FROM users")
-```
-
-Using `@asynccontextmanager`:
-
-```python
-from contextlib import asynccontextmanager
-
-@asynccontextmanager
-async def async_timer(label: str):
-    import asyncio
-    loop = asyncio.get_running_loop()      # inside a coroutine; get_event_loop() is the legacy spelling
-    start = loop.time()
-    try:
-        yield
-    finally:
-        elapsed = loop.time() - start
-        print(f"{label}: {elapsed:.4f}s")
-```
+One detail for shutdown and timeouts: when a task is cancelled inside the block, `CancelledError` is raised there, and the cleanup runs. If the cleanup itself awaits something slow, give it a timeout.
 
 ### 4.5 `ExitStack`: Dynamic Context Management
 
-When you need to manage a dynamic number of context managers:
+With a fixed number of resources, write `with open(a) as f, open(b) as g:`. If the number is known only at run time, use `ExitStack`. It collects context managers and callbacks and runs them in **reverse** order at the end, like a stack:
 
 ```python
-from contextlib import ExitStack
+from collections.abc import Iterator
+from contextlib import ExitStack, contextmanager
 
-def process_files(filenames: list[str]):
-    """Process multiple files, ensuring all are closed."""
+
+@contextmanager
+def connection(name: str) -> Iterator[str]:
+    if name == "db3":
+        raise ConnectionError("db3 is down")
+    print("open", name)
+    try:
+        yield name
+    finally:
+        print("close", name)
+
+
+try:
     with ExitStack() as stack:
-        files = [stack.enter_context(open(f)) for f in filenames]
-        # All files are open here
-        for f in files:
-            print(f.read())
-    # All files are automatically closed
-
-# Advanced: Callbacks on exit
-with ExitStack() as stack:
-    stack.callback(print, "Goodbye!")  # Called on exit
-    stack.callback(cleanup_function, arg1, arg2)
-    # ... do work
-# "Goodbye!" is printed
+        stack.callback(print, "last action")
+        connections = [stack.enter_context(connection(n)) for n in ("db1", "db2", "db3")]
+except ConnectionError as error:
+    print("error:", error)
 ```
+
+```text
+open db1
+open db2
+close db2
+close db1
+last action
+error: db3 is down
+```
+
+This is the point of the tool: the third connection failed, and the two that were already open are closed correctly.
 
 ### 4.6 Reentrant vs Reusable Context Managers
 
-**Reusable**: Can be used in multiple `with` statements, but not nested:
+How often may you enter the same object?
+
+| Kind | Meaning | Example |
+|---|---|---|
+| single use | one `with`, then it is finished | objects from `@contextmanager`, open files |
+| reusable | several `with` blocks, one after the other | `threading.Lock` |
+| reentrant | also nested inside itself | `threading.RLock`, `contextlib.suppress` |
 
 ```python
-import time
-class ReusableTimer:
-    def __enter__(self):
-        self.start = time.time()
-        return self
+from collections.abc import Iterator
+from contextlib import contextmanager
 
-    def __exit__(self, *args):
-        print(f"Elapsed: {time.time() - self.start}")
 
-timer = ReusableTimer()
-with timer:
+@contextmanager
+def step() -> Iterator[None]:
+    print("step")
+    yield
+
+
+once = step()
+with once:
     pass
-with timer:  # Works fine
-    pass
+try:
+    with once:
+        pass
+except (RuntimeError, AttributeError) as error:
+    print("second use fails:", type(error).__name__)
 ```
 
-**Reentrant**: Can be used in nested `with` statements:
-
-```python
-from threading import RLock
-
-lock = RLock()  # Reentrant lock
-
-with lock:
-    with lock:  # Same thread can acquire again
-        print("Nested!")
+```text
+step
+second use fails: AttributeError
 ```
+
+(The exact exception type depends on the version.) Call the function again for each `with`: `with step():`.
+
+When you write a class, remember that a value stored in `self` during `__enter__` is overwritten by a nested use. A timer that keeps `self.start` is reusable but not reentrant.
 
 ---
 
 ## Part 5: Descriptors - The Hidden Power
 
-Descriptors are the mechanism behind `@property`, `@classmethod`, `@staticmethod`, and much more. Understanding descriptors is key to understanding how Python's attribute access really works.
+`obj.name` looks like reading a value from a box. In fact it may run code: a `@property` computes, a method inserts `self`, a Django field gives you a database value. One mechanism is behind all of them.
 
 ### 5.1 The Descriptor Protocol
 
-A descriptor is any object that implements at least one of:
+A **descriptor** is an object that is stored **in a class** and controls what happens when that attribute is accessed on an instance. It has at least one of these methods:
 
-- `__get__(self, obj, objtype=None)` → Called when attribute is accessed
-- `__set__(self, obj, value)` → Called when attribute is assigned
-- `__delete__(self, obj)` → Called when attribute is deleted
+| Method | Called for |
+|---|---|
+| `__get__(self, obj, owner)` | reading `obj.attr`; `owner` is the class |
+| `__set__(self, obj, value)` | `obj.attr = value` |
+| `__delete__(self, obj)` | `del obj.attr` |
+| `__set_name__(self, owner, name)` | once, when the class is created; tells the descriptor its attribute name |
+
+The problem it solves: a rule for several attributes, without writing the same property three times.
 
 ```python
-class Verbose:
-    """A descriptor that logs all access."""
+from typing import Any
 
-    def __set_name__(self, owner, name):
-        """Called when descriptor is assigned to a class attribute."""
+
+class Positive:
+    def __set_name__(self, owner: type, name: str) -> None:
         self.name = name
-        self.private_name = f"_{name}"
 
-    def __get__(self, obj, objtype=None):
-        if obj is None:
-            return self  # Accessed from class, not instance
-        value = getattr(obj, self.private_name, None)
-        print(f"Getting {self.name}: {value}")
-        return value
+    def __get__(self, obj: Any, owner: type | None = None) -> Any:
+        if obj is None:                       # accessed on the class: Payment.amount
+            return self
+        return obj.__dict__[self.name]
 
-    def __set__(self, obj, value):
-        print(f"Setting {self.name} to {value}")
-        setattr(obj, self.private_name, value)
+    def __set__(self, obj: Any, value: int) -> None:
+        if value <= 0:
+            raise ValueError(f"{self.name} must be positive, got {value}")
+        obj.__dict__[self.name] = value
 
-    def __delete__(self, obj):
-        print(f"Deleting {self.name}")
-        delattr(obj, self.private_name)
 
-class Person:
-    name = Verbose()
-    age = Verbose()
+class Payment:
+    amount = Positive()
+    limit = Positive()
 
-p = Person()
-p.name = "Alice"  # Setting name to Alice
-p.age = 30        # Setting age to 30
-print(p.name)     # Getting name: Alice -> Alice
-del p.age         # Deleting age
+    def __init__(self, amount: int, limit: int) -> None:
+        self.amount = amount                  # runs Positive.__set__
+        self.limit = limit
+
+
+payment = Payment(100, 500)
+print(payment.amount, payment.__dict__)
+try:
+    payment.amount = -5
+except ValueError as error:
+    print("ValueError:", error)
 ```
+
+```text
+100 {'amount': 100, 'limit': 500}
+ValueError: amount must be positive, got -5
+```
+
+There is **one** `Positive` object per attribute, shared by all payments. So the value must be stored in the instance (`obj.__dict__`), not in `self`. Storing it in `self` is the classic beginner's error: all instances would share one value.
 
 ### 5.2 Data vs Non-Data Descriptors
 
-**Data Descriptor**: Implements both `__get__` and `__set__` (or `__delete__`)
-**Non-Data Descriptor**: Implements only `__get__`
+A **data descriptor** defines `__set__` or `__delete__`. A **non-data descriptor** defines only `__get__`. The difference decides who wins when the instance has an entry with the same name. For `obj.x`, Python searches in this order:
 
-This distinction affects attribute lookup order:
-
-1. Data descriptors
-2. Instance `__dict__`
-3. Non-data descriptors
-4. Class `__dict__`
+1. a **data descriptor** `x` in the class (or its base classes);
+2. `x` in the instance's own `__dict__`;
+3. a **non-data descriptor** or a plain value `x` in the class;
+4. the method `__getattr__`, if the class defines one; otherwise `AttributeError`.
 
 ```python
-class DataDescriptor:
-    def __get__(self, obj, objtype=None):
-        return "data descriptor"
-    def __set__(self, obj, value):
-        pass
+class Data:
+    def __get__(self, obj: object, owner: type) -> str:
+        return "descriptor"
 
-class NonDataDescriptor:
-    def __get__(self, obj, objtype=None):
-        return "non-data descriptor"
+    def __set__(self, obj: object, value: str) -> None: ...
 
-class MyClass:
-    data = DataDescriptor()
-    non_data = NonDataDescriptor()
 
-obj = MyClass()
-obj.__dict__['data'] = "instance value"
-obj.__dict__['non_data'] = "instance value"
+class NonData:
+    def __get__(self, obj: object, owner: type) -> str:
+        return "descriptor"
 
-print(obj.data)      # data descriptor (Data descriptor wins!)
-print(obj.non_data)  # instance value (Instance dict wins!)
+
+class Demo:
+    a = Data()
+    b = NonData()
+
+
+demo = Demo()
+demo.__dict__.update(a="instance", b="instance")
+print(demo.a, demo.b)
 ```
+
+```text
+descriptor instance
+```
+
+**Functions are non-data descriptors.** This is how methods work. `obj.method` finds a function in the class and calls its `__get__`, which returns a **bound method**: the function together with `obj`, so that `obj` becomes the first argument.
+
+```python
+class Calc:
+    def add(self, x: int) -> int:
+        return x + 1
+
+
+calc = Calc()
+bound = Calc.__dict__["add"].__get__(calc, Calc)       # what calc.add does
+print(bound(1), bound.__self__ is calc, type(Calc.__dict__["add"]).__name__)
+```
+
+```text
+2 True function
+```
+
+`staticmethod` and `classmethod` are descriptors too. The first returns the function unchanged; the second binds the class instead of the instance.
 
 ### 5.3 How `@property` Works
 
-`property` is a built-in data descriptor:
+`property` is a data descriptor, written in C. Its core in Python:
 
 ```python
-class PropertyImplementation:
-    """Simplified implementation of the property descriptor."""
+from collections.abc import Callable
+from typing import Any
 
-    def __init__(self, fget=None, fset=None, fdel=None, doc=None):
-        self.fget = fget
-        self.fset = fset
-        self.fdel = fdel
-        self.__doc__ = doc or (fget.__doc__ if fget else None)
 
-    def __get__(self, obj, objtype=None):
-        if obj is None:
-            return self
-        if self.fget is None:
-            raise AttributeError("can't get attribute")
-        return self.fget(obj)
+class Property:
+    def __init__(self, fget: Callable[[Any], Any],
+                 fset: Callable[[Any, Any], None] | None = None) -> None:
+        self.fget, self.fset = fget, fset
 
-    def __set__(self, obj, value):
+    def __get__(self, obj: Any, owner: type | None = None) -> Any:
+        return self if obj is None else self.fget(obj)
+
+    def __set__(self, obj: Any, value: Any) -> None:
         if self.fset is None:
-            raise AttributeError("can't set attribute")
+            raise AttributeError("property has no setter")
         self.fset(obj, value)
 
-    def __delete__(self, obj):
-        if self.fdel is None:
-            raise AttributeError("can't delete attribute")
-        self.fdel(obj)
+    def setter(self, fset: Callable[[Any, Any], None]) -> "Property":
+        return Property(self.fget, fset)          # a new object with both functions
 
-    def getter(self, fget):
-        return type(self)(fget, self.fset, self.fdel, self.__doc__)
 
-    def setter(self, fset):
-        return type(self)(self.fget, fset, self.fdel, self.__doc__)
+class Account:
+    def __init__(self) -> None:
+        self._cents = 1050
 
-    def deleter(self, fdel):
-        return type(self)(self.fget, self.fset, fdel, self.__doc__)
+    @Property
+    def balance(self) -> float:
+        return self._cents / 100
+
+    @balance.setter
+    def balance(self, value: float) -> None:
+        self._cents = round(value * 100)
+
+
+account = Account()
+account.balance = 20.5
+print(account.balance, account._cents)
 ```
+
+```text
+20.5 2050
+```
+
+`@Property` above the first `balance` means `balance = Property(balance)`. `@balance.setter` then calls the method `setter` of that object and stores the result under the same name.
+
+Even a property without a setter is a data descriptor, because `__set__` exists and raises the error. That is why you cannot overwrite it through the instance.
 
 ### 5.4 Practical Descriptor Patterns
 
 #### Type-Validated Attributes
 
-```python
-class Typed:
-    """Descriptor that enforces type checking."""
-
-    def __init__(self, expected_type):
-        self.expected_type = expected_type
-
-    def __set_name__(self, owner, name):
-        self.name = name
-        self.private_name = f"_{name}"
-
-    def __get__(self, obj, objtype=None):
-        if obj is None:
-            return self
-        return getattr(obj, self.private_name, None)
-
-    def __set__(self, obj, value):
-        if not isinstance(value, self.expected_type):
-            raise TypeError(
-                f"{self.name} must be {self.expected_type.__name__}, "
-                f"got {type(value).__name__}"
-            )
-        setattr(obj, self.private_name, value)
-
-class Integer(Typed):
-    def __init__(self):
-        super().__init__(int)
-
-class String(Typed):
-    def __init__(self):
-        super().__init__(str)
-
-class Person:
-    name = String()
-    age = Integer()
-
-    def __init__(self, name: str, age: int):
-        self.name = name
-        self.age = age
-
-p = Person("Alice", 30)  # OK
-# p = Person("Alice", "thirty")  # TypeError: age must be int, got str
-```
+Extend §5.1 with a type check: `if not isinstance(value, self.expected): raise TypeError(...)`. Know one trap: `isinstance(True, int)` is `True`, because `bool` is a subclass of `int`. For real input validation use a library such as Pydantic, which also reports all errors together.
 
 #### Lazy/Cached Property
 
+A non-data descriptor loses against the instance's `__dict__` (step 2 before step 3). That gives an elegant cache: compute at the first access, store the result in the instance under the **same name**, and the descriptor is never asked again.
+
 ```python
-class LazyProperty:
-    """Descriptor that computes a value once and caches it."""
+from collections.abc import Callable
+from typing import Any
 
-    def __init__(self, func):
+
+class lazy:
+    def __init__(self, func: Callable[[Any], Any]) -> None:
         self.func = func
-        self.__doc__ = func.__doc__
 
-    def __set_name__(self, owner, name):
+    def __set_name__(self, owner: type, name: str) -> None:
         self.name = name
 
-    def __get__(self, obj, objtype=None):
+    def __get__(self, obj: Any, owner: type | None = None) -> Any:
         if obj is None:
             return self
-        # Compute and cache in instance __dict__
-        value = self.func(obj)
-        obj.__dict__[self.name] = value  # Replace descriptor with value
+        value = obj.__dict__[self.name] = self.func(obj)
         return value
 
-class DataProcessor:
-    def __init__(self, data):
-        self.data = data
 
-    @LazyProperty
-    def processed(self):
-        """Expensive computation, only done once."""
-        print("Computing...")
-        return sum(x ** 2 for x in self.data)
+class Report:
+    @lazy
+    def total(self) -> int:
+        print("computing")
+        return sum(range(1000))
 
-dp = DataProcessor(range(1000000))
-print(dp.processed)  # Computing... -> result
-print(dp.processed)  # result (no "Computing..." - cached!)
+
+report = Report()
+print(report.total, report.total)
 ```
 
-**Note**: Python 3.8+ provides `functools.cached_property` for this pattern.
+```text
+computing
+499500 499500
+```
+
+The standard library has this as `functools.cached_property`. `del report.total` clears the cached value. It needs an instance `__dict__`, so it does not work with `__slots__`. Since Python 3.12 it no longer takes a lock, so two threads may compute the value twice.
 
 #### Descriptors in ORMs
 
-This is how Django and SQLAlchemy define model fields:
-
-```python
-class Field:
-    """Base descriptor for ORM-style fields."""
-
-    def __init__(self, column_type: str, nullable: bool = True):
-        self.column_type = column_type
-        self.nullable = nullable
-
-    def __set_name__(self, owner, name):
-        self.name = name
-        self.column_name = name  # Could be customized
-
-        # Register this field with the model
-        if not hasattr(owner, '_fields'):
-            owner._fields = {}
-        owner._fields[name] = self
-
-    def __get__(self, obj, objtype=None):
-        if obj is None:
-            return self
-        return obj.__dict__.get(self.name)
-
-    def __set__(self, obj, value):
-        if value is None and not self.nullable:
-            raise ValueError(f"{self.name} cannot be null")
-        obj.__dict__[self.name] = value
-
-class CharField(Field):
-    def __init__(self, max_length: int, **kwargs):
-        super().__init__("VARCHAR", **kwargs)
-        self.max_length = max_length
-
-    def __set__(self, obj, value):
-        if value is not None and len(value) > self.max_length:
-            raise ValueError(f"{self.name} exceeds max length {self.max_length}")
-        super().__set__(obj, value)
-
-class IntegerField(Field):
-    def __init__(self, **kwargs):
-        super().__init__("INTEGER", **kwargs)
-
-    def __set__(self, obj, value):
-        if value is not None and not isinstance(value, int):
-            raise TypeError(f"{self.name} must be an integer")
-        super().__set__(obj, value)
-
-class User:
-    name = CharField(max_length=100)
-    age = IntegerField(nullable=False)
-
-user = User()
-user.name = "Alice"
-user.age = 30
-print(User._fields)  # {'name': <CharField>, 'age': <IntegerField>}
-```
+An **ORM** (object-relational mapper) maps classes to database tables. When you write `User.name == "Ana"` in SQLAlchemy, `User.name` is read on the class, so the descriptor's `__get__` receives `obj=None` and returns an object that can build SQL. On an instance, `user.name` returns the value. Django uses descriptors for foreign keys: `order.customer` runs a query at the first access and keeps the result. That is the origin of the "N+1 queries" problem: a loop over 100 orders that reads `order.customer` runs 100 extra queries. A small ORM follows in §7.8.
 
 ---
 
 ## Part 6: Metaclasses - The DNA of Classes
 
-This is where we stop just writing code and start **writing code that writes code**. If decorators are the "skin" of a function, metaclasses are the "DNA" of an object.
+A framework wants to know every model you define, or wants to turn class attributes into table columns, without you calling a registration function. It needs code that runs **when a class is created**. Python offers three places for such code. From simple to powerful: a class decorator (§3.5), `__init_subclass__` (§6.5) and a metaclass.
 
 ### 6.1 Understanding `type()`
 
-In Python, **everything is an object**, including classes. If a class creates instances, what creates classes?
+An object is created by calling its class: `Payment()`. A class is an object too. So what is called to create a class? Its **metaclass**: the class of a class. By default that is `type`.
+
+`type` therefore has two uses. With one argument it returns the class of an object. With three it creates a class: name, base classes, and a dictionary of attributes.
 
 ```python
-# type() has two forms:
-# 1. Get the type of an object
-print(type(42))        # <class 'int'>
-print(type("hello"))   # <class 'str'>
+Payment = type("Payment", (), {"currency": "CHF", "label": lambda self: f"in {self.currency}"})
 
-# 2. Dynamically create a new class
-# type(name, bases, dict)
-MyClass = type('MyClass', (object,), {'x': 10, 'greet': lambda self: "Hello"})
-
-obj = MyClass()
-print(obj.x)       # 10
-print(obj.greet()) # Hello
-print(type(MyClass))  # <class 'type'>
+payment = Payment()
+print(payment.label())
+print(type(payment).__name__, "→", type(Payment).__name__, "→", type(type).__name__)
 ```
 
-**Key Insight**: `type` is the metaclass of all classes by default.
-
-```python
-class Foo:
-    pass
-
-print(type(Foo))           # <class 'type'>
-print(type(type))          # <class 'type'> - type is its own metaclass!
-print(isinstance(Foo, type))  # True - classes are instances of type
+```text
+in CHF
+Payment → type → type
 ```
+
+The instance's class is `Payment`, the class of `Payment` is `type`, and `type` is its own class. A `class` statement does the same as this call, with nicer syntax.
 
 ### 6.2 How Classes Are Created
 
-When Python encounters a class definition:
+For `class Payment(Base, metaclass=Meta): ...` Python does the following:
 
-```python
-class MyClass(BaseClass):
-    attr = "value"
+1. **Choose the metaclass:** the one given explicitly, or the one of the base classes, otherwise `type`.
+2. **`Meta.__prepare__(name, bases)`** returns the dictionary, called the *namespace*, that will collect the attributes. Normally an empty `dict`.
+3. **Run the class body** like a small function. Each assignment and each `def` becomes an entry in the namespace.
+4. **Call `Meta(name, bases, namespace)`.** This runs `Meta.__new__`, which creates the class object, and then `Meta.__init__`.
+5. While it creates the class, `type.__new__` calls **`__set_name__`** on every descriptor in the namespace, and then **`__init_subclass__`** of the parent class.
+6. Class decorators are applied, and the result is stored under the class name.
 
-    def method(self):
-        pass
-```
-
-It executes:
-
-1. **Prepare namespace**: Call `metaclass.__prepare__(name, bases)` to get the namespace dict
-2. **Execute class body**: Run the class body in this namespace
-3. **Create class**: Call `metaclass(name, bases, namespace)`
-
-```python
-# This is roughly what Python does:
-namespace = type.__prepare__('MyClass', (BaseClass,))
-exec("""
-attr = "value"
-def method(self):
-    pass
-""", namespace)
-MyClass = type('MyClass', (BaseClass,), namespace)
-```
+Step 3 explains why you can use `if`, loops and function calls in a class body, and why they run at import time.
 
 ### 6.3 Creating a Custom Metaclass
 
-A metaclass is a class that inherits from `type`:
+A metaclass is a subclass of `type`. Its methods receive the **class** where normal methods receive the instance:
 
 ```python
-class MyMeta(type):
-    """A custom metaclass."""
+from typing import Any
 
-    def __new__(mcs, name, bases, namespace):
-        """
-        Called to create the class object.
 
-        Args:
-            mcs: The metaclass itself
-            name: The name of the class being created
-            bases: Tuple of base classes
-            namespace: Dict of class attributes
-        """
-        print(f"Creating class: {name}")
-        print(f"Bases: {bases}")
-        print(f"Namespace: {list(namespace.keys())}")
+class Meta(type):
+    def __new__(mcs, name: str, bases: tuple[type, ...], namespace: dict[str, Any]) -> "Meta":
+        own = [key for key in namespace if not key.startswith("__")]
+        print("1. __new__  creates", name, own)
+        return super().__new__(mcs, name, bases, namespace)
 
-        # Create the class
-        cls = super().__new__(mcs, name, bases, namespace)
-        return cls
-
-    def __init__(cls, name, bases, namespace):
-        """Called to initialize the class after creation."""
-        print(f"Initializing class: {name}")
+    def __init__(cls, name: str, bases: tuple[type, ...], namespace: dict[str, Any]) -> None:
         super().__init__(name, bases, namespace)
+        print("2. __init__ initialises", cls.__name__)
 
-    def __call__(cls, *args, **kwargs):
-        """Called when the class is instantiated."""
-        print(f"Instantiating {cls.__name__} with args={args}")
-        instance = super().__call__(*args, **kwargs)
-        return instance
+    def __call__(cls, *args: Any, **kwargs: Any) -> Any:
+        print("3. __call__ makes an instance of", cls.__name__)
+        return super().__call__(*args, **kwargs)
 
-class MyClass(metaclass=MyMeta):
-    x = 10
 
-    def __init__(self, value):
-        self.value = value
+class Payment(metaclass=Meta):
+    currency = "CHF"
 
-# Output during class creation:
-# Creating class: MyClass
-# Bases: ()
-# Namespace: ['__module__', '__qualname__', 'x', '__init__']
-# Initializing class: MyClass
+    def __init__(self, amount: int) -> None:
+        self.amount = amount
 
-obj = MyClass(42)
-# Output: Instantiating MyClass with args=(42,)
+
+print("--- class is ready")
+print(Payment(100).amount)
 ```
+
+```text
+1. __new__  creates Payment ['currency']
+2. __init__ initialises Payment
+--- class is ready
+3. __call__ makes an instance of Payment
+100
+```
+
+| Method of the metaclass | Runs | Use it to |
+|---|---|---|
+| `__new__` | once per class, before the class exists | change or check the namespace |
+| `__init__` | once per class, after it exists | register the class |
+| `__call__` | at **every** `Payment(...)` | control how instances are created |
+
+`Payment(100)` is an ordinary call of the object `Payment`, so Python uses `__call__` of its class, the metaclass. `type.__call__` runs `Payment.__new__` and then `Payment.__init__`.
+
+Subclasses inherit the metaclass. That is powerful and dangerous: whoever inherits from your class gets your metaclass too. If two base classes have unrelated metaclasses, creation fails:
+
+```python
+class MetaA(type): ...
+class MetaB(type): ...
+class A(metaclass=MetaA): ...
+class B(metaclass=MetaB): ...
+
+
+try:
+    class Both(A, B): ...
+except TypeError as error:
+    print(str(error).split(":")[0])
+```
+
+```text
+metaclass conflict
+```
+
+The repair is a metaclass that inherits from both. This conflict is the main practical argument for `__init_subclass__`.
+
+⚠️ **Version note for code that reads annotations.** Since Python 3.14 annotations are evaluated lazily (PEP 649): they are computed only when somebody asks. So `namespace["__annotations__"]` no longer exists inside `Meta.__new__` (except in a module with `from __future__ import annotations`). Create the class first and then read `cls.__annotations__`, or use the module `annotationlib`.
 
 ### 6.4 `__prepare__`: Custom Class Namespaces
 
-The `__prepare__` method lets you provide a custom namespace for the class body:
+`__prepare__` can return a special dictionary, and so change what happens **while** the class body runs. Older articles use it to remember the order of attributes. That is unnecessary: a normal class namespace keeps the order since Python 3.6. A use that still makes sense is to forbid duplicates, which Python otherwise accepts silently:
 
 ```python
-from collections import OrderedDict
+from typing import Any
 
-class OrderedMeta(type):
-    """Metaclass that preserves attribute definition order."""
 
+class NoDuplicates(dict[str, Any]):
+    def __setitem__(self, key: str, value: Any) -> None:
+        if key in self and not key.startswith("__"):
+            raise TypeError(f"{key!r} is defined twice")
+        super().__setitem__(key, value)
+
+
+class StrictMeta(type):
     @classmethod
-    def __prepare__(mcs, name, bases):
-        """Return an ordered dict to track definition order."""
-        return OrderedDict()
+    def __prepare__(mcs, name: str, bases: tuple[type, ...], **kwargs: Any) -> NoDuplicates:
+        return NoDuplicates()
 
-    def __new__(mcs, name, bases, namespace):
-        cls = super().__new__(mcs, name, bases, dict(namespace))
-        cls._fields = list(namespace.keys())
-        return cls
-
-class Record(metaclass=OrderedMeta):
-    first = "Field 1"
-    second = "Field 2"
-    third = "Field 3"
-
-print(Record._fields)  # ['__module__', '__qualname__', 'first', 'second', 'third']
-```
-
-**Advanced Use Case**: Automatically number Enum-like values:
-
-```python
-class AutoNumber(dict):
-    """A dict that auto-assigns incrementing values."""
-
-    def __init__(self):
-        super().__init__()
-        self._counter = 0
-
-    def __getitem__(self, key):
-        try:
-            return super().__getitem__(key)
-        except KeyError:
-            if key.startswith('_'):
-                raise
-            value = self._counter
-            self._counter += 1
-            self[key] = value
-            return value
-
-class AutoEnumMeta(type):
-    @classmethod
-    def __prepare__(mcs, name, bases):
-        return AutoNumber()
-
-    def __new__(mcs, name, bases, namespace):
+    def __new__(mcs, name: str, bases: tuple[type, ...], namespace: dict[str, Any]) -> "StrictMeta":
         return super().__new__(mcs, name, bases, dict(namespace))
 
-class Color(metaclass=AutoEnumMeta):
-    RED
-    GREEN
-    BLUE
 
-print(Color.RED)    # 0
-print(Color.GREEN)  # 1
-print(Color.BLUE)   # 2
+try:
+    class PaymentTest(metaclass=StrictMeta):
+        def test_refund(self) -> None: ...
+        def test_refund(self) -> None: ...      # copy and paste error
+except TypeError as error:
+    print("TypeError:", error)
 ```
+
+```text
+TypeError: 'test_refund' is defined twice
+```
+
+`enum.Enum` uses the same technique to reject duplicate member names.
 
 ### 6.5 `__init_subclass__`: The Modern Alternative
 
-Python 3.6+ introduced `__init_subclass__` as a simpler alternative to metaclasses for many use cases:
+Since Python 3.6 a **normal base class** can react when somebody inherits from it. `__init_subclass__` is called with the new subclass. Extra words in the class line arrive as arguments:
 
 ```python
-class Plugin:
-    """Base class that auto-registers all subclasses."""
+from typing import Any
 
-    _registry = {}
 
-    def __init_subclass__(cls, register_name=None, **kwargs):
-        """Called when a class inherits from Plugin."""
+class Exporter:
+    registry: dict[str, type["Exporter"]] = {}
+
+    def __init_subclass__(cls, *, format: str, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
-        name = register_name or cls.__name__.lower()
-        Plugin._registry[name] = cls
-        print(f"Registered plugin: {name}")
+        if not hasattr(cls, "export"):
+            raise TypeError(f"{cls.__name__} must define export()")
+        Exporter.registry[format] = cls
 
-class AudioPlugin(Plugin, register_name="audio"):
-    pass
 
-class VideoPlugin(Plugin):
-    pass
+class CsvExporter(Exporter, format="csv"):
+    def export(self) -> str:
+        return "a,b"
 
-print(Plugin._registry)  # {'audio': <class 'AudioPlugin'>, 'video': <class 'VideoPlugin'>}
+
+print(Exporter.registry["csv"]().export())
+try:
+    class Broken(Exporter, format="xml"): ...
+except TypeError as error:
+    print("TypeError:", error)
 ```
 
-**When to use `__init_subclass__` vs Metaclass**:
+```text
+a,b
+TypeError: Broken must define export()
+```
 
-| Use `__init_subclass__` when | Use metaclass when |
+The mistake is reported when the module is imported, not when the first customer asks for XML.
+
+| Need | Tool |
 |-----------------------------|--------------------|
-| Registering subclasses | Controlling class creation itself |
-| Adding class attributes | Modifying the class namespace |
-| Simple validation | Complex transformations |
-| Single inheritance chain | Need `__prepare__` or `__call__` |
+| change one class | class decorator |
+| react to every subclass: register, check, add attributes | `__init_subclass__` |
+| let attributes know their own name | `__set_name__` in a descriptor |
+| require methods | `abc.ABC` with `@abstractmethod` |
+| change the namespace while the body runs | metaclass, `__prepare__` |
+| change what `ClassName(...)` does, or behaviour of the class itself (`len(MyClass)`, iteration over it) | metaclass |
 
 ### 6.6 Metaclass Patterns
 
+You should recognise these patterns in existing code, and know the simpler choice.
+
 #### Pattern 1: Strict Interface Enforcer
 
+A metaclass checks in `__new__` that all required methods exist. The standard library already has it: `abc.ABC` uses the metaclass `ABCMeta`. A class with unfinished abstract methods can be defined but not instantiated:
+
 ```python
-class InterfaceMeta(type):
-    """Ensure subclasses implement required methods."""
+from abc import ABC, abstractmethod
 
-    required_methods = []
 
-    def __new__(mcs, name, bases, namespace):
-        cls = super().__new__(mcs, name, bases, namespace)
+class Gateway(ABC):
+    @abstractmethod
+    def charge(self, amount: int) -> str: ...
 
-        # Skip the base class itself
-        if bases:
-            missing = []
-            for method in mcs.required_methods:
-                if not callable(getattr(cls, method, None)):
-                    missing.append(method)
-            if missing:
-                raise TypeError(
-                    f"{name} must implement: {', '.join(missing)}"
-                )
-        return cls
 
-class ProcessorMeta(InterfaceMeta):
-    required_methods = ['process', 'validate']
+class Incomplete(Gateway): ...
 
-class BaseProcessor(metaclass=ProcessorMeta):
-    pass
 
-class GoodProcessor(BaseProcessor):
-    def process(self): pass
-    def validate(self): pass
+try:
+    Incomplete()
+except TypeError as error:
+    print(error)
+```
 
-# class BadProcessor(BaseProcessor):
-#     def process(self): pass
-#     # Missing validate() -> TypeError!
+Output on Python 3.10 (the wording differs slightly in newer versions):
+
+```text
+Can't instantiate abstract class Incomplete with abstract method charge
 ```
 
 #### Pattern 2: Automatic Registration (Framework Pattern)
 
-```python
-registry = {}
+`Meta.__init__` adds each new class to a dictionary. Django's `Model` works this way, which is how it knows all tables. For your own code, `__init_subclass__` (§6.5) is enough.
 
-class RegistryMeta(type):
-    """Auto-register all classes with this metaclass."""
-
-    def __init__(cls, name, bases, namespace):
-        super().__init__(name, bases, namespace)
-        # Don't register the base class
-        if bases:
-            registry[name.lower()] = cls
-
-class Model(metaclass=RegistryMeta):
-    pass
-
-class User(Model):
-    pass
-
-class Product(Model):
-    pass
-
-print(registry)  # {'user': <class 'User'>, 'product': <class 'Product'>}
-
-# Factory function using registry
-def create_model(name: str, **kwargs):
-    cls = registry.get(name.lower())
-    if cls is None:
-        raise ValueError(f"Unknown model: {name}")
-    return cls(**kwargs)
-```
+⚠️ With any automatic registration, a class is registered only when its module is **imported**. A plugin in a file that nobody imports doesn't exist. Frameworks therefore have a discovery step that imports all modules.
 
 #### Pattern 3: Singleton
 
 ```python
+import threading
+from typing import Any
+
+
 class SingletonMeta(type):
-    """Metaclass that makes classes singletons."""
+    _instances: dict[type, Any] = {}
+    _lock = threading.Lock()
 
-    _instances = {}
+    def __call__(cls, *args: Any, **kwargs: Any) -> Any:
+        with SingletonMeta._lock:
+            if cls not in SingletonMeta._instances:
+                SingletonMeta._instances[cls] = super().__call__(*args, **kwargs)
+        return SingletonMeta._instances[cls]
 
-    def __call__(cls, *args, **kwargs):
-        if cls not in cls._instances:
-            cls._instances[cls] = super().__call__(*args, **kwargs)
-        return cls._instances[cls]
 
-class DatabaseConnection(metaclass=SingletonMeta):
-    def __init__(self):
-        print("Connecting to database...")
-        self.connected = True
+class Config(metaclass=SingletonMeta):
+    def __init__(self, env: str) -> None:
+        self.env = env
 
-# Only one instance ever created
-db1 = DatabaseConnection()  # Connecting to database...
-db2 = DatabaseConnection()  # No output
-print(db1 is db2)  # True
+
+print(Config("prod") is Config("test"), Config("dev").env)
 ```
+
+```text
+True prod
+```
+
+It overrides `__call__`, so `Config(...)` returns the stored instance. The lock prevents two threads from creating two. Look at the second value: the arguments `"test"` and `"dev"` were **silently ignored**. That, and the fact that tests cannot easily replace a global object, are the reasons to prefer a module-level instance or passing the object as an argument.
 
 #### Pattern 4: Attribute Injection (Ghost Methods)
 
-```python
-class AutoGetterMeta(type):
-    """Automatically generate getter methods for declared fields."""
-
-    def __new__(mcs, name, bases, namespace):
-        fields = namespace.get('_fields', [])
-
-        for field in fields:
-            # Create getter
-            def make_getter(f):
-                return lambda self: getattr(self, f)
-            namespace[f'get_{field}'] = make_getter(field)
-
-            # Create setter
-            def make_setter(f):
-                return lambda self, value: setattr(self, f, value)
-            namespace[f'set_{field}'] = make_setter(field)
-
-        return super().__new__(mcs, name, bases, namespace)
-
-class Product(metaclass=AutoGetterMeta):
-    _fields = ['price', 'stock', 'name']
-
-    def __init__(self, name, price, stock):
-        self.name = name
-        self.price = price
-        self.stock = stock
-
-p = Product("Widget", 100, 10)
-print(p.get_price())  # 100 - Method was generated!
-print(p.get_name())   # Widget
-p.set_stock(20)
-print(p.get_stock())  # 20
-```
+A metaclass can add methods that nobody wrote, for example a `find_by_<field>` for each field. It is technically easy (`namespace[name] = function`) and costly in daily work: editors cannot complete these methods, type checkers don't know them, and a search in the code finds nothing. If you create functions in a loop, remember late binding (§1.3).
 
 #### Pattern 5: Method Naming Conventions
 
-```python
-class APIValidationMeta(type):
-    """Ensure all public methods follow naming conventions."""
-
-    def __new__(mcs, name, bases, namespace):
-        for attr_name, attr_value in namespace.items():
-            # Skip private/magic methods
-            if attr_name.startswith('_'):
-                continue
-
-            # Check naming convention
-            if callable(attr_value) and not attr_name.islower():
-                raise TypeError(
-                    f"Method '{attr_name}' must be lowercase (snake_case)"
-                )
-
-        return super().__new__(mcs, name, bases, namespace)
-
-class WebScanner(metaclass=APIValidationMeta):
-    def scan_network(self): pass  # OK
-    def validate_input(self): pass  # OK
-    # def ScanNetwork(self): pass  # TypeError on import!
-```
+A metaclass could refuse class definitions that break a style rule. A linter such as Ruff does that without running the code, and it doesn't stop the production service from starting. Use metaclasses for behaviour, not for style.
 
 ### 6.7 Combining Decorators and Metaclasses
 
-Automatically apply a decorator to all methods:
-
-```python
-import functools
-import time
-
-def timed(func):
-    """Decorator that times function execution."""
-    @functools.wraps(func)
-    def wrapper(*args, **kwargs):
-        start = time.perf_counter()
-        result = func(*args, **kwargs)
-        elapsed = time.perf_counter() - start
-        print(f"[TIMER] {func.__name__}: {elapsed:.6f}s")
-        return result
-    return wrapper
-
-def skip_timing(func):
-    """Marker decorator to exclude from auto-timing."""
-    func._skip_timer = True
-    return func
-
-class AutoTimerMeta(type):
-    """Metaclass that applies timing to all methods."""
-
-    def __new__(mcs, name, bases, namespace):
-        for attr_name, attr_value in namespace.items():
-            if callable(attr_value) and not attr_name.startswith('__'):
-                if not getattr(attr_value, '_skip_timer', False):
-                    namespace[attr_name] = timed(attr_value)
-
-        return super().__new__(mcs, name, bases, namespace)
-
-class HeavyProcessor(metaclass=AutoTimerMeta):
-    def slow_calculation(self):
-        time.sleep(0.1)
-        return sum(i**2 for i in range(10000))
-
-    def network_call(self):
-        time.sleep(0.5)
-        return "data"
-
-    @skip_timing
-    def internal_helper(self):
-        """This won't be timed."""
-        return "helper"
-
-proc = HeavyProcessor()
-proc.slow_calculation()   # [TIMER] slow_calculation: 0.100234s
-proc.network_call()       # [TIMER] network_call: 0.500456s
-proc.internal_helper()    # No timing output
-```
-
-### 6.8 Runtime Type Validation with Metaclasses
+A question from interviews: *"Apply a decorator to all methods of a class."* `__init_subclass__` is sufficient:
 
 ```python
 import functools
 import inspect
-from typing import get_type_hints
+from collections.abc import Callable
+from typing import Any
 
-def validate_types(func):
-    """Decorator that validates type hints at runtime."""
-    hints = get_type_hints(func)
 
+def audited(func: Callable[..., Any]) -> Callable[..., Any]:
     @functools.wraps(func)
-    def wrapper(*args, **kwargs):
-        # Get parameter names
-        sig = inspect.signature(func)
-        bound = sig.bind(*args, **kwargs)
-        bound.apply_defaults()
-
-        # Validate each argument
-        for param_name, value in bound.arguments.items():
-            if param_name in hints and param_name != 'return':
-                expected_type = hints[param_name]
-                if not isinstance(value, expected_type):
-                    raise TypeError(
-                        f"Argument '{param_name}' must be {expected_type.__name__}, "
-                        f"got {type(value).__name__}"
-                    )
-
-        result = func(*args, **kwargs)
-
-        # Validate return type
-        if 'return' in hints:
-            expected_return = hints['return']
-            if not isinstance(result, expected_return):
-                raise TypeError(
-                    f"Return type must be {expected_return.__name__}, "
-                    f"got {type(result).__name__}"
-                )
-
-        return result
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
+        print("audit:", func.__qualname__)
+        return func(*args, **kwargs)
     return wrapper
 
-class TypeSafeMeta(type):
-    """Metaclass that enables runtime type checking."""
 
-    def __new__(mcs, name, bases, namespace):
-        for attr_name, attr_value in namespace.items():
-            if callable(attr_value) and not attr_name.startswith('_'):
-                # Check if function has type hints
-                if get_type_hints(attr_value):
-                    namespace[attr_name] = validate_types(attr_value)
+class Audited:
+    def __init_subclass__(cls, **kwargs: Any) -> None:
+        super().__init_subclass__(**kwargs)
+        for name, value in list(vars(cls).items()):
+            if inspect.isfunction(value) and not name.startswith("_"):
+                setattr(cls, name, audited(value))
 
-        return super().__new__(mcs, name, bases, namespace)
 
-class Calculator(metaclass=TypeSafeMeta):
-    def add(self, a: int, b: int) -> int:
-        return a + b
+class Refunds(Audited):
+    fee = 5
 
-    def divide(self, a: float, b: float) -> float:
-        return a / b
+    def approve(self, amount: int) -> int:
+        return amount - self.fee
 
-calc = Calculator()
-print(calc.add(3, 4))      # 7
-# calc.add("3", 4)         # TypeError: Argument 'a' must be int, got str
-# calc.add(3, 4.0)         # TypeError: Argument 'b' must be int, got float
+    @staticmethod
+    def currency() -> str:
+        return "CHF"
+
+
+print(Refunds().approve(100), Refunds().currency())
 ```
+
+```text
+audit: Refunds.approve
+95 CHF
+```
+
+`inspect.isfunction` matters. Many examples test `callable(value)`. That is also true for nested classes and, since Python 3.10, for `staticmethod` objects. Wrapping those in a plain function breaks them.
+
+### 6.8 Runtime Type Validation with Metaclasses
+
+Python does not check annotations at run time. The same technique can wrap each method with a check: `inspect.signature(func).bind(*args, **kwargs)` maps the arguments to their parameter names, and `typing.get_type_hints(func)` returns the annotations. A minimal decorator:
+
+```python
+import functools
+import inspect
+from collections.abc import Callable
+from typing import Any, get_type_hints
+
+
+def checked(func: Callable[..., Any]) -> Callable[..., Any]:
+    signature = inspect.signature(func)
+
+    @functools.wraps(func)
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
+        hints = get_type_hints(func)
+        for name, value in signature.bind(*args, **kwargs).arguments.items():
+            expected = hints.get(name)
+            if isinstance(expected, type) and not isinstance(value, expected):
+                raise TypeError(f"{name} must be {expected.__name__}, got {type(value).__name__}")
+        return func(*args, **kwargs)
+    return wrapper
+
+
+@checked
+def charge(amount: int, currency: str) -> str:
+    return f"{amount} {currency}"
+
+
+print(charge(100, "CHF"))
+try:
+    charge("100", "CHF")
+except TypeError as error:
+    print("TypeError:", error)
+```
+
+```text
+100 CHF
+TypeError: amount must be int, got str
+```
+
+It covers only simple classes. A type such as `list[int]` cannot be used with `isinstance` at all, and checking every element of a list on each call is slow. In real projects, validate at the **border** of the system (HTTP input, messages, files) with Pydantic, and let a static type checker such as mypy check the calls inside.
 
 ---
 
 ## Part 7: Advanced Metaprogramming
 
-Beyond metaclasses, Python offers several more powerful metaprogramming techniques.
+**Metaprogramming** means code that creates or changes code. The tools below are what test frameworks, linters and ORMs are made of. In application code you will rarely need them. In an interview it is enough to know what each does, what it is used for and what its danger is.
 
 ### 7.1 `exec()` and `compile()`: Dynamic Code Execution
 
+- `eval(text)` computes one **expression** and returns its value.
+- `exec(text, namespace)` runs **statements**. New names go into the dictionary `namespace`.
+- `compile(text, filename, mode)` translates the text to a code object (bytecode) once, so that it can be run many times.
+
 ```python
-# exec() executes code in a given namespace
-namespace = {}
-code = """
-def greet(name):
-    return f"Hello, {name}!"
+from typing import Any
 
-class Calculator:
-    def add(self, a, b):
-        return a + b
-"""
-exec(code, namespace)
+namespace: dict[str, Any] = {}
+exec("def fee(amount): return amount * rate", namespace)
+namespace["rate"] = 2                          # the function reads its globals from here
+print(namespace["fee"](50))
 
-print(namespace['greet']("World"))  # Hello, World!
-print(namespace['Calculator']().add(3, 4))  # 7
-
-# compile() creates a code object for later execution
-code_obj = compile(
-    "x = 1 + 2",
-    "<string>",  # Filename for error messages
-    "exec"       # Mode: exec, eval, or single
-)
-exec(code_obj)
-print(x)  # 3
-
-# Using eval() for expressions
-result = eval("2 ** 10")
-print(result)  # 1024
+rule = compile("amount > 1000 and country != 'CH'", "<rule>", "eval")
+print([eval(rule, {"amount": a, "country": "DE"}) for a in (500, 5000)])
 ```
 
-**Security Warning**: Never use `exec()` or `eval()` with untrusted input!
+```text
+100
+[False, True]
+```
+
+The standard library uses `exec` with text that it builds itself: `@dataclass` generates the source of `__init__` and executes it, which makes the generated method as fast as a handwritten one.
+
+⚠️ **Never pass user input to `eval` or `exec`.** It gives the user the full power of your process. Restricting the namespace, for example with `{"__builtins__": {}}`, does not make it safe; many ways around it are known. To read literal values (numbers, strings, lists, dicts) from text, use `ast.literal_eval` or JSON.
 
 ### 7.2 Abstract Syntax Tree (AST) Manipulation
 
-The `ast` module lets you parse, analyze, and modify Python code:
+Before Python creates bytecode, it turns the source into an **abstract syntax tree**: a tree of objects in which every node is a piece of syntax. `x = 1 + 2` becomes:
+
+```text
+Assign
+├── targets: Name "x"
+└── value:   BinOp
+             ├── left:  Constant 1
+             ├── op:    Add
+             └── right: Constant 2
+```
+
+The module `ast` gives you this tree **without running the code**. Linters, formatters and security scanners work on it. A small check that finds `float(...)` calls in payment code:
 
 ```python
 import ast
 
-code = """
-def calculate(x, y):
-    result = x + y
-    return result * 2
+SOURCE = """
+def total(rows):
+    result = 0
+    for row in rows:
+        result += float(row["amount"])
+    return result
 """
 
-# Parse code into AST
-tree = ast.parse(code)
-print(ast.dump(tree, indent=2))
 
-# Analyze the AST
-class FunctionAnalyzer(ast.NodeVisitor):
-    def __init__(self):
-        self.functions = []
-        self.variables = []
+class FloatFinder(ast.NodeVisitor):
+    def visit_Call(self, node: ast.Call) -> None:
+        if isinstance(node.func, ast.Name) and node.func.id == "float":
+            print(f"line {node.lineno}: use Decimal, not float: {ast.unparse(node)}")
+        self.generic_visit(node)                 # continue with the children
 
-    def visit_FunctionDef(self, node):
-        self.functions.append(node.name)
-        self.generic_visit(node)  # Continue visiting children
 
-    def visit_Name(self, node):
-        if isinstance(node.ctx, ast.Store):
-            self.variables.append(node.id)
-        self.generic_visit(node)
-
-analyzer = FunctionAnalyzer()
-analyzer.visit(tree)
-print(f"Functions: {analyzer.functions}")  # ['calculate']
-print(f"Variables: {analyzer.variables}")  # ['result']
+FloatFinder().visit(ast.parse(SOURCE))
 ```
+
+```text
+line 5: use Decimal, not float: float(row['amount'])
+```
+
+`NodeVisitor` walks the tree and calls `visit_<NodeType>` for each node of that type. Without `generic_visit`, the search would not go into nested calls. `ast.dump(tree, indent=2)` prints the whole tree, which helps you to find the right node type.
 
 #### AST Transformation
 
+`ast.NodeTransformer` works in the same way, but each method returns the replacement for its node:
+
 ```python
-class DebugTransformer(ast.NodeTransformer):
-    """Add print statements before every assignment."""
+import ast
 
-    def visit_Assign(self, node):
-        # Create a print call
-        target_name = node.targets[0].id if isinstance(node.targets[0], ast.Name) else "unknown"
-        print_call = ast.Expr(
-            value=ast.Call(
-                func=ast.Name(id='print', ctx=ast.Load()),
-                args=[ast.Constant(value=f"Assigning to {target_name}")],
-                keywords=[]
-            )
-        )
-        ast.fix_missing_locations(print_call)
-        return [print_call, node]  # Insert print before assignment
 
-code = """
-x = 10
-y = 20
-z = x + y
-"""
+class ConstantFolder(ast.NodeTransformer):
+    def visit_BinOp(self, node: ast.BinOp) -> ast.expr:
+        self.generic_visit(node)                 # children first
+        match node:
+            case ast.BinOp(ast.Constant(int(a)), ast.Mult(), ast.Constant(int(b))):
+                return ast.copy_location(ast.Constant(a * b), node)
+        return node
 
-tree = ast.parse(code)
-transformed = DebugTransformer().visit(tree)
-ast.fix_missing_locations(transformed)
 
-exec(compile(transformed, "<ast>", "exec"))
-# Output:
-# Assigning to x
-# Assigning to y
-# Assigning to z
+tree = ConstantFolder().visit(ast.parse("timeout = 60 * 60 * n"))
+print(ast.unparse(tree))
 ```
+
+```text
+timeout = 3600 * n
+```
+
+`copy_location` copies the line number to the new node; `compile` requires one. The best-known user of this technique is **pytest**. It rewrites the `assert` statements in your tests, so that a failure shows the values on both sides.
 
 ### 7.3 Import Hooks
 
-Customize how Python imports modules:
+`import payments` does this:
+
+1. Look into the dictionary `sys.modules`. If the module is there, use it. That is why a module's code runs only once per process.
+2. Otherwise ask each **finder** in the list `sys.meta_path`: "do you know this name?" The standard finder searches the directories in `sys.path`.
+3. The finder returns a *spec*, which names a **loader**. The loader creates the module and executes its code.
+
+You can add your own finder. This one creates modules from a dictionary; a real one could read from an archive or decrypt files:
 
 ```python
-import sys
 import importlib.abc
 import importlib.machinery
+import sys
+from collections.abc import Sequence
+from types import ModuleType
 
-class UppercaseFinder(importlib.abc.MetaPathFinder):
-    """Import hook that handles 'uppercase' imports."""
+SOURCES = {"virtual_fees": "def fee(x): return x // 100"}
 
-    def find_spec(self, fullname, path, target=None):
-        if fullname.startswith('uppercase_'):
-            return importlib.machinery.ModuleSpec(fullname, UppercaseLoader())
-        return None
 
-class UppercaseLoader(importlib.abc.Loader):
-    def create_module(self, spec):
-        return None  # Use default module creation
+class DictImporter(importlib.abc.MetaPathFinder, importlib.abc.Loader):
+    def find_spec(self, name: str, path: Sequence[str] | None,
+                  target: ModuleType | None = None) -> importlib.machinery.ModuleSpec | None:
+        return importlib.machinery.ModuleSpec(name, self) if name in SOURCES else None
 
-    def exec_module(self, module):
-        # Dynamically create module with uppercase string methods
-        module.shout = lambda s: s.upper() + "!"
-        module.whisper = lambda s: s.lower() + "..."
+    def exec_module(self, module: ModuleType) -> None:
+        exec(SOURCES[module.__name__], module.__dict__)
 
-# Install the import hook
-sys.meta_path.insert(0, UppercaseFinder())
 
-# Now we can import our custom module!
-import uppercase_utils
-print(uppercase_utils.shout("hello"))    # HELLO!
-print(uppercase_utils.whisper("HELLO"))  # hello...
+sys.meta_path.append(DictImporter())
+import virtual_fees                              # type: ignore[import-not-found]  # noqa: E402
+
+print(virtual_fees.fee(2500), "virtual_fees" in sys.modules)
 ```
+
+```text
+25 True
+```
+
+**Lazy imports.** Importing a large library can take a second, and a command-line tool may not need it in most calls. The classic solution is an `import` inside the function that needs it. Python 3.15 adds a keyword (PEP 810):
+
+```text
+lazy import pandas          # nothing is loaded here
+...
+pandas.read_csv(path)       # the module is loaded at its first use
+```
+
+It is allowed only at module level, not inside functions, class bodies or `try` blocks. Keep in mind that an import error, too, appears only at the first use.
 
 ### 7.4 Frame Introspection
 
-Access the call stack and local variables:
+A **frame** is the record of a running function call: its code, local variables, current line and a link to the caller. `sys._getframe(1)` returns the frame of the caller:
 
 ```python
 import sys
-import inspect
 
-def get_caller_info():
-    """Get information about the calling function."""
-    frame = sys._getframe(1)  # 1 = caller's frame
-    return {
-        'function': frame.f_code.co_name,
-        'filename': frame.f_code.co_filename,
-        'line': frame.f_lineno,
-        'locals': dict(frame.f_locals),
-    }
 
-def outer():
-    x = 10
-    inner()
+def log(message: str) -> None:
+    caller = sys._getframe(1)
+    print(f"{caller.f_code.co_name}: {message} (locals: {caller.f_locals})")
 
-def inner():
-    y = 20
-    info = get_caller_info()
-    print(f"Called from {info['function']} at line {info['line']}")
-    print(f"Caller's locals: {info['locals']}")
 
-outer()
+def refund(payment_id: int) -> None:
+    log("started")
 
-# Using inspect module (safer and more portable)
-def show_stack():
-    for frame_info in inspect.stack():
-        print(f"  {frame_info.function} at {frame_info.lineno}")
+
+refund(17)
 ```
+
+```text
+refund: started (locals: {'payment_id': 17})
+```
+
+The `logging` module finds the function name and line number for its messages this way. Debuggers and error trackers show local variables with it. Two warnings. Such tools can send **passwords or card numbers** from local variables to a log, so configure what they may collect. And a stored frame keeps all its local variables alive (`python_memory_management.md` §12). `inspect.currentframe()` and `inspect.stack()` are the documented functions for the same purpose; `stack()` is slow, because it also reads source files.
 
 ### 7.5 `__getattr__` and `__getattribute__` for Dynamic Attributes
 
-```python
-class DynamicAPI:
-    """Object that generates methods on-the-fly."""
+- `__getattr__(self, name)` is called **only if** the normal search (§5.2) finds nothing. It is the right hook for proxies and dynamic clients.
+- `__getattribute__(self, name)` is called for **every** access and replaces the search. You almost never need it. Any `self.x` inside it calls it again, which ends in endless recursion.
 
-    def __init__(self, base_url):
+```python
+class Client:
+    def __init__(self, base_url: str) -> None:
         self.base_url = base_url
 
-    def __getattr__(self, name):
-        """Called when attribute is not found normally."""
-        def method(*args, **kwargs):
-            return f"Calling {self.base_url}/{name} with {args}, {kwargs}"
-        return method
+    def __getattr__(self, name: str) -> "Client":
+        if name.startswith("__"):              # let Python's own questions fail normally
+            raise AttributeError(name)
+        return Client(f"{self.base_url}/{name}")
 
-api = DynamicAPI("https://api.example.com")
-print(api.users(id=123))       # Calling https://api.example.com/users with (), {'id': 123}
-print(api.products(1, 2, 3))   # Calling https://api.example.com/products with (1, 2, 3), {}
+    def __call__(self, **params: object) -> str:
+        return f"GET {self.base_url} {params}"
+
+
+api = Client("https://api.example.com")
+print(api.payments.refunds(id=7))
 ```
+
+```text
+GET https://api.example.com/payments/refunds {'id': 7}
+```
+
+`api.payments` does not exist, so `__getattr__` creates a new client with a longer path. The check for `__` matters: `copy` and `pickle` ask objects for special methods, and an object that answers "yes" to everything confuses them. The price of this style: a spelling mistake is not an error but a request to a wrong URL.
+
+A **module** can define a function `__getattr__(name)` too. Libraries use it to show a deprecation warning for an old name, or to load a submodule at first use.
 
 ### 7.6 `__class_getitem__` for Generic Types
 
+`list[int]` calls `list.__class_getitem__(int)`: square brackets on the **class**, not on an instance. The result is a description for type checkers. At run time a `list[int]` accepts any values.
+
+You don't write this method yourself. Declare a generic class, and Python provides it:
+
 ```python
-from typing import TypeVar, Generic
+class Repository[T]:                     # Python 3.12+
+    def __init__(self) -> None:
+        self._rows: dict[int, T] = {}
 
-T = TypeVar('T')
+    def add(self, key: int, row: T) -> None:
+        self._rows[key] = row
 
-class Container:
-    """A class that supports subscript syntax."""
+    def get(self, key: int) -> T | None:
+        return self._rows.get(key)
 
-    def __class_getitem__(cls, item):
-        """Called when using Container[SomeType]."""
-        print(f"Creating Container specialized for {item}")
-        return type(f"Container[{item.__name__}]", (cls,), {'_item_type': item})
 
-# Usage
-IntContainer = Container[int]
-print(IntContainer._item_type)  # <class 'int'>
+names = Repository[str]()
+names.add(1, "ana")
+print(names.get(1))                      # ana
 ```
+
+`T` is a **type parameter**, a placeholder that the user of the class fills in. A type checker now knows that `names.get(1)` is `str | None`, and reports `names.add(2, 5)`. Before Python 3.12 the same class was written as `class Repository(Generic[T])` with `T = TypeVar("T")`.
 
 ### 7.7 Slots and `__slots__`
 
-For memory optimization and attribute restriction:
+`__slots__ = ("x", "y")` in a class body fixes the set of attributes. Instances have no `__dict__`, need less memory, and an assignment to a misspelled name raises `AttributeError`. It belongs in this document because the implementation is a descriptor (Part 5): for each name, `type.__new__` puts a *member descriptor* into the class, which reads and writes a fixed position in the object.
 
 ```python
 class Point:
-    __slots__ = ('x', 'y')  # Only allow these attributes
+    __slots__ = ("x", "y")
 
-    def __init__(self, x, y):
-        self.x = x
-        self.y = y
 
-p = Point(1, 2)
-print(p.x, p.y)  # 1 2
-# p.z = 3  # AttributeError: 'Point' object has no attribute 'z'
-
-# Memory comparison
-import sys
-
-class PointWithDict:
-    def __init__(self, x, y):
-        self.x = x
-        self.y = y
-
-p1 = Point(1, 2)
-p2 = PointWithDict(1, 2)
-print(f"With __slots__: {sys.getsizeof(p1)} bytes")      # ~56 bytes
-print(f"With __dict__: {sys.getsizeof(p2.__dict__)} bytes extra")  # ~104 bytes
+print(type(Point.__dict__["x"]).__name__, hasattr(Point.__dict__["x"], "__set__"))
 ```
+
+```text
+member_descriptor True
+```
+
+This also explains why `__slots__` must be there **when the class is created**. Adding it later has no effect, and so `@dataclass(slots=True)` has to build a second class. Measurements, inheritance rules and limits: `python_memory_management.md` §8.
 
 ### 7.8 Putting It All Together: A Mini ORM
 
+The parts of this document in 60 lines: descriptors hold and check the values, `__set_name__` gives each field its name, `__init_subclass__` collects the fields when a model class is created, and a generator produces the rows.
+
 ```python
-"""
-A complete mini ORM demonstrating metaclasses, descriptors, and more.
-"""
+import sqlite3
+from collections.abc import Iterator
+from typing import Any, Self
+
 
 class Field:
-    """Base descriptor for ORM fields."""
+    def __init__(self, kind: type, sql: str) -> None:
+        self.kind, self.sql = kind, sql
 
-    def __init__(self, column_name: str = None, primary_key: bool = False):
-        self.column_name = column_name
-        self.primary_key = primary_key
-
-    def __set_name__(self, owner, name):
+    def __set_name__(self, owner: type, name: str) -> None:
         self.name = name
-        if self.column_name is None:
-            self.column_name = name
 
-    def __get__(self, obj, objtype=None):
-        if obj is None:
-            return self
-        return obj.__dict__.get(self.name)
+    def __get__(self, obj: Any, owner: type | None = None) -> Any:
+        return self if obj is None else obj.__dict__.get(self.name)
 
-    def __set__(self, obj, value):
+    def __set__(self, obj: Any, value: Any) -> None:
+        if not isinstance(value, self.kind):
+            raise TypeError(f"{self.name} must be {self.kind.__name__}")
         obj.__dict__[self.name] = value
 
-class IntegerField(Field):
-    def __set__(self, obj, value):
-        if value is not None and not isinstance(value, int):
-            raise TypeError(f"{self.name} must be int")
-        super().__set__(obj, value)
 
-class StringField(Field):
-    def __init__(self, max_length: int = 255, **kwargs):
-        super().__init__(**kwargs)
-        self.max_length = max_length
+class Model:
+    fields: dict[str, Field] = {}
+    table = ""
 
-    def __set__(self, obj, value):
-        if value is not None:
-            if not isinstance(value, str):
-                raise TypeError(f"{self.name} must be str")
-            if len(value) > self.max_length:
-                raise ValueError(f"{self.name} exceeds max length {self.max_length}")
-        super().__set__(obj, value)
+    def __init_subclass__(cls, **kwargs: Any) -> None:
+        super().__init_subclass__(**kwargs)
+        own = {name: f for name, f in vars(cls).items() if isinstance(f, Field)}
+        cls.fields = {**cls.fields, **own}              # a new dict, parent's fields first
+        cls.table = cls.__name__.lower()
 
-class ModelMeta(type):
-    """Metaclass for ORM models."""
-
-    _models = {}
-
-    def __new__(mcs, name, bases, namespace):
-        # Collect fields
-        fields = {}
-        for key, value in namespace.items():
-            if isinstance(value, Field):
-                fields[key] = value
-
-        # Create the class
-        cls = super().__new__(mcs, name, bases, namespace)
-        cls._fields = fields
-        cls._table_name = name.lower() + 's'
-
-        # Register model
-        if bases:  # Don't register base Model class
-            mcs._models[name] = cls
-
-        return cls
+    def __init__(self, **values: Any) -> None:
+        for name in self.fields:
+            setattr(self, name, values.pop(name))       # runs Field.__set__
+        if values:
+            raise TypeError(f"unknown fields: {sorted(values)}")
 
     @classmethod
-    def get_model(mcs, name: str):
-        return mcs._models.get(name)
+    def create_table(cls, db: sqlite3.Connection) -> None:
+        columns = ", ".join(f"{name} {f.sql}" for name, f in cls.fields.items())
+        db.execute(f"CREATE TABLE {cls.table} ({columns})")
 
-class Model(metaclass=ModelMeta):
-    """Base class for all models."""
+    def save(self, db: sqlite3.Connection) -> None:
+        marks = ", ".join("?" for _ in self.fields)
+        values = [getattr(self, name) for name in self.fields]
+        db.execute(f"INSERT INTO {self.table} VALUES ({marks})", values)
 
-    def __init__(self, **kwargs):
-        for key, value in kwargs.items():
-            if key in self._fields:
-                setattr(self, key, value)
-            else:
-                raise AttributeError(f"Unknown field: {key}")
+    @classmethod
+    def all(cls, db: sqlite3.Connection) -> Iterator[Self]:
+        for row in db.execute(f"SELECT {', '.join(cls.fields)} FROM {cls.table}"):
+            yield cls(**dict(zip(cls.fields, row)))
 
-    def __repr__(self):
-        fields = ', '.join(f"{k}={getattr(self, k)!r}" for k in self._fields)
-        return f"{self.__class__.__name__}({fields})"
 
-    def to_sql_insert(self) -> str:
-        """Generate INSERT SQL statement."""
-        columns = []
-        values = []
-        for name, field in self._fields.items():
-            value = getattr(self, name)
-            if value is not None:
-                columns.append(field.column_name)
-                values.append(repr(value))
+class Payment(Model):
+    id = Field(int, "INTEGER PRIMARY KEY")
+    creditor = Field(str, "TEXT")
 
-        return f"INSERT INTO {self._table_name} ({', '.join(columns)}) VALUES ({', '.join(values)})"
 
-# Usage
-class User(Model):
-    id = IntegerField(primary_key=True)
-    name = StringField(max_length=100)
-    email = StringField(max_length=255)
-
-class Product(Model):
-    id = IntegerField(primary_key=True)
-    name = StringField(max_length=200)
-    price = IntegerField()
-
-# Create instances
-user = User(id=1, name="Alice", email="alice@example.com")
-product = Product(id=1, name="Widget", price=99)
-
-print(user)  # User(id=1, name='Alice', email='alice@example.com')
-print(product)  # Product(id=1, name='Widget', price=99)
-
-print(user.to_sql_insert())
-# INSERT INTO users (id, name, email) VALUES (1, 'Alice', 'alice@example.com')
-
-print(ModelMeta._models)  # {'User': <class 'User'>, 'Product': <class 'Product'>}
-
-# Type validation works
+db = sqlite3.connect(":memory:")
+Payment.create_table(db)
+Payment(id=1, creditor="Ana's shop").save(db)
+for payment in Payment.all(db):
+    print(payment.id, payment.creditor)
 try:
-    user.name = 12345
-except TypeError as e:
-    print(f"Caught: {e}")  # Caught: name must be str
+    Payment(id="2", creditor="Ben")
+except TypeError as error:
+    print("TypeError:", error)
 ```
+
+```text
+1 Ana's shop
+TypeError: id must be int
+```
+
+Four points to notice:
+
+- **Values never go into the SQL text.** The `?` marks are parameters: the database receives statement and values separately. If the text were built with `repr(value)`, the quote in `Ana's shop` could break the statement, and a malicious value could change it (*SQL injection*). Table and column names come from our own code, not from users.
+- **`cls.fields = {**cls.fields, **own}` creates a new dictionary per class.** Writing `cls.fields[name] = ...` would change the dictionary of `Model`, which all models share. This is the most common bug in registries.
+- **`all` is lazy.** Rows are read one at a time.
+- **No metaclass was needed.** Django's `Model` uses one for historical and additional reasons: `__init_subclass__` did not exist when Django was written.
+
+What a real ORM adds: remembering which objects were loaded and changed, relations between tables, transactions, database migrations and different SQL dialects.
+
+(`typing.Self`, "an instance of this class", needs Python 3.11.)
 
 ---
 
 ## Summary: When to Use What
 
-| Technique | Use When |
-|-----------|----------|
-| **Generators** | Processing large data streams with O(1) memory |
-| **Decorators** | Adding behavior to functions without modifying them |
-| **Context Managers** | Resource management (files, locks, transactions) |
-| **Descriptors** | Custom attribute access logic, validation, lazy properties |
-| **`__init_subclass__`** | Simple class registration or validation |
-| **Metaclasses** | Complex class creation control, framework building |
-| **AST Manipulation** | Code analysis, linting, transformation |
-| **Import Hooks** | Custom module loading, DSLs |
+Take the simplest tool in the table that solves the problem. Each row is harder to read and debug than the one above it.
+
+| Technique | Use when | Watch out for |
+|-----------|----------|---|
+| Generator | data is large, endless or arrives piece by piece | can be read only once; errors come at the first use |
+| Decorator | the same behaviour around many functions | `functools.wraps`, order, async functions |
+| Context manager | acquire and release belong together | `try` / `finally` around the `yield` |
+| Descriptor | a rule for several attributes | store values in the instance, not in the descriptor |
+| `__init_subclass__` | react to every subclass | a class is registered only if its module is imported |
+| Metaclass | change class creation or the class's own behaviour | metaclass conflicts; surprises for everyone who inherits |
+| AST | analyse or rewrite source code | tools, not application code |
+| Import hook | modules from unusual sources | hard to debug |
+| `exec` / `eval` | code generated by your own program | never with user input |
+
+> 🎯 *"When would you use a metaclass?"* "Rarely. A metaclass is the class of a class, so it controls how classes are created and called. Since `__init_subclass__` and `__set_name__` exist, they cover most cases, such as registration and validation of subclasses, without the risk of metaclass conflicts. I would write a metaclass only if I need `__prepare__` to control the namespace, or if the class object itself needs special behaviour. I meet them mostly in libraries: `ABCMeta`, `EnumMeta`, Django's models."
 
 ---
 
 ## Further Reading
 
-1. **Python Data Model**: https://docs.python.org/3/reference/datamodel.html
-2. **Descriptor HowTo**: https://docs.python.org/3/howto/descriptor.html
-3. **Metaclasses in Python 3**: https://realpython.com/python-metaclasses/
-4. **itertools Recipes**: https://docs.python.org/3/library/itertools.html#itertools-recipes
-5. **functools Module**: https://docs.python.org/3/library/functools.html
-6. **contextlib Module**: https://docs.python.org/3/library/contextlib.html
-7. **PEP 487 - `__init_subclass__`**: https://peps.python.org/pep-0487/
-8. **PEP 3115 - Metaclasses in Python 3**: https://peps.python.org/pep-3115/
+Everything needed for an interview is above. These are the primary sources for details:
 
----
-
-*This document covers Python's metaprogramming capabilities from fundamentals to advanced techniques. Mastering these concepts will give you deep insight into how frameworks like Django, SQLAlchemy, and FastAPI work under the hood.*
+1. Data model reference: https://docs.python.org/3/reference/datamodel.html
+2. Descriptor guide: https://docs.python.org/3/howto/descriptor.html
+3. `itertools`, with a section of recipes: https://docs.python.org/3/library/itertools.html
+4. `functools`: https://docs.python.org/3/library/functools.html
+5. `contextlib`: https://docs.python.org/3/library/contextlib.html
+6. PEP 487, `__init_subclass__` and `__set_name__`: https://peps.python.org/pep-0487/
+7. PEP 3115, metaclass syntax and `__prepare__`: https://peps.python.org/pep-3115/
+8. PEP 649, lazy annotations: https://peps.python.org/pep-0649/
+9. PEP 810, lazy imports: https://peps.python.org/pep-0810/
