@@ -75,6 +75,56 @@
 
 ---
 
+## 5b. The review checklist for a distributed workflow
+
+When the design crosses a network — or when you're handed someone else's to review — ask these in order. There are six groups; if you remember only the group names under pressure, the questions come back.
+
+**Boundaries and failure modes**
+
+- Which components run independently?
+- Which network calls can time out?
+- What can fail after the remote side performed the action but before the caller received the response?
+- Which failures are partial rather than total?
+
+**Business invariants**
+
+- What must never happen? (Double charge, duplicate booking, negative inventory, two active owners.)
+- What may happen temporarily? (Stale dashboard, delayed notification, out-of-date search index.)
+- What is the smallest scope in which ordering is required?
+
+**Delivery and effects**
+
+- Can a message be delivered more than once?
+- What stable ID identifies one logical operation?
+- Is deduplication stored atomically with the effect?
+- What happens when the effect is external to the local database?
+- How long are idempotency records retained?
+
+**Time and coordination**
+
+- Are timestamps being used as if they prove causality?
+- Is a monotonic clock used for durations and deadlines?
+- Does the workflow really require a global order, or only per-entity order?
+- Is consensus necessary, and if so, what decision is it coordinating?
+
+**Replication and consistency**
+
+- Which consistency model does each read path require?
+- Can a follower read be stale?
+- What is the replication-lag behavior during failover?
+- What prevents split-brain and stale leaders?
+
+**Resilience and operations**
+
+- Are deadlines propagated across service calls?
+- Are retries bounded, jittered, and safe?
+- Can retries amplify an outage?
+- Are queues and concurrency bounded?
+- What is shed or degraded first under overload?
+- How will operators detect, replay, and reconcile incomplete work?
+
+---
+
 ## 6. Self-check
 
 1. Recite the six phases with their minute budgets. What happens in a design interview with no requirements phase?

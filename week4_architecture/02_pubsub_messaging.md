@@ -84,6 +84,34 @@ COMMIT;                    -- ← both, or neither. One local ACID transaction.
 
 **Related:** the **Inbox pattern** on the consumer side — record processed message IDs in the same transaction as the effect, so replays are naturally deduplicated.
 
+**The relay still publishes twice sometimes.** It can publish an event and crash before marking the row as sent; after a restart it publishes again. That isn't a flaw in the pattern, it's the price of not needing a distributed transaction: the outbox gives **at-least-once publication**, so every event needs a stable ID and every consumer deduplicates on it.
+
+**An outbox is not event sourcing.** An outbox stores events that must be *published* because state changed; current state still lives in ordinary tables. In event sourcing, the events *are* the state, and tables are derived from them. You can use either without the other.
+
+### Acknowledge after the commit — the consumer's side
+
+The order of two steps decides whether you lose messages or duplicate them:
+
+1. Receive the message.
+2. Begin a database transaction.
+3. Insert the deduplication marker (`event_id`, unique).
+4. Apply the business effect — only if the marker was new.
+5. Commit.
+6. **Then** acknowledge to the broker.
+
+Crash between 5 and 6 → the broker redelivers, the marker says "already done", nothing happens twice. Acknowledge *before* the commit, and a crash in between loses the effect for good: the broker believes the work is finished.
+
+**Celery is no exception.** By default a task is acknowledged just *before* it runs (so a worker crash loses it); with `acks_late=True` it's acknowledged after it finishes (so a crash can repeat it). Neither is "exactly once", and a unique task ID doesn't deduplicate anything by itself: the check has to live where the effect happens.
+
+### Replay and reconciliation
+
+Keeping events makes it possible to replay them — which is only safe if you can answer:
+
+- Is every consumer idempotent, *including* the external side effects? (Replaying `payment.captured` must not send the receipt again.)
+- Can today's consumer still read last year's event schema?
+- Does replay keep the order per aggregate?
+- How do you notice an event that was **never** published or consumed? Something has to compare the two sides on a schedule — reconciliation, not trust.
+
 ### Other essentials
 **Idempotency keys** · **Poison message handling** (bisect-on-error for streams) · **Backpressure** (bounded queues) · **Consumer groups** (Kafka: partitions distributed across a group; adding consumers beyond partition count does nothing — a good gotcha) · **Message versioning** (schema registry, backward/forward compatibility).
 
@@ -188,6 +216,16 @@ POS terminal ──MQTT──> IoT Core ──rule──> Lambda (auth)
 ```
 
 **Be able to explain, unprompted:** why Outbox is there, why SNS→SQS instead of SNS→Lambda directly (per-consumer retry and buffering), why each consumer is idempotent, what happens to a poison message, and which parts are CP vs AP.
+
+### Lab: a tiny outbox, and the crash that proves you need idempotency
+
+1. Two tables: `work_orders` (state) and `outbox_events` (`event_id`, `type`, `payload`, `published_at`).
+2. In **one** transaction, complete a work order and insert the event.
+3. Write a publisher: select unpublished rows, "send" them to a fake broker (append to a file), mark them published.
+4. Kill it *after* sending and *before* marking. Restart. The event goes out twice — write down why no ordering of those two steps avoids both loss and duplication.
+5. Make the consumer idempotent with a `processed_events` table and show that the effect happens once.
+
+The measured version, under `kill -9` and with an invariant checker, is project P4.1 in `practice/U04_architecture_delivery.md`.
 
 ---
 

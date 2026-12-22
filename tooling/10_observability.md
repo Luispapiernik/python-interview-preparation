@@ -89,6 +89,25 @@ trace_id: abc123
 
 > "Tail-based sampling is the one worth knowing. With head sampling at 1% you throw away 99% of traces before you know which were interesting. Tail-based buffers the trace and decides after — keep everything that errored or exceeded a latency threshold, sample the boring successes. **You want the traces of the requests that went wrong, and those are exactly the rare ones.**"
 
+### Which identifier answers which question
+
+One payment can be three network attempts, five spans and two events. Use a separate ID for each idea instead of overloading one:
+
+| Identifier | Identifies | Lets you |
+|---|---|---|
+| Request ID | One inbound request | Find its log lines |
+| Trace ID / span ID | The call chain across services / one step in it | See where the time went |
+| **Operation ID** (often the idempotency key) | **One logical business operation, across all its retries** | See that three attempts were *one* payment |
+| Event ID | One emitted event | Check delivery and deduplication |
+| Aggregate ID (`payment_id`) | The domain entity | Read its whole history |
+
+```text
+trace_id=…  operation_id=…  payment_id=…  attempt=3
+provider=acquirer  outcome=timeout  retryable=true  elapsed_ms=1200
+```
+
+The operation ID is the one teams forget — and without it, a retry looks like a second payment.
+
 ---
 
 ## 3. OpenTelemetry
@@ -137,6 +156,29 @@ Latency · Traffic · Errors · **Saturation**. *"Effectively RED plus saturatio
 
 > **Have a specific point:** "**Measure latency of errors separately from successes.** A fast 500 and a slow 200 are both hidden if you aggregate them — errors that fail fast drag your latency percentiles *down* and make things look better as they get worse."
 
+### From symptom to hypothesis: "the API went from 100 ms to 5 seconds"
+
+The reflex to avoid is optimising Python functions. Ask first: **which resource or dependency is responsible for the latency?** Each hypothesis is a concept from Foundations 1 with something you can measure:
+
+| Hypothesis | Underlying concept | What to look at |
+|---|---|---|
+| Excessive CPU work | Instruction execution, scheduling | CPU utilisation, a sampling profile (`py-spy`) |
+| Slow database reads | Storage hierarchy, query plans | Query timings, `EXPLAIN (ANALYZE, BUFFERS)` |
+| Swapping | Virtual memory, working set | `si`/`so` in `vmstat`, memory pressure |
+| Lock contention | Threads, transactions | Waiting threads, blocked database sessions |
+| Exhausted connections | File descriptors, pools | Open descriptors, pool usage and wait time |
+| A slow remote service | Network latency, I/O | Traces of the dependency, timeout counts |
+| Too many context switches | Scheduler overhead | Thread count, context-switch rate |
+
+Then let the evidence narrow it:
+
+- **CPU low, requests slow** → the workers are *waiting*: on I/O, a lock or a pool.
+- **CPU high** → is it useful work, garbage collection, or something else? Profile before guessing.
+- **The machine is swapping** → adding concurrency makes it worse, not better.
+- **Queries blocked on row locks** → more application workers means more contention.
+
+> 🎯 **Say this:** "I don't start by making code faster, I start by finding the constraint. Low CPU with high latency tells me we're waiting on something, so I look at traces and pool wait times before I touch a function."
+
 ---
 
 ## 5. ⚠️ SLI, SLO, error budget — the seniority vocabulary
@@ -148,7 +190,7 @@ Latency · Traffic · Errors · **Saturation**. *"Effectively RED plus saturatio
 | **SLA** — agreement | A **contract** with financial penalties. Always looser than the SLO. |
 | **Error budget** | **1 − SLO.** At 99.9%, you may fail 0.1% — about 43 minutes per month |
 
-> 🎯 **"The error budget is the concept that changes behaviour, and it's why this vocabulary is worth having.
+> 🎯 "The error budget is the concept that changes behaviour, and it's why this vocabulary is worth having.
 >
 > An SLO of 99.9% means you're **allowed** to fail 0.1% — roughly 43 minutes a month. That's not a failure, it's a budget. **And it converts an unwinnable argument into an arithmetic one.**
 >

@@ -164,6 +164,28 @@ That ordering explains why a `property` can't be shadowed by an instance attribu
 
 `__getattribute__` intercepts *every* access; `__getattr__` is the fallback. Confusing them is a common error.
 
+### Descriptors: what `property` really is
+
+A **descriptor** is an object with `__get__` (and optionally `__set__`/`__delete__`) stored *on a class*; Python calls those methods when the attribute is accessed on an instance. `property` is the one you use every day:
+
+```python
+class Temperature:
+    def __init__(self, celsius):
+        self._celsius = celsius
+
+    @property
+    def celsius(self):
+        return self._celsius
+
+    @celsius.setter
+    def celsius(self, value):
+        if value < -273.15:
+            raise ValueError("below absolute zero")
+        self._celsius = value
+```
+
+`temperature.celsius` looks like ordinary attribute access, but it invokes descriptor behavior. This lets a class preserve a stable public attribute interface while enforcing validation or computing values internally.
+
 ### `__slots__`
 
 ```python
@@ -180,6 +202,35 @@ Saves substantial memory at scale (no per-instance dict) and prevents typo-attri
 ### Dunder methods worth naming
 
 `__init__` vs **`__new__`** (allocation; needed for immutable subclasses and singletons) · `__repr__` (unambiguous, for developers) vs `__str__` (readable, for users) · `__eq__` + `__hash__` (**define `__eq__` and `__hash__` becomes `None` unless you set it — instances become unhashable**) · `__enter__`/`__exit__` · `__iter__`/`__next__` · `__call__` · `__getitem__`.
+
+### Operator dispatch: `NotImplemented` and the reflected methods
+
+For:
+
+```python
+result = left + right
+```
+
+Python does not blindly call `left.__add__(right)` and stop. It follows the binary-operation dispatch rules. The left operand gets an opportunity, and the right operand may get an opportunity through a reflected method such as `__radd__`, especially when the left operation is unsupported or the right type has priority due to subclass relationships.
+
+A method can return `NotImplemented` to say that it does not support the operation for this operand combination. This is different from raising `NotImplementedError`.
+
+A custom numeric-like class might define:
+
+```python
+class Score:
+    def __init__(self, value):
+        self.value = value
+
+    def __add__(self, other):
+        if isinstance(other, Score):
+            return Score(self.value + other.value)
+        if isinstance(other, int):
+            return Score(self.value + other)
+        return NotImplemented
+```
+
+Returning `NotImplemented` allows Python to continue the operator-dispatch process rather than forcing an exception too early.
 
 ### Dataclasses
 

@@ -63,7 +63,7 @@ Exam in the morning (closed book — the evidence is in your head now) → mark 
 | 2 | CV + LinkedIn rewrite; PDF text-layer test; request reference letters | `career/03_cv_and_applications.md` |
 | 3 | Ownership audit: fill the numbers sheet; first CV walk | `career/02_knowledge_ownership.md` |
 | 4 | Read the practice system; data representation · drills D0.3, D0.4; lab M1: repo, uv, ruff, CI skeleton, compose with Postgres, harness copied in | `practice/00_PRACTICE_SYSTEM.md` `foundations/02_data_representation.md` |
-| 5 | Card payments end to end · drill D10.1; distributed basics · drill D0.11; lab: Payment state machine with zero-I/O tests | `domain/01_card_payments.md` `foundations/06_distributed_systems.md` |
+| 5 | Card payments end to end · drill D10.1; distributed basics (sections 1 and 5 in full, the rest from its *one minute* sections) · drill D0.11; lab: Payment state machine with zero-I/O tests | `domain/01_card_payments.md` `foundations/06_distributed_systems.md` |
 | 6 | **Practice day** — P0.1 A Money type that can't lose a rappen · P0.2 Timeouts, retries and the unknown outcome | `practice/U00_foundations.md` |
 | 7 | Swiss payments, ISO 20022, regulation · drill D10.2; both domain quizzes; port P0.1 into pypay (ADR-002); first 6 applications sent | `domain/02_swiss_payments_and_regulation.md` |
 

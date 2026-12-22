@@ -160,6 +160,34 @@ The failure that actually cascades isn't a dependency that's *down* (fast errors
 | **Circuit breaker** | Stop calling a dependency that's clearly failing | **Closed** (normal, counting failures) → **Open** after a threshold (fail immediately, no call) → **Half-open** after a cool-down (let a few trial calls through; success closes, failure re-opens). Fails fast and gives the dependency room to recover |
 | **Bulkhead** | Isolate resources per dependency | Separate pools/semaphores per downstream (e.g. 20 concurrent calls to the acquirer, 10 to the FX service), so one slow dependency exhausts only its own compartment |
 
+### Deadlines, not a timeout per hop
+
+A **timeout** bounds one wait. A **deadline** is the absolute moment by which the *whole* operation must be finished. The difference matters as soon as calls are nested: an API with a 2-second promise calls service A, which calls service B. If every hop has its own 2-second timeout, the request can take far longer than 2 seconds — and B keeps working for a caller that has already given up.
+
+- **Propagate the remaining budget.** Each downstream call gets what's left, minus a little for its own response handling (gRPC does this for you — `tooling/06_rpc_grpc.md` §2).
+- **One request has several timeouts:** DNS, TCP connect, TLS handshake, read inactivity, the end-to-end deadline, and the load balancer's own limit. In most HTTP clients a "5-second read timeout" is per read, *not* a 5-second total.
+- **Budget the stages.** If you must answer in 2 seconds and connecting took 1.9, the query has 0.1 left. Measure the stages, or you'll tune the wrong one.
+
+### Retry amplification
+
+Retries add traffic exactly when a dependency is unhealthy, and layers multiply: if the API, the worker and the database driver each make up to 3 attempts, **one user request can become 27 attempts** on the database. Two rules prevent it:
+
+1. **Retry at one layer** — the one that knows whether the operation is safe to repeat and whether another attempt is still worth it.
+2. **Bound the total** with a deadline and a retry budget, not just a per-layer count.
+
+Reliability isn't something TCP, or a retry library, gives you. It is an end-to-end property of the system: its policies and its application contracts.
+
+### The arithmetic of a queue
+
+With arrival rate λ and service rate μ, a queue only absorbs *temporary* differences. If λ > μ for long, the backlog grows by λ − μ every second, whatever the queue's size. **A queue doesn't create capacity; it delays the moment you notice you don't have it.** An unbounded one turns overload into memory exhaustion; a bounded one forces a decision:
+
+- **Backpressure** — tell the producer to slow down: block, or answer `429`/`503` with `Retry-After`.
+- **Load shedding** — drop what matters least, chosen in advance: analytics events, expensive reports, fresh dashboards (serve them from cache).
+- **Bounded concurrency** — a pool, a semaphore or a worker limit per dependency, so a slow database can't collect every request you have.
+- **Bulkheads by workload** — separate limits for payment calls, reports and search. If reports get slow, they must not consume the workers that take payments.
+
+### The answer that puts it together
+
 > 🎯 **"How do you protect a service from a slow dependency?"** — "Timeouts first, derived from the dependency's p99, because without them every other pattern is moot. Retries only where the call is idempotent, with exponential backoff, full jitter and a retry budget — otherwise retries turn a partial outage into a total one. A circuit breaker so that once it's clearly failing we fail fast instead of queueing against it, and bulkheads so it can only exhaust its own pool. And for payments specifically: a timeout is an *unknown outcome*, not a failure, so the retry carries the same idempotency key." The hub's retry-storm/circuit-breaker simulator (top of this chapter) shows the difference in numbers; practice project P0.2 builds it.
 
 ---
@@ -214,6 +242,7 @@ k6 run --vus 100 --duration 60s script.js
 7. Move a slow operation to a queue; return 202 + status URL. Compare p99.
 8. Soak test for 2 hours. Graph memory and fd count. **Look for the slope.**
 9. Do a back-of-envelope for a system you know, out loud, in under 3 minutes.
+10. **Design the overload.** Workers process 80 jobs/s; producers create 120 jobs/s for ten minutes. Compute the backlog growth per second and after ten minutes, and how long it takes to drain once producers drop to 50/s. Then decide: queue bound, what the producer gets when it's full, priorities, what you shed first, and the alert (queue *age* tells you more than depth). Finish by explaining why adding retries makes it worse. *(Answer: +40/s → 24,000 jobs; draining at 80 − 50 = 30/s takes 800 s, about 13 minutes.)*
 
 ---
 

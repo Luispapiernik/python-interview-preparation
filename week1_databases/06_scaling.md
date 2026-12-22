@@ -196,6 +196,25 @@ FROM pg_replication_slots;
 
 **`VACUUM` reclaims space for reuse; `VACUUM FULL` returns it to the OS but takes an `ACCESS EXCLUSIVE` lock** — that's an outage. Use `pg_repack` for online table rewrites.
 
+### Production symptoms and the internals behind them
+
+The mechanisms are in `foundations/04_database_internals.md`; this is how they show up on a dashboard.
+
+| Symptom | Possible internal explanation | What to investigate |
+|---|---|---|
+| Query becomes slower as data grows | More pages touched; index no longer selective; cache working set no longer fits | `EXPLAIN (ANALYZE, BUFFERS)`, table size, cache behavior, index selectivity |
+| Many buffer reads | Pages are not cached or access pattern touches many pages | Buffer metrics, working set, query plan, memory pressure |
+| Writes slow after adding indexes | Every applicable index adds maintenance and WAL work | Index usage, write rate, redundant indexes, index size |
+| Database disk usage keeps growing | Dead tuples, index bloat, retained versions, WAL retention, long transactions | Long-running transactions, vacuum progress, replication slots, WAL retention |
+| Vacuum cannot reclaim old versions | Old snapshots or transaction horizons still need them | Long-running transactions, idle-in-transaction sessions, replication feedback |
+| Standby falls behind | WAL generation or replay is faster than standby can process | WAL send/replay positions, network, standby I/O and query load |
+| Unexpected serialization failures | Concurrent transactions formed a dangerous dependency pattern | Retry logic, isolation level, transaction design |
+| Deadlock errors | Transactions acquired conflicting locks in inconsistent order | Deadlock logs, lock ordering, transaction duration |
+| Planner chooses a surprising join | Estimated cardinalities or costs favor that plan | Estimated vs actual rows, statistics, loops, buffers |
+| Commit latency spikes | WAL flush latency, checkpoint I/O, storage contention, synchronous replication | WAL sync metrics, storage latency, checkpoint behavior, replication configuration |
+
+A symptom rarely proves one cause by itself. The point of understanding internals is to generate a disciplined list of hypotheses and then measure.
+
 ### Zero-downtime migrations (real senior signal)
 
 | Operation | Lock | Safe? |

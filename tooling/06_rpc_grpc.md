@@ -69,6 +69,7 @@ message Money {
 - ✅ **Rename** a field (names aren't on the wire)
 - ✅ Remove a field — but **`reserved` its number and name**
 - ❌ **Change a field's type** or **reuse a number**
+- 🔁 **Test both directions** — old reader/new message and new reader/old message — and make sure services in the middle **preserve unknown fields** instead of dropping them
 - **proto3 has no required fields and no field presence for scalars by default** — everything is optional, and an unset `int32` is indistinguishable from `0`. Use `optional` (reintroduced in proto3) or wrapper types (`google.protobuf.Int32Value`, `StringValue`, …) when you need to tell "zero" from "absent." **This bites people constantly.**
 
 ### The four call types

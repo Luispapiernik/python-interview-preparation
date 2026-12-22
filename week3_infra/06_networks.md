@@ -132,7 +132,48 @@
 
 ---
 
-## 9. Lab
+## 9. Troubleshooting: diagnose in layers
+
+When users report 'the API is down,' avoid immediately blaming the framework. Inspect the path from naming to application behavior.
+
+| Symptom | Potential layer(s) | Useful checks |
+|---|---|---|
+| `Name or service not known` | DNS/config | Resolver settings, A/AAAA records, search domains, negative cache |
+| DNS resolves, connection times out | Routing/firewall/transport | Reachability, destination port, security groups, load balancer, return path |
+| `Connection refused` | Transport/listener | Is service listening? Correct port and interface? Is a firewall rejecting? |
+| TLS certificate error | TLS/trust | SAN hostname, certificate validity, chain, trust roots, SNI |
+| Tiny requests work; large ones hang | MTU/path | Tunnels, PMTUD, ICMP handling, TCP retransmits |
+| Many `CLOSE_WAIT` sockets | Application socket lifecycle | Unclosed sockets, resources, shutdown paths |
+| Slow but no packet loss | App, DNS, network queue, dependencies | Distributed traces, request phases, queueing, CPU, DB timing |
+| Retry causes duplicate action | Application semantics | Idempotency key, transaction boundaries, durable operation identity |
+| Clients run out of local ports | Endpoint/NAT connection lifecycle | Ephemeral range, connection reuse, TIME_WAIT, pool limits, proxy/NAT state |
+
+### The diagnostic ladder
+
+```bash
+# Name resolution (depending on installed tools):
+dig api.example.com A
+
+# Observe HTTP, TLS and timing breakdown:
+curl -v --connect-timeout 5 --max-time 15 https://api.example.com/health
+
+# On Linux, inspect TCP sockets:
+ss -tanp
+
+# On Linux, inspect route selection:
+ip route get 203.0.113.10
+
+# Observe hop behavior (availability and permissions vary):
+traceroute api.example.com
+```
+
+Do not assume the commands are universally installed or that every network allows ICMP/traceroute. When capturing traffic, avoid leaking authorization headers, cookies or personal data.
+
+> 🎯 **The principle to state:** "I never infer a guarantee from the wrong layer. DNS resolving doesn't mean the host is reachable, a TCP handshake doesn't mean the certificate is valid, a TCP ACK doesn't mean the application committed, and a timeout doesn't mean nothing happened. So I walk up the layers and stop at the first one that fails."
+
+---
+
+## 10. Lab
 
 ```bash
 curl -v https://example.com                 # full request/response including TLS
@@ -153,7 +194,7 @@ Also do:
 
 ---
 
-## 10. Self-check
+## 11. Self-check
 
 1. TCP vs UDP — three differences and when you'd pick UDP.
 2. What is TIME_WAIT, why does it exist, and how do you avoid exhausting ports?
@@ -168,5 +209,7 @@ Also do:
 11. Describe the circuit breaker states and what problem it solves.
 12. How many addresses are in a `/20`? What makes a VPC subnet "public"?
 13. What does NAT do, and why do idle connections through NAT die?
+14. Small requests work and large ones hang. Which layer, and what do you check?
+15. "Name or service not known", "connection timed out", "connection refused", certificate error — what does each one already rule out?
 
 **Tomorrow: Week 3 exam.**

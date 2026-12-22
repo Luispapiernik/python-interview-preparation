@@ -20,20 +20,20 @@
 
 | Day | Topic | Material |
 |---|---|---|
-| 1 | How a computer runs a program: CPU, memory hierarchy, OS, syscalls | `foundations/01_how_computers_run_programs.md` |
-| 2 | Processes, threads, virtual memory — and the race-condition seed | `foundations/01_how_computers_run_programs.md` |
-| 3 | Data representation: integers, IEEE 754, why money is never a float | `foundations/02_data_representation.md` |
-| 4 | Text, encodings, serialization, hashing — both tiers | `foundations/02_data_representation.md` |
-| 5 | Networks I: layers, IP's failure list, UDP vs TCP mechanisms | `foundations/03_networks_from_scratch.md` |
-| 6 | Networks II: DNS, sockets, TLS architecture, latency math | `foundations/03_networks_from_scratch.md` |
+| 1 | How a computer runs a program (sections 0–3): CPU, memory hierarchy, OS, syscalls, processes | `foundations/01_how_computers_run_programs.md` |
+| 2 | Virtual memory, threads, files (sections 4–7) — and the race-condition seed; labs in section 8 | `foundations/01_how_computers_run_programs.md` |
+| 3 | Data representation (sections 1–3): integers, IEEE 754, why money is never a float | `foundations/02_data_representation.md` |
+| 4 | Text, encodings, serialization, hashing — both tiers (sections 4–6), then the case study and experiments | `foundations/02_data_representation.md` |
+| 5 | Networks I (sections 0–3): layers, IP's failure list, UDP vs TCP mechanisms | `foundations/03_networks_from_scratch.md` |
+| 6 | Networks II (sections 4–9): DNS, sockets, TLS architecture, latency math, one payment call; labs | `foundations/03_networks_from_scratch.md` |
 | 7 | **Recall day**: all three self-checks out loud; first flashcard pass | `foundations/01_how_computers_run_programs.md` |
 
 ### S-Week 2 — Databases, distribution, and Python from first principles
 
 | Day | Topic | Material |
 |---|---|---|
-| 8 | Database internals I: pages, buffer pool, B-trees derived | `foundations/04_database_internals.md` |
-| 9 | Database internals II: WAL, MVCC, the planner | `foundations/04_database_internals.md` |
+| 8 | Database internals I (sections 1–4): pages, buffer pool, B-trees derived, the WAL | `foundations/04_database_internals.md` |
+| 9 | Database internals II (sections 5–10): MVCC, isolation, the planner; labs | `foundations/04_database_internals.md` |
 | 10 | The relational model: relations, keys, algebra, NULL, normalization | `foundations/05_relational_model_sql.md` |
 | 11 | Distributed systems: impossibilities, time, replication, consensus | `foundations/06_distributed_systems.md` |
 | 12 | Python's execution model: pipeline, objects, scopes, protocols | `foundations/07_python_execution_model.md` |
