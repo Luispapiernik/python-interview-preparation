@@ -37,6 +37,8 @@ TRACKS = [
          dir="practice", extra=["practice/harness/README.md"]),
     dict(id="domain", title="Domain · Payments & Swiss Finance", subtitle="Card payments, ISO 20022, regulation, CV stack refresh", color="#0891b2", icon="database",
          dir="domain"),
+    dict(id="finance", title="Finance & Payments · Curriculum", subtitle="Global, Colombia, Switzerland — architecture and syllabi", color="#0d9488", icon="compass",
+         dir="finance"),
     dict(id="foundations", title="Foundations · From Scratch", subtitle="The prerequisite layer — machines to Python", color="#0ea5e9", icon="book",
          dir="foundations"),
     dict(id="week1", title="Week 1 · Databases", subtitle="The P0 gap — ACID, CAP, EXPLAIN", color="#3b82f6", icon="database",
@@ -344,7 +346,9 @@ EXTRA_ALIASES = {
     "cardinality-of-a-metric-label-or-field": ["label cardinality", "high cardinality"],
 }
 # phrases that contain a glossary alias but mean something else: matched first and left unlinked
-NO_LINK = ["flame graph", "lock-in", "failure injection", "fault injection", "fault-injection"]
+NO_LINK = ["flame graph", "lock-in", "failure injection", "fault injection", "fault-injection",
+           "contactless kernels", "NFC: kernels", "payment orchestration", "orchestration and smart routing",
+           "orchestration layer", "gateways and orchestration", "aggregators and orchestration"]
 
 
 def parse_glossary():
