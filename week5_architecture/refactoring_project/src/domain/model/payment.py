@@ -19,7 +19,7 @@ class PaymentStatus(str, Enum):
     REFUNDED = "refunded"
 
 
-# Explicit State pattern: illegal transitions are unrepresentable, not merely unlikely.
+# Explicit State pattern: every illegal transition is rejected in one place, at runtime.
 _LEGAL: dict[PaymentStatus, set[PaymentStatus]] = {
     PaymentStatus.AUTHORIZED: {PaymentStatus.CAPTURED, PaymentStatus.VOIDED},
     PaymentStatus.CAPTURED: {PaymentStatus.SETTLED},
