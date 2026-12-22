@@ -1,6 +1,6 @@
 # Week 3 Checkpoint Exam — Infrastructure
 
-**Time: 90 minutes. No notes.**
+**Time: 90 minutes. No notes.** Write the answers in keywords and short sentences, as you would say them aloud.
 **Total: 100 points.** Target ≥ 75 — these were your 1/4 areas, so a 75 here is a two-band improvement.
 
 ---
@@ -11,7 +11,8 @@
 
 **A2. (3)** Image vs container. What is the writable layer and what happens to it?
 
-**A3. (4)** Given this Dockerfile, identify **four** problems and fix each:
+**A3. (4)** Given this Dockerfile, identify **four** problems and fix each. The program `main.py` is a long-running web service.
+
 ```dockerfile
 FROM python:3.13
 COPY . /app
@@ -32,11 +33,11 @@ CMD python /app/main.py
 
 **B2. (5)** SQS vs SNS vs EventBridge vs Kinesis. When would you use each? Design fan-out to three consumers with independent retry.
 
-**B3. (4)** Security Group vs NACL — three differences. State the IAM policy evaluation order.
+**B3. (4)** Security Group vs NACL (network access control list) — three differences. State the IAM policy evaluation order.
 
 **B4. (5)** State your cloud security principles. Why are roles better than access keys?
 
-**B5. (5)** Three causes of Lambda cold starts and their mitigations. Why must a Lambda handler be idempotent? Why does Lambda + RDS need a proxy?
+**B5. (5)** Three causes of Lambda cold starts (the extra delay when Lambda must create a new environment before your code runs) and their mitigations. Why must a Lambda handler be idempotent? Why does Lambda + RDS need a proxy?
 
 ---
 
@@ -46,7 +47,7 @@ CMD python /app/main.py
 
 **C2. (6)** What is Terraform state? Why is it required, why must it be remote, locked, and encrypted, and what happens without a lock?
 
-**C3. (5)** `count` vs `for_each` — describe the failure mode precisely and say which you default to.
+**C3. (5)** `count` vs `for_each` — describe the failure mode precisely and say which you default to. Use this example: the resources are created from the list `["cards", "refunds", "payouts"]`, and you remove `"refunds"`.
 
 **C4. (4)** How does Terraform determine resource ordering? When is `depends_on` actually needed?
 
@@ -82,6 +83,8 @@ CMD python /app/main.py
 
 ## Section F — Kubernetes (Bonus, 10 pts)
 
+Not part of the 100 points. Answer it if you have time left, and write its score separately.
+
 **F1. (4 pts)** Readiness vs liveness vs startup probes — what happens when each fails? Why must a database check never be in the liveness probe?
 
 **F2. (3 pts)** Walk through what happens when Kubernetes deletes a pod during a rolling update, and why a request can still arrive after SIGTERM. How do you make the rollout drop zero requests?
@@ -103,4 +106,4 @@ CMD python /app/main.py
 
 **Also complete:** the IaC lab deliverable — a public repo with working Terraform. That is the strongest possible answer to "what's your IaC experience."
 
-Answers map to the `Self-check` section of each day's file.
+**Answers:** `exams/EXAM_week3_ANSWERS.md` has a model answer, the points and the usual mistakes for every question. Open it only after you have finished. The questions also match the `Self-check` section of each day's file in `week3_infra/`.
