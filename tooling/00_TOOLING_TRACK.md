@@ -72,6 +72,16 @@ Day 6 is the highest-value day in this module for you specifically.
 | **Build** | 60 min | Write the client/server. Break it deliberately. |
 | **Rehearse** | 45 min | Record the day's interview answers in English. |
 
+**The tools of the "Observe" block.** Each chapter explains its own commands and their output. So that you can install them in advance:
+
+| Tool | What it shows |
+|---|---|
+| `tcpdump` | Every network packet that passes your machine, one line each. Needs `sudo` |
+| `curl -v` | One HTTP request with all details: the connection, the TLS handshake, request and response headers |
+| Browser devtools, tab *Network* (F12) | The same for everything a web page loads, with a time bar for each request |
+| `mosquitto_sub`, `mosquitto_pub` | Command-line clients for MQTT: receive and send messages. Part of the Mosquitto broker |
+| `docker` | Starts the servers for the experiments (a database, a broker) without installing them |
+
 > **The "Observe" block is what makes this module stick.** You can read about the TCP handshake forever; watching `SYN → SYN-ACK → ACK` scroll past in `tcpdump` once is what makes it permanent. **Every day here has a command you run and watch.**
 
 ---
@@ -94,7 +104,7 @@ Day 6 is the highest-value day in this module for you specifically.
 
 ## 5. Files
 
-```
+```text
 tooling/
 ├── 00_TOOLING_TRACK.md        ← you are here
 ├── 01_tcp_udp_quic.md         Days 1–2
@@ -109,7 +119,8 @@ tooling/
 ├── 10_observability.md        Day 11
 ├── 11_scalability.md          Day 12
 ├── 12_git_github_actions.md   Day 13
-└── 13_toolchain.md            Day 14
+├── 13_toolchain.md            Day 14
+└── 14_ai_in_the_backend_role.md  Day 15 (added 2026)
 ```
 
 Exam: `exams/EXAM_tooling.md` + answer key.
@@ -131,7 +142,9 @@ By day 14 you should be able to:
 - [ ] Give the monolith-vs-microservices decision framework without dogma
 - [ ] Define SLI, SLO, and error budget, and explain what an error budget is *for*
 - [ ] Do back-of-envelope capacity estimation out loud
-- [ ] Explain Git's object model and recover from any mistake with `reflog`
+- [ ] Explain Git's object model and recover committed work after a bad reset, rebase or branch deletion with `reflog`
 - [ ] Write a GitHub Actions workflow with matrix, caching, and OIDC — no long-lived AWS keys
+- [ ] Describe your Python toolchain and defend each choice, including lock files for applications and ranges for libraries
+- [ ] *(Day 15)* Explain what you build around an LLM call, how RAG and evals work, and why prompt injection must be contained instead of filtered
 
 **Start with `01_tcp_udp_quic.md`.**
