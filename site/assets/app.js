@@ -122,15 +122,38 @@
   }
 
   /* ------------------------------------------------------------------ search */
-  var IDX = [];
-  (function build() {
-    for (var id in C.docs) {
-      var d = C.docs[id];
-      d.sections.forEach(function (s, i) {
+  /* Documents and the search text live in their own files (assets/docs/<id>.js, assets/search.js) and are
+     loaded with script tags, so this also works when index.html is opened from disk. */
+  var IDX = [], waiting = {}, searchState = "";
+  function loadScript(src, fail) {
+    var el = document.createElement("script"); el.src = src; el.async = true;
+    el.onerror = function () { el.remove(); fail(); };
+    document.head.appendChild(el);
+  }
+  window.DOC_LOADED = function (x) {
+    var d = C.docs[x.id]; if (d) { d.html = x.html; d.sections = x.sections; }
+    (waiting[x.id] || []).forEach(function (fn) { fn(true); }); delete waiting[x.id];
+  };
+  function loadDoc(id, cb) {
+    if (!C.docs[id] || C.docs[id].html !== undefined) return cb(true);
+    if (waiting[id]) { waiting[id].push(cb); return; }
+    waiting[id] = [cb];
+    loadScript("assets/docs/" + id + ".js", function () { var w = waiting[id] || []; delete waiting[id]; w.forEach(function (fn) { fn(false); }); });
+  }
+  window.SEARCH_LOADED = function (all) {
+    for (var id in all) {
+      var d = C.docs[id]; if (!d) continue;
+      all[id].forEach(function (s) {
         IDX.push({ doc: id, t: d.title, h: s.t, a: s.a, x: s.x, track: d.track, low: (d.title + " " + s.t + " " + s.x).toLowerCase() });
       });
     }
-  })();
+    searchState = "ready"; if ($("#pal") && $("#pal").classList.contains("on")) runPal();
+  };
+  function loadSearch() {
+    if (searchState === "loading" || searchState === "ready") return;
+    searchState = "loading";
+    loadScript("assets/search.js", function () { searchState = "failed"; runPal(); });
+  }
   function search(q, limit) {
     q = q.trim().toLowerCase(); if (q.length < 2) return [];
     var terms = q.split(/\s+/), out = [];
@@ -164,12 +187,17 @@
   /* ------------------------------------------------------------------ palette */
   var palSel = 0, palRes = [];
   function openPal(pref) {
-    var o = $("#pal"); o.classList.add("on");
+    var o = $("#pal"); o.classList.add("on"); loadSearch();
     var inp = $("#palq"); inp.value = pref || ""; inp.focus(); inp.select(); runPal();
   }
   function closePal() { $("#pal").classList.remove("on"); }
   function runPal() {
     var q = $("#palq").value, box = $("#palres");
+    if (searchState !== "ready") {
+      palRes = [];
+      box.innerHTML = '<div style="padding:22px;color:var(--fg-3);font-size:13px">' + (searchState === "failed" ? "The search index could not be loaded. Check your connection and open the search again." : "Loading the search index…") + "</div>";
+      return;
+    }
     if (q.trim().length < 2) {
       palRes = [];
       box.innerHTML = '<div style="padding:22px;color:var(--fg-3);font-size:13px">Type at least 2 characters — searches every heading of all ' +
@@ -251,10 +279,21 @@
       h += '<div class="trk' + (S.open[t.id] ? " open" : "") + '" data-trk="' + t.id + '">' +
         '<button class="trk-head" data-toggle="' + t.id + '"><span class="trk-dot" style="background:' + t.color + '"></span><span>' + esc(t.title) + '</span>' +
         '<span class="cnt">' + done + "/" + t.docs.length + '</span><span class="trk-chev">▶</span></button><div class="trk-body">';
+      var here = parseHash().parts, group = "";
       t.docs.forEach(function (id) {
         var d = C.docs[id];
+        if ((d.group || "") !== group) {
+          if (group) h += "</details>";
+          group = d.group || "";
+          if (group) {
+            var mine = t.docs.filter(function (x) { return C.docs[x].group === group; });
+            h += '<details class="trk-group"' + (here[0] === "doc" && mine.indexOf(here[1]) >= 0 ? " open" : "") + "><summary><span>" + esc(group) + '</span><span class="cnt">' +
+              mine.filter(function (x) { return S.read[x]; }).length + "/" + mine.length + "</span></summary>";
+          }
+        }
         h += '<a class="trk-doc' + (S.read[id] ? " done" : "") + '" href="#/doc/' + id + '" data-doc="' + id + '"><span class="tick">✓</span><span>' + esc(d.title.replace(/^Day \d+ — /, "")) + "</span></a>";
       });
+      if (group) h += "</details>";
       h += "</div></div>";
     });
     $("#nav").innerHTML = h;
@@ -266,7 +305,7 @@
     $$("#nav .trk-doc").forEach(function (a) {
       var on = hash.indexOf("#/doc/" + a.getAttribute("data-doc")) === 0;
       a.classList.toggle("active", on);
-      if (on) { var trk = a.closest(".trk"); if (trk && !trk.classList.contains("open")) { trk.classList.add("open"); S.open[trk.getAttribute("data-trk")] = 1; save(); } }
+      if (on) { var grp = a.closest(".trk-group"); if (grp) grp.open = true; var trk = a.closest(".trk"); if (trk && !trk.classList.contains("open")) { trk.classList.add("open"); S.open[trk.getAttribute("data-trk")] = 1; save(); } }
     });
   }
 
@@ -366,8 +405,11 @@
       '<div class="bar" style="margin-top:16px;max-width:420px"><i style="width:' + pct(done, t.docs.length) + "%;background:" + t.color + '"></i></div>' +
       '<div style="margin-top:8px;font-size:12.5px;color:var(--fg-3)">' + done + " of " + t.docs.length + " read · " + fmt(t.words) + " words · ≈" + Math.round(t.words / 190) + " min</div></div>";
     h += '<div class="grid g2">';
+    var group = "", perDoc = {};
+    C.cards.forEach(function (c) { perDoc[c.doc] = (perDoc[c.doc] || 0) + 1; });
     t.docs.forEach(function (id2, i) {
-      var d = C.docs[id2], cards = C.cards.filter(function (c) { return c.doc === id2; }).length;
+      var d = C.docs[id2], cards = perDoc[id2] || 0;
+      if (d.group && d.group !== group) { group = d.group; h += '</div><div class="sec-title" style="margin-top:24px">' + esc(group) + '</div><div class="grid g2">'; }
       h += '<a class="card" href="#/doc/' + id2 + '"' + (S.read[id2] ? ' style="border-left:3px solid var(--good)"' : "") + ">" +
         '<h3>' + (S.read[id2] ? '<span style="color:var(--good)">✓ </span>' : "") + esc(d.title) + "</h3><p>" + esc(d.subtitle) + "</p>" +
         '<div class="foot"><span class="tag">' + d.minutes + " min</span><span>" + fmt(d.words) + " words</span>" +
@@ -917,6 +959,17 @@
     else if (p[0] === "track") { html = V.track(p[1]); cr.push({ t: (trackById(p[1]) || {}).title || p[1] }); }
     else if (p[0] === "doc") {
       var d = C.docs[p[1]];
+      if (d && d.html === undefined) {
+        var at = location.hash;
+        v.innerHTML = '<div class="empty"><div class="spin" style="margin:0 auto 12px"></div>Loading…</div>'; crumb([{ t: "Dashboard", href: "#/" }, { t: d.title }]); syncNavActive();
+        document.body.classList.remove("nav-open");
+        loadDoc(p[1], function (ok) {
+          if (location.hash !== at) return;
+          if (ok) route();
+          else v.innerHTML = '<div class="empty">This document could not be loaded. Check your connection, then <a href="' + esc(at) + '" onclick="location.reload();return false">try again</a>.</div>';
+        });
+        return;
+      }
       html = V.doc(p[1]);
       if (d) { var t = trackById(d.track); cr.push({ t: t.title, href: "#/track/" + t.id }); cr.push({ t: d.title }); }
     }
@@ -1280,7 +1333,7 @@
       '<div class="overlay" id="pal"><div class="palette" onclick="event.stopPropagation()">' +
       '<input id="palq" placeholder="Search ' + C.meta.docs + ' documents — concepts, code, exam questions…" autocomplete="off" spellcheck="false"/>' +
       '<div class="pal-res" id="palres"></div>' +
-      '<div class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> navigate</span><span><kbd>↵</kbd> open</span><span><kbd>esc</kbd> close</span><span style="margin-left:auto">searching ' + fmt(IDX.length) + " sections</span></div></div></div>" +
+      '<div class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> navigate</span><span><kbd>↵</kbd> open</span><span><kbd>esc</kbd> close</span><span style="margin-left:auto">searching ' + fmt(C.meta.sections) + " sections</span></div></div></div>" +
       '<div class="overlay" id="zoom" style="align-items:center"></div>' +
       '<div class="toast" id="toast"></div>' +
       '<div id="trail"></div><div id="gltip"></div>';

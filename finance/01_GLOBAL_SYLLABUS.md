@@ -40,6 +40,7 @@ The part most engineers skip, and the reason they later design wrong ledgers. No
 | G2.5 | One deposit, two books: why your asset is the bank's liability, and what "customer money" means | F | |
 | G2.6 | Fees, accruals, gross and net revenue: why two payment companies report the same sale differently | A | |
 | G2.7 | Rounding, minor units and foreign currency in the books | F | |
+| G2.8 | A payment is a change of debts: representing obligations between people, banks and companies | F | |
 
 **Exercise:** a month of a small shop with cash, card sales, a refund and a loan, from journal to statements.
 
@@ -92,6 +93,8 @@ The part most engineers skip, and the reason they later design wrong ledgers. No
 | G5.7 | Names for accounts: IBAN, BIC, national numbers, aliases and directories | F | |
 | G5.8 | Rail, scheme, operator, interface, product: how to classify anything called "a payment system" | F | |
 | G5.9 | The comparison grid: reach, speed, finality, cost, limits, recourse, data, availability | F | |
+| G5.10 | Four events that look like one: instruction, authorisation, clearing message, settlement | F | |
+| G5.11 | What the customer sees and what has really happened: displayed balance, booked balance, settled position | F | |
 
 **Exercise:** classify fifteen well-known names with G5.8 and defend three difficult ones.
 
@@ -283,6 +286,9 @@ G14 and G15 can start right after Part II. Don't wait for cards.
 | G14.8 | Wallet infrastructure: pooled accounts, float, customer funds | A | G6.11 |
 | G14.9 | Audit trail and balance at a point in time | A | |
 | G14.10 | Fees, taxes and splits in the postings | A | |
+| G14.11 | One transfer of 100, six questions: sender, recipient, failure halfway, reversal, another bank, settlement still open | F | G5 |
+| G14.12 | Accounting invariants: what must always be true, and where to enforce it | F | |
+| G14.13 | Clearing, suspense and settlement accounts: how a ledger shows money that is promised, in transit or final | A | G5.4 |
 
 **Projects B1, B2.** The existing lab `lab/00_THE_LAB.md` becomes the practical companion of G14 and G15.
 
@@ -294,7 +300,7 @@ G14 and G15 can start right after Part II. Don't wait for cards.
 |---|---|---|---|
 | G15.1 | Four layers: accounting, transaction, payment, banking. Which layer owns which truth | F | |
 | G15.2 | State machines for money and the unknown outcome | F | |
-| G15.3 | Idempotency from client to rail; what "exactly once" can and can't mean | A | |
+| G15.3 | Idempotency and duplicate prevention from client to rail | A | |
 | G15.4 | Distributed transactions: sagas, outbox, compensation | A | |
 | G15.5 | Batch and real time: windows, cut-offs, value dates, holiday calendars | F | |
 | G15.6 | Designing a reconciliation engine: matching rules, tolerances, breaks, ageing | A | |
@@ -321,6 +327,27 @@ G14 and G15 can start right after Part II. Don't wait for cards.
 | G16.9 | Business banking: cash management, collections, host-to-host | A | |
 
 **Project B9.**
+
+### G22 · Financial systems engineering
+
+**Needs:** G14, G15. **The engineering heart of the curriculum:** what separates a CRUD application that handles money from a financial platform. It joins what G12, G14, G15, G17 and G18 teach separately. It has a late number because ids are stable; study it after G16.
+
+| Id | Lesson | Level | Needs |
+|---|---|---|---|
+| G22.1 | More than CRUD: the twelve properties of a financial platform, and how to test an existing system for them | F | |
+| G22.2 | Consistency for money: what must be strongly consistent, what may lag, and how to show the lag honestly | A | |
+| G22.3 | Exactly-once processing and effectively-once business outcomes, proved with failure timelines | A | G15.3, G15.4 |
+| G22.4 | Reconciliation as a first-class system: controls, ownership, service levels | A | G15.6 |
+| G22.5 | Auditability: evidence, tamper detection, four eyes, access to production data | A | G14.9 |
+| G22.6 | High availability for money: zones, regions, quorums, and what to refuse when a part is down | A | G15.8 |
+| G22.7 | Disaster recovery: restoring a ledger when the rails went on without you | A | |
+| G22.8 | Architecture of a fraud and risk engine: decision path, features, models, feedback | A | G12.11, G17.9 |
+| G22.9 | Change without damage: migrating schemas, postings and products with a parallel run | A | G16.8 |
+| G22.10 | Peak days: capacity, hot accounts, back-pressure and cost | A | G14.4 |
+| G22.11 | A money incident: detect, stop, repair, explain, report | A | G12.13 |
+| G22.12 | The reference architecture: one diagram that holds everything, and its weak points | A | |
+
+**Projects B5 to B10** are the practice of this module.
 
 ### G17 · Financial data and interoperability
 

@@ -10,6 +10,8 @@
 
 ## 1. The projects
 
+Each specification is a file in `finance/build/`.
+
 | Id | Project | Stage | Needs | Real system behind it |
 |---|---|---|---|---|
 | B1 | **Double-entry ledger** | 1 | G2, G14.1 | The posting engine inside every bank and payment company |
@@ -64,7 +66,23 @@ Each specification will have the same eleven parts:
 | B13 | Detection against false positives on a labelled synthetic data set, with the reason for each alert stored |
 | B14 | A reviewer can follow one payment from user click to regulatory report |
 
-## 4. Where the technical artefacts are taught
+## 4. The theory behind the projects
+
+The nine subjects that separate a financial platform from an ordinary application, with the lesson that explains each and the project that proves it:
+
+| Subject | Lessons | Proved in |
+|---|---|---|
+| Ledger architecture and accounting invariants | G14.1, G14.12, G14.13 | B1 |
+| Distributed transactions and eventual consistency | G15.4, G22.2 | B5, B8 |
+| Exactly-once processing against effectively-once outcomes | G22.3 | B5 |
+| Idempotency and duplicate prevention | G15.3 | B5, B10 |
+| Transaction state machines | G15.2 | B4, B11 |
+| Reconciliation as a first-class system | G15.6, G22.4 | B7, B12 |
+| Financial auditability | G14.9, G22.5 | B9, B13 |
+| High availability and disaster recovery | G15.8, G22.6, G22.7 | B8, B10 |
+| Fraud detection and risk engines | G12.11, G17.9, G22.8 | B13 |
+
+## 5. Where the technical artefacts are taught
 
 You asked for a list of artefacts. Each has a home where it is explained, and projects where you produce it.
 
@@ -85,7 +103,7 @@ You asked for a list of artefacts. Each has a home where it is explained, and pr
 | Deployment and observability | G12.13 | B5, B10 |
 | Testing strategies | G15.9 | all |
 
-## 5. How this fits what you already have
+## 6. How this fits what you already have
 
 - **`lab/00_THE_LAB.md` (pypay)** already contains a ledger, a gateway with idempotency, an outbox, an unknown-outcome flow and a reconciliation proof. It covers the core of **B1 and B5 and part of B7**. Keep building it. The new projects start from it; you don't write a second ledger.
 - **`practice/U10_payments_domain.md`** stays as the short practice unit. D10.1 belongs to G9.2, D10.2 to G5.7 and S3.3, D10.3 to G17.1, P10.1 to G9.7, P10.2 to G15.6.
