@@ -2,7 +2,7 @@
 
 > State machines and event names used by the projects. Copy the table into the code; everything that isn't in the table is refused.
 
-**Level:** reference · **Version:** 1, 22 December 2026 · **Used by:** G15.2, G15.7, B2 to B13
+**Level:** reference · **Version:** 2, 23 December 2026 · **Used by:** G15.2, G15.7, B2 to B13
 
 ---
 
@@ -47,6 +47,9 @@ Notation: **Trigger** is what arrives or is decided. **Condition or action** is 
 | `webhook` | Webhook delivery | `pending` | `delivered` | B5 |
 | `idempotency_key` | Idempotency key | `in_progress` | `expired` | B5, B10 |
 | `case` | Alert and case | `open` | `dismissed`, `closed` | B13 |
+| `instant_in` | Incoming order on an instant rail | `received` | `refused`, `expired`, `credited` | B8, B11 |
+| `collection` | Direct debit, creditor's side | `created` | `cancelled`, `rejected`, `returned`, `refunded`, `reversed`, `completed` | G6.5, G12.5 |
+| `bank_day` | Business day of a core system | `open` | `closed` | B9 |
 
 The two shapes that repeat:
 
@@ -126,8 +129,8 @@ Starts as `pending`. Final: `succeeded`, `failed`. Used by B5, B6.
 | `unknown` | `sent` | `sent` | Repeat with the same key | – |
 | `sent` | `accepted` | `succeeded` | The acquirer has accepted it. The cardholder sees the money later | – |
 | `unknown` | `accepted` | `succeeded` | – | – |
-| `sent` | `refused` | `failed` | Give the amount back to the merchant | Mirror of M7, M8 |
-| `unknown` | `refused` | `failed` | – | Mirror of M7, M8 |
+| `sent` | `refused` | `failed` | Give the amount back to the merchant | M13 |
+| `unknown` | `refused` | `failed` | – | M13 |
 
 ### 3.4 Hold · `hold`
 
@@ -198,7 +201,7 @@ Starts as `received`. Final: `credited`, `returned`. Used by B2, B3, B12.
 
 ### 3.8 Order on an instant rail · `instant_order`
 
-One order seen by the payer's participant. The steps follow annex 2 of the Bre-B circular. The state names are ours: the official codes stand in an annex that wasn't read (see Sources).
+One order seen by the payer's participant. The steps follow annex 2 of the Bre-B circular. The state names are ours: the circulars publish the steps and times, and the codes of the messages only in a technical specification for participants (see Sources).
 
 Starts as `created`. Final: `rejected`, `completed`. Used by B8, B11.
 
@@ -221,6 +224,14 @@ Starts as `created`. Final: `rejected`, `completed`. Used by B8, B11.
 
 There is no step from `accepted` to `rejected`. The circular allows rejections only before acceptance. A return is a new order.
 
+| Question | Bre-B, annex 5 of the circular |
+|---|---|
+| When does `time_limit` fire? | 45 seconds after the payer's confirmation, if the payer's system hasn't received the first confirmation of the settlement mechanism. It comes before the acceptance |
+| What are the 20 seconds, then? | A target for 99.5% of orders, from the payer's confirmation to the message "debited". Not a state change |
+| How do I leave `unknown`? | Query with `pacs.028`, answer with `pacs.002` |
+
+A participant sees fewer steps: `guaranteed` and `accepted` happen in the systems, and nobody reports them to the payer's bank (B8, B11). Then `submitted` leads straight to `settled`; add this step to your copy of the table. If a `settled` arrives after `rejected`, the machine refuses it, and that is right: open a case at once, because the money has moved (B11).
+
 ### 3.9 Key in a directory · `alias`
 
 Register, change, move, block and cancel, as in section 3.4.3 of the circular (C3.4). A registration that fails creates no record.
@@ -231,13 +242,15 @@ Starts as `active`. Final: `cancelled`. Used by B8, B11.
 |---|---|---|---|---|
 | `active` | `blocked` | `blocked` | By the customer, or by the participant for fraud | – |
 | `blocked` | `reactivated` | `active` | – | – |
-| `active` | `move_started` | `moving` | The key is suspended | – |
+| `active` | `move_started` | `moving` | No other change of the key until the move ends | – |
 | `moving` | `move_confirmed` | `cancelled` | The new provider's record becomes active in the same step | – |
 | `moving` | `move_failed` | `active` | – | – |
 | `active` | `cancelled` | `cancelled` | – | – |
 | `blocked` | `cancelled` | `cancelled` | – | – |
 
 Changing the key or its account is a cancellation and a registration in one transaction.
+
+**Lookups while `moving`.** Decide it per directory and write it down. In B8 they still return the old account until the new one is active, so a key always leads to exactly one account. The Bre-B circular speaks of a *suspension* by blocking or by a move (section 4.1.2 h), and its central directory resolves only active keys. The technical specification for moves isn't published yet, so the behaviour there is open.
 
 ### 3.10 Dispute · `dispute`
 
@@ -412,6 +425,67 @@ Starts as `open`. Final: `dismissed`, `closed`. Used by B13.
 
 The customer isn't told about a report. Rules on this differ by country (G18.4).
 
+The case itself has no posting. If money is stopped while it is open, book W20; after a confirmed sanctions hit, W21.
+
+### 3.21 Incoming order on an instant rail · `instant_in`
+
+The same order as in 3.8, seen by the payee's participant.
+
+Starts as `received`. Final: `refused`, `expired`, `credited`. Used by B8, B11.
+
+| From | Trigger | To | Condition or action | Posting |
+|---|---|---|---|---|
+| `received` | `confirmed` | `confirmed` | Account exists, is open and can take the amount. Our yes is an offer, no credit yet | – |
+| `received` | `refused` | `refused` | With reason | – |
+| `confirmed` | `settled` | `settled` | The money is ours | A5; credit `incoming:to-credit` |
+| `confirmed` | `cancelled_by_system` | `expired` | A definite no: time over, or the payer's side failed | – |
+| `confirmed` | `time_limit` | `unknown` | Ask for the status | – |
+| `unknown` | `settled` | `settled` | From status query or reconciliation | As above |
+| `unknown` | `cancelled_by_system` | `expired` | Only a definite answer | – |
+| `settled` | `customer_credited` | `credited` | Usually in the same second | `incoming:to-credit` to `deposit:<customer>` |
+
+A credit before `settled` is a loan to the other bank. An amount that can't be credited after all leaves as a new order, a return.
+
+### 3.22 Direct debit, creditor's side · `collection`
+
+One collection under a mandate (G6.5).
+
+Starts as `created`. Final: `cancelled`, `rejected`, `returned`, `refunded`, `reversed`, `completed`. Used by G6.5, G12.5.
+
+| From | Trigger | To | Condition or action | Posting |
+|---|---|---|---|---|
+| `created` | `cancelled` | `cancelled` | Before it is sent | – |
+| `created` | `sent` | `sent` | Mandate valid, customer informed in time | – |
+| `sent` | `rejected` | `rejected` | Before settlement, with reason code | – |
+| `sent` | `settled` | `settled` | On the due date | A9, or `rail_sale` (M1) and W8 |
+| `sent` | `timeout` | `unknown` | No news after the due date: ask, don't collect again | – |
+| `unknown` | `settled` | `settled` | – | As above |
+| `unknown` | `rejected` | `rejected` | – | – |
+| `settled` | `returned` | `returned` | By the debtor's bank, for example no money | A10, M15 |
+| `settled` | `refunded` | `refunded` | At the debtor's request, without a reason within the period | A10, M15 |
+| `settled` | `reversed` | `reversed` | By the creditor, who collected by mistake | A10 |
+| `settled` | `period_over` | `completed` | Job; the period is a rule of the scheme | – |
+
+The order in the shop stays `captured`. The return is a fact about the collection, as a dispute is for a card payment. A new attempt is a new record with `attempt` + 1. A claim that no mandate existed can come after `completed`; it gets a case of its own.
+
+### 3.23 Business day · `bank_day`
+
+The end of day in a core system (B9, G16.2). There is always exactly one `open` day.
+
+Starts as `open`. Final: `closed`. Used by B9.
+
+| From | Trigger | To | Condition or action | Posting |
+|---|---|---|---|---|
+| `open` | `cut_off` | `closing` | The next day opens in the same database transaction | – |
+| `closing` | `controls_passed` | `controlled` | Interest, fees and provisions are booked, details equal the ledger | L2, L4, L7 |
+| `closing` | `control_failed` | `stopped` | No figure leaves the bank. Payments of the next day go on | – |
+| `stopped` | `corrected` | `closing` | Repeat the controls | E1, E2 |
+| `controlled` | `export_confirmed` | `exported` | The general ledger has the batch | – |
+| `controlled` | `timeout` | `export_unknown` | Ask for the batch by its number | – |
+| `export_unknown` | `resent` | `export_unknown` | The same file with the same number | – |
+| `export_unknown` | `export_confirmed` | `exported` | – | – |
+| `exported` | `day_closed` | `closed` | Only after the day before it | – |
+
 ## 4. Events
 
 ### 4.1 Names
@@ -498,6 +572,10 @@ These events leave the component that owns the machine. All other steps stay in 
 | `break.open`, `break.written_off` | amount, age, side | Operations, finance |
 | `webhook.dead` | endpoint, last error | Operations, merchant support |
 | `case.escalated`, `case.reported` | **only the case id** | Compliance, nobody else |
+| `instant_in.credited` | amount, order id | Customer notification |
+| `collection.settled`, `collection.rejected`, `collection.returned`, `collection.refunded` | amount, reason code, mandate | Merchant webhook, subscriptions, exposure |
+| `bank_day.stopped`, `bank_day.closed` | day, failed control | Operations, finance. B9 writes `day.stopped`, `day.closed` |
+| `ledger_transaction.posted` | key, kind, effective time, entries | Read models, monitoring (B1) |
 
 ### 4.4 Order and duplicates
 
@@ -514,10 +592,11 @@ These events leave the component that owns the machine. All other steps stay in 
 
 ### 5.1 ISO 20022 transaction status
 
-The codes appear in the status reports pacs.002 and pain.002. R3 has the messages.
+The codes appear in the status reports pacs.002 and pain.002. R3 has the messages and the full list.
 
 | Code | Name | Our state (`transfer_out`) |
 |---|---|---|
+| RCVD, PATC, ACFC | Received; more signatures needed; funds checked | `submitted` |
 | ACTC | Accepted, technical validation | `submitted` |
 | ACCP | Accepted, customer profile | `submitted` |
 | ACSP | Accepted, settlement in process | `submitted` |
@@ -525,6 +604,8 @@ The codes appear in the status reports pacs.002 and pain.002. R3 has the message
 | PDNG | Pending, further checks follow | `submitted` |
 | ACSC | Settlement on the debtor's account completed | `cleared` or `settled`, as the rail defines it |
 | ACCC | Settlement on the creditor's account completed | `settled` |
+| ACWP | Accepted, not posted to the creditor's account yet | `settled`, if the rail settles before this answer; the customer's credit is still open |
+| BLCK, CANC | Blocked at the other side; cancelled | No state of ours: open a case; `rejected` |
 | RJCT | Rejected, with a reason code (R7) | `rejected` |
 | no answer | – | `unknown` |
 
@@ -550,6 +631,31 @@ The codes appear in the status reports pacs.002 and pain.002. R3 has the message
 | `canceled` | `rejected`, trigger `cancelled` |
 
 A lesson from the comparison: neither list has a state *unknown* for the caller. The caller's own silence must be stored on the caller's side.
+
+### 5.3 Other names in lessons
+
+Some lessons use shorter or older lists. This is the translation.
+
+| Lesson | Name there | Here |
+|---|---|---|
+| G15.1, G15.2 (payout) | `sending` | `sent`, before the bank has acknowledged anything |
+| G15.2 (payout) | `cancelled` | `rejected`, trigger `cancelled` |
+| G14.12 (payout) | `paid` | `executed` |
+| G14.11 (transfer) | `sent` | `submitted` in `transfer_out` |
+| G12.2 (what the merchant sees) | `open` · `processing` · `canceled` | No live attempt; last one `declined` or `reversed` · `authorizing` or `unknown` · `voided` |
+| G12.8, B10 (attempt) | `sending` · `approved` · `declined` | `provider_call` in `sent` · `succeeded` · `failed` |
+| G12.8, B10 (attempt) | `not_processed` · `voided` | `abandoned`, trigger `query_not_found` · `cancel_acknowledged` |
+| G15.3 (provider call) | `sending` | `sent` |
+| G6.5 (collection) | `CREATED`, `SENT` … | The same names in `collection` |
+| G6.10 (request with a QR code) | `WAITING`, `PAID` | `issued`, `paid` in `invoice`. `EXPIRED` and `CANCELLED` are both `cancelled` |
+| S3.7 (invoice) | `paid` plus a credit balance | `overpaid` |
+| G3.3 (loan) | `active` | `current` or `in_arrears` |
+| G18.4 (case) | `new` · `in_analysis` · `information_requested` | `open` · `in_review` · `waiting` |
+| G18.4 (case) | `closed_explained` · `to_report` · `follow_up` · `closed_reported` | `dismissed` · a task inside `escalated` · `reported` · `closed` |
+| G18.3 (hit on a list) | `info_requested` · `false_positive` · `confirmed` | `waiting` · `dismissed` · `escalated` |
+| G5.4, B3 (cycle of a net system) | `open`, `closed`, `calculated`, `settled`, `failed` | No machine here. B3 has its table and those of the rails |
+
+A payment that ends as `declined` after `unknown` needs a new payment for the same order. So the rule "one live payment per order" belongs beside the rule "one live attempt per payment" (B10).
 
 ## 6. The machines as code
 
@@ -754,6 +860,37 @@ MACHINES = {
         escalated  not_confirmed          dismissed
         escalated  reported               reported
         reported   measures_done          closed"""),
+    "instant_in": machine("received", "refused expired credited", """
+        received   confirmed            confirmed
+        received   refused              refused
+        confirmed  settled              settled
+        confirmed  cancelled_by_system  expired
+        confirmed  time_limit           unknown
+        unknown    settled              settled
+        unknown    cancelled_by_system  expired
+        settled    customer_credited    credited"""),
+    "collection": machine("created", "cancelled rejected returned refunded reversed completed", """
+        created  cancelled    cancelled
+        created  sent         sent
+        sent     rejected     rejected
+        sent     settled      settled
+        sent     timeout      unknown
+        unknown  settled      settled
+        unknown  rejected     rejected
+        settled  returned     returned
+        settled  refunded     refunded
+        settled  reversed     reversed
+        settled  period_over  completed"""),
+    "bank_day": machine("open", "closed", """
+        open            cut_off           closing
+        closing         controls_passed   controlled
+        closing         control_failed    stopped
+        stopped         corrected         closing
+        controlled      export_confirmed  exported
+        controlled      timeout           export_unknown
+        export_unknown  resent            export_unknown
+        export_unknown  export_confirmed  exported
+        exported        day_closed        closed"""),
 }
 
 
@@ -820,6 +957,9 @@ provider_call     6 states   8 steps   ok
 webhook           3 states   4 steps   ok
 idempotency_key   3 states   4 steps   ok
 case              7 states   9 steps   ok
+instant_in        7 states   8 steps   ok
+collection       10 states  11 steps   ok
+bank_day          7 states   9 steps   ok
 sent_to_bank  -> sent
 timeout       -> unknown
 bank_rejected -> rejected
@@ -831,9 +971,9 @@ refused: payout: 'bank_executed' isn't allowed in 'rejected'
 ## Sources
 
 - The machines and names are designs for this curriculum. `payment` follows `lab/01_PROOFS.md`, `hold` follows G14.3, `card_attempt` G9.7 and `dispute` G9.8.
-- [Banco de la República, circular DSP-465 of 20 November 2026](https://www.banrep.gov.co/sites/default/files/reglamentacion/archivos/junta-directiva-boletin-29-2026.pdf): sections 3.4.3, 3.4.4 and 5.2 to 5.4 and annex 2, for `alias` and `instant_order`. Read directly. The official state codes of keys and messages are in annex 5, and the exception flows in circular DSP-471. Neither was read.
+- [Banco de la República, circular DSP-465 of 20 November 2026](https://www.banrep.gov.co/sites/default/files/reglamentacion/archivos/junta-directiva-boletin-29-2026.pdf): sections 3.4.3, 3.4.4, 4.1.2 and 5.2 to 5.4 and annex 2, for `alias` and `instant_order`; [annex 5 in the version of 5 March 2026](https://www.banrep.gov.co/sites/default/files/reglamentacion/archivos/junta-directiva-boletin-8-2026.pdf), for times, time-out and status query; [circular DSP-470 of 24 November 2026](https://www.banrep.gov.co/sites/default/files/reglamentacion/archivos/ceos_dsp-470_Asunto_19_nov_24_2026.pdf), for lookups in the central directory. Read directly. The November version of annex 5 wasn't available. Error codes of the settlement mechanism stand in a specification that isn't public (B11).
 - [Stripe, payment lifecycle](https://docs.stripe.com/payments/paymentintents/lifecycle) and [payout object](https://docs.stripe.com/api/payouts/object): status names. Read as a search summary.
 - [Payments Canada, pacs.002 for the Real-Time Rail](https://www.payments.ca/sites/default/files/RTR_FItoFI_PaymentStatusReport_pacs.002.pdf) and [Rabobank, transaction status](https://developer.rabobank.nl/transaction-status-payment-initiation): meaning of the ISO 20022 codes. Read as a search summary. The mapping to our states is ours.
 - [CloudEvents specification](https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md): required and optional fields. Read as a search summary.
 
-Checked on 22 December 2026.
+Checked on 23 December 2026.

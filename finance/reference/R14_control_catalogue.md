@@ -2,7 +2,7 @@
 
 > Risk, control, evidence and owner for a payment company. Pick the rows that fit your product, adapt them, and leave out what has no risk behind it.
 
-**Level:** reference · **Version:** 1, 22 December 2026 · **Used by:** G18.12, G22.4, G22.5, B13, B14
+**Level:** reference · **Version:** 2, 23 December 2026 · **Used by:** G18.12, G22.4, G22.5, B13, B14
 
 ---
 
@@ -70,6 +70,8 @@ The frequencies and limits here are proposals. Laws, scheme rules and contracts 
 | REC-04 | Differences disappear quietly | Write-off limit per role; reason code; monthly total to finance | P · M · each write-off | Write-off list with approver | Finance | R1 E5 |
 | REC-05 | The reconciliation itself doesn't run | Heartbeat: job finished, number of lines, both totals not zero | D · A · daily | Run record per job | Finance operations | G22.4 |
 | REC-06 | Money stays in suspense | Balance and age of `suspense:*` reported | D · A · daily | Report; items older than the limit | Finance operations | G14.13 |
+| REC-07 | Money sits in the wrong account of the right merchant, for example a reserve that is never released | Item check: each reserve has a release date and a release; sum per payment over `:pending`, `:available`, `:reserve` | D · A · daily | List of reserves past their date = 0 | Finance operations | G9.5, B6 |
+| REC-08 | Claims on others are forgotten | Balance of `receivable:recall` equals the open recalls; age and deadline per case | D · A · daily | Case list with answers of the banks | Finance operations | G15.3, R1 E8 to E10 |
 
 ### 2.4 Customer money, liquidity, treasury · MON
 
@@ -107,6 +109,7 @@ The frequencies and limits here are proposals. Laws, scheme rules and contracts 
 | FRD-05 | Harvesting of names from a key directory | Limit on lookups without payment; shortened names | P/D · A · each lookup | Lookup statistics per user | Fraud team | G5.7, C3.4 |
 | FRD-06 | Rules block good customers | Sample review; false-positive rate per rule; control group | D · M · weekly | Report per rule; decision to change or remove | Fraud team | G22.8 |
 | FRD-07 | Fraud by an employee | Separate duties, logging of access, review of unusual lookups | P/D · A/M · always, monthly review | Access log review with signature | Security and compliance | G22.5 |
+| FRD-08 | An unauthorised payment isn't refunded, or too late | Case with the legal deadline of the country; refund first and investigate afterwards where the law asks for it; alert before the deadline | D · A · daily | Per case: time of the claim, time of the refund, reason of a refusal | Fraud team and customer service | G6.14, G18.13 |
 
 ### 2.7 Money laundering, sanctions · AML
 
@@ -114,13 +117,15 @@ The frequencies and limits here are proposals. Laws, scheme rules and contracts 
 |---|---|---|---|---|---|---|
 | AML-01 | Unknown customer | Identify and verify customer and beneficial owner before use | P · A/M · each customer | Data, source, time and method per check | Compliance | G4.5, G18.1 |
 | AML-02 | Customer data gets old | Review by risk class and after events | D · M · by class | Due list; share overdue | Compliance | G18.1 |
-| AML-03 | A listed person is served | Screening at start, at every list change and per payment where the law asks | P · A · each event | List version, score, decision per hit | Compliance | G18.3 |
+| AML-03 | A listed person is served | Screening at start, at every list change and per payment where the law asks; planted test names every day | P · A · each event | List version, score, decision per hit; test names found = all | Compliance | G18.3 |
 | AML-04 | A list update doesn't arrive | Check of list date and number of entries | D · A · daily | Run record; alert | Compliance | G18.3 |
 | AML-05 | Suspicious pattern isn't seen | Monitoring rules with documented purpose; tests with constructed cases | D · A · daily or at once | Rule list, test results, alerts per rule | Compliance | G18.4 |
 | AML-06 | Alerts pile up | Age limit and capacity plan | D · M · daily | Backlog by age | Compliance | G18.4 |
 | AML-07 | A report is late or missing | Decision steps with deadline; second person | D · M · each case | Case file; confirmation of the authority | Compliance | G18.4 |
 | AML-08 | The customer learns about a report | Case data separated from support tools; training | P · A/M · always | Rights list; access log | Compliance | G18.4 |
 | AML-09 | Payer data missing in a transfer | Required fields checked on sending and on receipt | P/D · A · each payment | Refusals and requests for data | Payments and compliance | G18.3 |
+| AML-10 | Payments never reach the monitoring | Count and sum of the monitored payments compared with the ledger, per account and day | D · A · daily | Report with difference; reason for each gap | Compliance and ledger team | B13, G18.12 |
+| AML-11 | Money is held without a reason, or released too early | Balances of `held:*` and `blocked:*` equal the open cases; release only by a decision in the case | P/D · A · daily and each release | Tie-out; decision per release | Compliance and finance | R1 W20, W21, G18.3 |
 
 ### 2.8 Card data · CRD
 
@@ -158,6 +163,7 @@ The frequencies and limits here are proposals. Laws, scheme rules and contracts 
 | OPS-05 | A certificate or key expires | Inventory with expiry dates; alerts at 60, 30 and 7 days | D · A · daily | Inventory; alert history | Platform team | G4.3 |
 | OPS-06 | An incident is reported too late | Classification with deadlines per authority and partner; contact list tested | P · M · each incident | Timeline from detection to report | Compliance and operations | G18.8, G22.11 |
 | OPS-07 | The same incident happens again | Review without blame; actions with owner and date | C · M · each incident | Share of actions done in time | Engineering | G22.11 |
+| OPS-08 | A path to the outside is broken, and our own metrics look normal | Small real payments of our own over each route, booked like all others | D · A · hourly | Result per route; test wallets tied to the ledger | Operations | G15.9, R1 W22 |
 
 ### 2.11 Data and privacy · DAT
 
@@ -219,6 +225,7 @@ If you can start with only twelve, take these. They cover the errors that lose c
 | Duplicates stopped | Requests refused by an idempotency key | Jumps: somebody is repeating |
 | Write-offs | Sum per month, per approver | Many just below the limit |
 | False positives | Dismissed alerts / all alerts, per rule | A rule with nearly only dismissed alerts |
+| Coverage of the monitoring | Monitored payments / payments in the ledger, count and sum | Anything below 100% without a written reason |
 | Backlog of cases | Cases older than the target time | Grows for three weeks |
 | Overdue controls | Controls without a run in their period | More than zero |
 | Overrides | Manual exceptions per control | The exception becomes the rule |
@@ -320,10 +327,10 @@ This table helps you to find the binding rule. It isn't complete, and a lawyer i
 | FATF recommendations, through national law | Financial institutions and other obliged companies | AML, DAT |
 | Basel Committee, principles for operational risk (2021, twelve principles) | Banks, through national supervision | All, above all ACC, OPS, OUT |
 | EU: DORA, Regulation 2022/2554, applies from 17 January 2025 | Among others banks, payment and e-money institutions | ACC, OPS, OUT |
-| Switzerland: FINMA circular 2023/1, in force since 1 January 2024, fully applicable since 1 January 2026 | Banks | OPS, DAT, OUT, ACC |
+| Switzerland: FINMA circular 2023/1, in force since 1 January 2024, fully applicable since 1 January 2026 | Banks, holders of the fintech licence, securities firms; simplifications for small institutions | OPS, DAT, OUT, ACC |
 | Switzerland: Anti-Money Laundering Act, revised version since 1 October 2026 | Financial intermediaries | AML |
-| Colombia: SIAR, chapter XXXI of the *Circular Básica Contable y Financiera*, created by circular 018 of 2021 | Supervised entities, with exceptions | All risk groups |
-| Colombia: SARLAFT in the *Circular Básica Jurídica* | Supervised entities | AML |
+| Colombia: SIAR, now in the *Circular Básica Financiera* (circular 004 of 2026, in force since 1 June 2026), part on risk management, chapter 1. Older texts cite chapter XXXI of the circular that it replaced | Supervised entities, with exceptions; the others follow SARE, chapter 2 | All risk groups |
+| Colombia: SARLAFT in the *Circular Básica Jurídica* of the SFC (circular 006 of 2025), part I, title IV, chapter IV | Supervised entities. Others may fall under SAGRILAFT (C7.3) | AML |
 | Colombia: circular DSP-465 of the central bank | Operators and participants of Bre-B | PAY, FRD, REC, OPS |
 
 Details with a paragraph number, as examples:
@@ -345,9 +352,9 @@ R10 lists the global standards, R8 and R9 the national rules.
 - [PCI SSC, PCI DSS v4.0.1](https://blog.pcisecuritystandards.org/just-published-pci-dss-v4-0-1): current version. The content of 3.3.1, 3.4.1 and 10.5.1 was read as a search summary of secondary sources.
 - [Basel Committee, summary of the principles for operational risk](https://www.bis.org/fsi/fsisummaries/psmor.pdf): revision of 2021, twelve principles. Search summary.
 - [EUR-Lex, summary of DORA](https://eur-lex.europa.eu/EN/legal-content/summary/digital-operational-resilience-for-the-financial-sector.html): scope and date. Search summary.
-- [FINMA, circular 2023/1](https://www.finma.ch/en/~/media/finma/dokumente/dokumentencenter/myfinma/rundschreiben/finma-rs-2023-01-20221207.pdf): entry into force, inventory, critical functions. Search summary.
-- [Superintendencia Financiera, circulars of 2021](https://www.superfinanciera.gov.co/publicacion/10106589) and [text of circular 018](https://www.ambitojuridico.com/sites/default/files/2021-09/circexterna-018-21%28superfinanciera%29.pdf): SIAR. Search summary; later changes weren't followed up. [SARLAFT page](https://www.superfinanciera.gov.co/publicaciones/10116062/cumplimiento-tecnico-laftfpadm/).
+- [FINMA, circular 2023/1](https://www.finma.ch/en/~/media/finma/dokumente/dokumentencenter/myfinma/rundschreiben/finma-rs-2023-01-20221207.pdf): scope, entry into force, transition of two years, inventory, critical functions. Read directly.
+- SIAR and SARLAFT: Superintendencia Financiera, [text of the *Circular Básica Financiera*](https://www.superfinanciera.gov.co/10116084) and [news on the *Circular Básica Jurídica*](https://www.superfinanciera.gov.co/10115666). Search summary; R8 has the details.
 - [Banco de la República, circular DSP-465 of 20 November 2026](https://www.banrep.gov.co/sites/default/files/reglamentacion/archivos/junta-directiva-boletin-29-2026.pdf), sections 3.4.4 and 5.1. Read directly.
-- The dates of the revised Swiss Anti-Money Laundering Act and of the full application of circular 2023/1: [PwC, Regulatory Developments, October 2026](https://www.pwc.ch/en/publications/2026/pwc_overview_regulatory_developments_en_202610.pdf). The three lines and the methods of testing controls are general knowledge of the profession.
+- The date of the revised Swiss Anti-Money Laundering Act: [PwC, Regulatory Developments, October 2026](https://www.pwc.ch/en/publications/2026/pwc_overview_regulatory_developments_en_202610.pdf). The three lines and the methods of testing controls are general knowledge of the profession.
 
-Checked on 22 December 2026.
+Checked on 23 December 2026.

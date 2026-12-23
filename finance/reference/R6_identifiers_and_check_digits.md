@@ -2,7 +2,7 @@
 
 > Formats, check-digit methods and tested code for the identifiers of accounts, institutions, cards, references, taxpayers and Bre-B keys.
 
-**Level:** reference · **Version:** 1, 22 December 2026 · **Used by:** G5.7, S3.3, C3.4, B8, B12
+**Level:** reference · **Version:** 2, 23 December 2026 · **Used by:** G5.7, S3.3, C3.4, B8, B12
 
 ---
 
@@ -72,7 +72,7 @@ Example: `00762011623852957` + `CH00` becomes `00762011623852957121700`. Remaind
 | BG | Bulgaria | 22 | `4a4n2n8c` | MD | Moldova | 24 | `2c18c` |
 | BH | Bahrain | 22 | `4a14c` | ME | Montenegro | 22 | `3n13n2n` |
 | BI | Burundi | 27 | `5n5n11n2n` | MK | North Macedonia | 19 | `3n10c2n` |
-| BR | Brazil | 29 | `8n5n10n1a1c` | MN | Mongolia | 20 | `4n12n` |
+| BR | Brazil | 29 | `8c5n10n1c1c` | MN | Mongolia | 20 | `4n12n` |
 | BY | Belarus | 28 | `4c4n16c` | MR | Mauritania | 27 | `5n5n11n2n` |
 | CH | Switzerland | 21 | `5n12c` | MT | Malta | 31 | `4a5n18c` |
 | CR | Costa Rica | 22 | `4n14n` | MU | Mauritius | 30 | `4a2n2n12n3n3a` |
@@ -82,7 +82,7 @@ Example: `00762011623852957` + `CH00` becomes `00762011623852957121700`. Remaind
 | DJ | Djibouti | 27 | `5n5n11n2n` | OM | Oman | 23 | `3n16c` |
 | DK | Denmark | 18 | `4n9n1n` | PK | Pakistan | 24 | `4a16c` |
 | DO | Dominican Republic | 28 | `4c20n` | PL | Poland | 28 | `8n16n` |
-| EE | Estonia | 20 | `2n2n11n1n` | PS | Palestine | 29 | `4a21c` |
+| EE | Estonia | 20 | `2n14n` | PS | Palestine | 29 | `4a21c` |
 | EG | Egypt | 29 | `4n4n17n` | PT | Portugal | 25 | `4n4n11n2n` |
 | ES | Spain | 24 | `4n4n1n1n10n` | QA | Qatar | 29 | `4a21c` |
 | FI | Finland | 18 | `3n11n` | RO | Romania | 24 | `4a16c` |
@@ -108,7 +108,9 @@ Example: `00762011623852957` + `CH00` becomes `00762011623852957121700`. Remaind
 | KZ | Kazakhstan | 20 | `3n13c` | YE | Yemen | 30 | `4a4n18c` |
 | LB | Lebanon | 28 | `4n20c` | | | | |
 
-The number of countries agrees with release 103 of the registry (September 2026). The structures come from general knowledge of the registry, because its file didn't open on the check date. Each one is confirmed by one example IBAN with the right length, structure and check digits (section 10). Before production use, compare them with the registry's text file and subscribe to its changes. Colombia and the United States have no IBAN.
+Compared field by field with release 103 of the registry (September 2026): 89 countries, all structures and lengths agree. Colombia and the United States have no IBAN.
+
+⚠️ **The registry changes.** Since August 2026 the bank identifier in a Brazilian IBAN may contain letters (`BR66 9999 9A03 …`). Before, it was eight digits. A program with the old structure refuses valid new accounts. So load the structures from the registry's text file and subscribe to its changes. Don't copy them into code by hand.
 
 ## 3. BIC
 
@@ -141,7 +143,7 @@ The number of countries agrees with release 103 of the registry (September 2026)
 
 | Account | Reference | CHF | EUR |
 |---|---|---|---|
-| QR-IBAN | QRR | ✅ | ❌ since guideline 2.4 |
+| QR-IBAN | QRR | ✅ | ❌ in guideline 2.4, still allowed in 2.3 |
 | QR-IBAN | SCOR or none | ❌ | ❌ |
 | IBAN | SCOR | ✅ | ✅ |
 | IBAN | none | ✅ | ✅ |
@@ -149,7 +151,7 @@ The number of countries agrees with release 103 of the registry (September 2026)
 
 | Guideline | Valid | Difference for references |
 |---|---|---|
-| 2.3 | Until November 2027 | QR-IBAN with QRR also in EUR |
+| 2.3, dated 21 November 2025 | Until November 2027 | QR-IBAN with QRR also in EUR |
 | 2.4, dated 24 February 2026 | Since 14 November 2026 | QR-IBAN with QRR only in CHF; nothing changes for CHF |
 
 ### 4.3 Check digit of the QR reference
@@ -241,7 +243,7 @@ Example 756304750096: 7 + 15 + 6 + 9 + 0 + 12 + 7 + 15 + 0 + 0 + 9 + 18 = 98, so
 
 ## 8. Bre-B keys
 
-Source for the whole section: circular DSP-465 of 20 November 2026, section 3.4.2 and table 1.
+Source for the whole section: circular DSP-465 of 20 November 2026, section 3.4.2 with table 1, unless a row names another section.
 
 | Type | Format | Who assigns it | Who may use it |
 |---|---|---|---|
@@ -257,7 +259,9 @@ Source for the whole section: circular DSP-465 of 20 November 2026, section 3.4.
 | A key points to one account; an account can have several keys | Unique index on the normalised key |
 | No check digit in any type | Only the directory's answer and the name on the screen protect against typing errors |
 | Types overlap: `3191234567` can be a document or a mobile number, `0012345678` a document or a merchant code | Ask for the type or let the directory decide. Don't guess from the text |
-| The circular doesn't say in this table whether a NIT is entered with its DV | Ask the system operator; accept both on input only if you can resolve the difference |
+| The directory stores the NIT of the account holder **without** DV (section 4.1.2 b). For a NIT used as a *key*, table 1 says nothing about the DV | Assume the form without DV, ask the system operator, and tell the customer which form you expect |
+| The same document number can't be registered twice, even with another document type (4.1.2 a) | Unique index on the number, not on type and number |
+| A key blocked by the customer stays blocked for up to 30 business days. The customer can extend this by 30 more; otherwise the participant cancels the key (annex 1) | Store the end date, run a job |
 
 ## 9. Code
 
@@ -335,8 +339,8 @@ def same(expected: int, given: str, what: str) -> None:
 BBAN = {}                                                  # country -> structure, see section 2.3
 for line in """
 AD:4n4n12c AE:3n16n AL:8n16c AT:5n11n AZ:4a20c BA:3n3n8n2n BE:3n7n2n BG:4a4n2n8c BH:4a14c
-BI:5n5n11n2n BR:8n5n10n1a1c BY:4c4n16c CH:5n12c CR:4n14n CY:3n5n16c CZ:4n6n10n DE:8n10n
-DJ:5n5n11n2n DK:4n9n1n DO:4c20n EE:2n2n11n1n EG:4n4n17n ES:4n4n1n1n10n FI:3n11n FK:2a12n FO:4n9n1n
+BI:5n5n11n2n BR:8c5n10n1c1c BY:4c4n16c CH:5n12c CR:4n14n CY:3n5n16c CZ:4n6n10n DE:8n10n
+DJ:5n5n11n2n DK:4n9n1n DO:4c20n EE:2n14n EG:4n4n17n ES:4n4n1n1n10n FI:3n11n FK:2a12n FO:4n9n1n
 FR:5n5n11c2n GB:4a6n8n GE:2a16n GI:4a15c GL:4n9n1n GR:3n4n16c GT:4c20c HN:4a20n HR:7n10n
 HU:3n4n1n15n1n IE:4a6n8n IL:3n3n13n IQ:4a3n12n IS:4n2n6n10n IT:1a5n5n12c JO:4a4n18c KW:4a22c
 KZ:3n13c LB:4n20c LC:4a24c LI:5n12c LT:5n11n LU:3n13c LV:4a13c LY:3n3n15n MC:5n5n11c2n MD:2c18c
@@ -523,7 +527,7 @@ GOOD = [
     (bic, "ACMBCHZZ"), (lei, "5493 00 0IBP32UQZ0KL 24"), (routing_number, "021000021"),
     (clabe, "012180001234567899"), (card_number, "4242 4242 4242 4242"),
     (card_number, "378282246310005"), (qr_reference, "21 00000 00003 13947 14300 09017"),
-    (creditor_reference, "RF18 5390 0754 7034"), (nit, "86.032.421-8"), (nit, "800.197.268-4"),
+    (creditor_reference, "RF18 5390 0754 7034"), (nit, "860.324.218-1"), (nit, "800.197.268-4"),
     (uid, "CHE-109.322.551"), (uid, "CHE-109.322.551 MWST"), (ahv_number, "756.3047.5009.62"),
 ]
 BAD = [
@@ -560,7 +564,7 @@ for text in ["@MargaritaP", "3191234567", "0012345678", "ana@example.com", "AP12
 EXAMPLES = """
 AD1200012030200359100100 AE070331234567890123456 AL47212110090000000235698741 AT611904300234573201
 AZ21NABZ00000000137010001944 BA391290079401028494 BE68539007547034 BG80BNBG96611020345678
-BH67BMAG00001299123456 BI4210000100010000332045181 BR1800360305000010009795493C1
+BH67BMAG00001299123456 BI4210000100010000332045181 BR1800360305000010009795493C1 BR6699999A03000010009795493C1
 BY13NBRB3600900000002Z00AB00 CH9300762011623852957 CR05015202001026284066
 CY17002001280000001200527600 CZ6508000000192000145399 DE89370400440532013000
 DJ2100010000000154000100186 DK5000400440116243 DO28BAGR00000001212453611324 EE382200221020145685
@@ -579,7 +583,7 @@ MU17BOMM0101101030300200000MUR NI45BAPR00000013000003558124 NL91ABNA0417164300 N
 OM810180000001299123456 PK36SCBL0000001123456702 PL61109010140000071219812874
 PS92PALS000000000400123456702 PT50000201231234567890154 QA58DOHB00001234567890ABCDEFG
 RO49AAAA1B31007593840000 RS35260005601001611379 RU0304452522540817810538091310419
-SA0380000000608010167519 SC18SSCB11010000000000001497USD SD8811123456789012
+SA0380000000608010167519 SC18SSCB11010000000000001497USD SD2129010501234001
 SE4550000000058398257466 SI56263300012039086 SK3112000000198742637541 SM86U0322509800000000270100
 SO211000001001000100141 ST23000100010051845310146 SV62CENR00000000000000700025
 TL380080012345678910157 TN5910006035183598478831 TR330006100519786457841326
@@ -587,7 +591,7 @@ UA213223130000026007233566001 VA59001123000012345678 VG96VPVG0000012345678901 XK
 YE15CBYE0001018861234567891234
 """.split()
 assert {iban(example)[:2] for example in EXAMPLES} == set(BBAN)
-print(len(EXAMPLES), "example IBANs, one per country, all valid")
+print(len(EXAMPLES), "example IBANs from", len(BBAN), "countries, all valid")
 ```
 
 Output:
@@ -603,7 +607,7 @@ ok      card_number        4242424242424242
 ok      card_number        378282246310005
 ok      qr_reference       210000000003139471430009017
 ok      creditor_reference RF18539007547034
-ok      nit                86032421-8
+ok      nit                860324218-1
 ok      nit                800197268-4
 ok      uid                CHE109322551
 ok      uid                CHE109322551
@@ -629,15 +633,15 @@ key     0012345678 ['document', 'merchant']
 key     ANA@EXAMPLE.COM ['email']
 key     AP1234567 ['document']
 key     @abc -> Bre-B key: fits none of the five types
-89 example IBANs, one per country, all valid
+90 example IBANs from 89 countries, all valid
 ```
 
 | Test data | Origin |
 |---|---|
-| CH93…, DE89… and the other 87 IBANs | Example IBANs of the registry, from general knowledge |
+| CH93…, DE89… and the other IBANs | Example IBANs of the registry, release 103; `BR18…` is its older example for Brazil |
 | `ACMBCHZZ` | Constructed (G5.7) |
 | `5493000IBP32UQZ0KL24` | Example in a public software library |
-| 86.032.421-8 | Example in the tax authority's order of 1989 |
+| 860.324.218-1 | Example in the tax authority's order of 1989. It tests the rule for remainder 1 |
 | 800.197.268-4 | The tax authority's own NIT |
 | CHE-109.322.551 | Example in eCH-0097 |
 | 756.3047.5009.62 | Example in the Swiss guideline on the insurance card |
@@ -772,15 +776,15 @@ Never use a number type. Leading zeros disappear, and nobody adds two account nu
 
 ## Sources
 
-- **IBAN**: [Swift, IBAN registry](https://www.swift.com/sites/default/files/files/iban-registry_4.pdf), release 103 of September 2026: release number, maximum length of 34. Read as a search summary; the file didn't open. The count of 89 countries is the one found in the registry's text file for G5.7.
+- **IBAN**: Swift, IBAN registry, release 103 of September 2026, as [PDF](https://www.swift.com/swift-resource/9606/download) and as [text file](https://www.swift.com/swift-resource/11971/download). Structures, lengths, examples and dates read directly.
 - **BIC**: [ISO 9362:2022](https://www.iso.org/standard/84108.html) and [Swift, BIC policy](https://www2.swift.com/knowledgecentre/rest/v1/publications/bic_policy/3.0/bic_policy.pdf). Search summary. That ISO 20022 messages accept digits in the prefix is general knowledge.
-- **QR-bill**: [SIX, Implementation Guidelines 2.4](https://www.six-group.com/dam/download/banking-services/standardization/qr-bill/ig-qr-bill-v2.4-en.pdf) and [2.3](https://www.six-group.com/dam/download/banking-services/standardization/qr-bill/ig-qr-bill-v2.3-en.pdf): number range, format, method, currency rule, dates. Search summary.
+- **QR-bill**: [SIX, Implementation Guidelines 2.4](https://www.six-group.com/dam/download/banking-services/standardization/qr-bill/ig-qr-bill-v2.4-en.pdf): number range, formats, currency rule, dates. Read directly. Guideline 2.3 from a search summary.
 - **Card numbers**: [Visa, eight-digit BIN](https://usa.visa.com/partner-with-us/info-for-partners/numerics-initiative.html) and [Stripe, test cards](https://docs.stripe.com/testing). Search summary. The structure and the Luhn method are general knowledge of ISO/IEC 7812-1.
 - **LEI**: [GLEIF, structure of the code](https://gleif.org/en/about-lei/iso-17442-the-lei-code-structure); method from a sample of [ISO 17442:2012](https://cdn.standards.iteh.ai/samples/59771/b4526b6c9dc04897b014c659ed70ad27/ISO-17442-2012.pdf). Search summary.
 - **Routing number**: [Apache Commons Validator](https://commons.apache.org/validator/apidocs/org/apache/commons/validator/routines/checkdigit/ABANumberCheckDigit.html). **CLABE**: [US Social Security Administration](https://secure.ssa.gov/poms.NSF/lnx/0202402338) for the parts. The CLABE method rests on third-party descriptions; no document of the Mexican central bank was found.
-- **NIT**: [DIAN, Orden Administrativa 4 of 1989](https://normograma.dian.gov.co/dian/compilacion/docs/orden_administrativa_dian_0004_1989.htm) for the weights up to 41 and the example 86032421-8; [DIAN, Oficio 909585 of 2021](https://normograma.dian.gov.co/dian/compilacion/docs/oficio_dian_909585_2021.htm) for the status of the DV; [a DIAN document with its own NIT](https://www.dian.gov.co/normatividad/doctrina/TecnicaAduanera/Concepto%20000001%20de%2017-01-2003.pdf). Search summary. The rule for the remainder comes from secondary sources and reproduces both official examples. The weights from 43 to 71 are general knowledge.
+- **NIT**: [DIAN, Orden Administrativa 4 of 1989](https://normograma.dian.gov.co/dian/compilacion/docs/orden_administrativa_dian_0004_1989.htm): weights up to 41, rule for the remainder, example 860324218 with sum 782 and DV 1. Read directly; one line of the page prints the sum as 702, an error of the copy. [DIAN, Oficio 909585 of 2021](https://normograma.dian.gov.co/dian/compilacion/docs/oficio_dian_909585_2021.htm) for the status of the DV, and [a DIAN document with its own NIT](https://www.dian.gov.co/normatividad/doctrina/TecnicaAduanera/Concepto%20000001%20de%2017-01-2003.pdf): search summary. The weights from 43 to 71 are general knowledge.
 - **UID**: [eCH-0097, version 5.2.0](https://www.ech.ch/sites/default/files/dosvers/hauptdokument/STAN_d_DEF_2021-07-02_eCH-0097_V5.2.0_Datenstandard%20Unternehmensidentifikation.pdf): weights, rule for 10, example; [Federal Statistical Office](https://www.bfs.admin.ch/en/enterprise-identification). Search summary.
 - **AHV number**: [Swiss guideline on insurance card and individual account](https://sozialversicherungen.admin.ch/de/d/6938/download): structure and example; [OECD, Swiss tax identification numbers](https://www.oecd.org/content/dam/oecd/en/topics/policy-issue-focus/aeoi/switzerland-tin.pdf); [Federal Data Protection Commissioner](https://www.edoeb.admin.ch/en/faq-data-protection) on collection by banks. Search summary.
-- **Bre-B**: [Banco de la República, circular DSP-465 of 20 November 2026](https://www.banrep.gov.co/sites/default/files/reglamentacion/archivos/junta-directiva-boletin-29-2026.pdf), sections 3.4.1 and 3.4.2. Read directly.
+- **Bre-B**: [Banco de la República, circular DSP-465 of 20 November 2026](https://www.banrep.gov.co/sites/default/files/reglamentacion/archivos/junta-directiva-boletin-29-2026.pdf), sections 3.4.1, 3.4.2, 4.1.2 and annex 1. Read directly.
 
-Checked on 22 December 2026.
+Checked on 23 December 2026.

@@ -2,7 +2,7 @@
 
 > Tags, bits and codes of chip payments, with decoded sample data and a parser. For reading logs, certification traces and field 55.
 
-**Level:** reference · **Version:** 1, 22 December 2026 · **Used by:** G10.2, G10.3, G10.8, G11.3, B4
+**Level:** reference · **Version:** 2, 23 December 2026 · **Used by:** G10.2, G10.3, G10.8, G11.3, B4
 
 ---
 
@@ -13,7 +13,7 @@
 | Contact chip | EMV Integrated Circuit Card Specifications, version 4.4, October 2022, Books 1 to 4 |
 | Contactless | EMV Contactless Specifications, Books A to D; kernels C-2 to C-8 (G10.3) |
 | Publisher | EMVCo; the specifications can be downloaded from its site |
-| This document | Names and explanations in our own words. Bits and values from general knowledge of the public specification, not compared with version 4.4 (see Sources) |
+| This document | Names and explanations in our own words. Tags, TVR and verification rules agree with public lists; the other bits are general knowledge. Nothing was compared with version 4.4 itself (see Sources) |
 | Before certification | Take every bit from the current book, and proprietary data from the scheme's document |
 
 Bits are counted as in the specification: byte 1 is the first byte, bit 8 is the highest bit (`80`), bit 1 the lowest (`01`).
@@ -28,7 +28,7 @@ Bits are counted as in the specification: byte 1 is the first byte, bit 8 is the
 | Tag, following bytes | Bit 8 = 1: one more byte follows (`DF 81 29`) |
 | Length up to 127 | One byte: `06` |
 | Length from 128 | `81` + one byte, `82` + two bytes: `81 C8` = 200 |
-| Filler | `00` between objects may appear and is skipped |
+| Filler | `00` between objects may appear and is skipped. `FF` is no filler: it starts a private template, for example `FF8105` in kernel 2 |
 | Data object list (DOL) | Tags and lengths without values. The values follow elsewhere, joined in this order |
 
 | Value format | Meaning | Example |
@@ -149,7 +149,7 @@ Column **55**: ● normally part of field 55, ○ on demand of the network, – 
 | `9F66` | TTQ, qualifiers of the terminal. Section 8 | 3, Visa. ⚠️ Kernel 2 uses this tag for stripe-mode data |
 | `9F6C` | CTQ, qualifiers of the card. Section 8 | 3. ⚠️ Another meaning in kernel 2 |
 | `9F6E` | Kind of device, card or phone | 3; as "third-party data" in kernel 2 |
-| `9F5D` | Offline money left | 3 |
+| `9F5D` | Offline money left | 3. ⚠️ In kernel 2: abilities of the card's application |
 | `9F7C` | Data for the merchant or the customer | 2 and 3, different content |
 | `9F1D` | Terminal's risk management data | 2 |
 | `9F2A` | Kernel the card asks for | Entry point |
@@ -167,8 +167,7 @@ The same tag can mean different things in two kernels. The key of a decoder is *
 | 5 `10` | Card on the exception list | Service not allowed for the card | PIN needed, PIN pad missing or broken | Chosen at random for online | Script failed after it |
 | 4 `08` | DDA failed | New card | PIN needed, PIN pad there, not entered | Merchant forced online | Relay check: threshold passed (contactless) |
 | 3 `04` | CDA failed | – | **Online PIN entered** | – | Relay check: time limit passed (contactless) |
-| 2 `02` | SDA selected | – | – | – | Relay check: state (contactless) |
-| 1 `01` | – | – | – | – | Relay check: state, second bit |
+| 2 `02`, 1 `01` | Bit 2: SDA selected | – | – | – | Relay check, both bits together: `00` not supported, `01` not performed, `10` performed (contactless) |
 
 `–` = reserved in the older editions. Version 4.4 adds the method XDA; look in its Book 3 for the bits it uses. A decoder must show an unknown bit and never drop it.
 
@@ -293,7 +292,7 @@ Later editions add biometric methods.
 | `44 03 02` | Encrypted PIN to the chip, successful |
 | `1E 03 00` | Signature |
 | `1F 03 02` | No verification needed |
-| `3F 00 00` | No rule could be used |
+| `3F 00 00` | No method applied, for example because the card has no list. If no rule of the list fits, the third byte should be `01`; confirm this in Book 4 |
 
 ## 8. Terminal and contactless qualifiers
 
@@ -468,7 +467,7 @@ def tlv(data: bytes) -> Iterator[tuple[str, bytes]]:
     """All primitive objects, in order. Templates are opened. Bad lengths raise ValueError."""
     i = 0
     while i < len(data):
-        if data[i] in (0x00, 0xFF):                       # filler between objects
+        if data[i] == 0x00:                               # filler between objects
             i += 1
             continue
         start, first = i, data[i]
@@ -484,6 +483,8 @@ def tlv(data: bytes) -> Iterator[tuple[str, bytes]]:
         i += 1
         if size & 0x80:                                   # long form
             count = size & 0x7F
+            if not count or i + count > len(data):
+                raise ValueError(f"{tag}: bad length")
             size = int.from_bytes(data[i:i + count], "big")
             i += count
         value = data[i:i + size]
@@ -627,14 +628,15 @@ What the samples show:
 | PIN, encrypted PIN data of the VERIFY command | Never | Never |
 | Unknown tags | Tag and length only | Raw bytes, protected |
 
-Store field 55 as raw bytes and decode on reading. Then a better decoder can read old payments, and nothing is lost.
+Store field 55 as raw bytes and decode on reading. Then a better decoder can read old payments, and nothing is lost. First check that your terminals don't put `57`, `5A` or `5F20` into it. If they do, remove these tags before storing.
 
 ## Sources
 
-- **Specification:** EMVCo, *EMV Integrated Circuit Card Specifications for Payment Systems*, version 4.4, Books 1 to 4, and *EMV Contactless Specifications*, from [EMVCo's page](https://www.emvco.com/specifications/). Version, date and the addition of XDA: search summary. The pages didn't open on the check date, so tags, bits, codes and commands in sections 2 to 12 are general knowledge of the earlier public editions.
-- **Second look at the TVR:** a search summary of [ID TECH's explanation](https://idtechproducts.atlassian.net/wiki/spaces/KB/pages/71741724/What+does+TVR+mean) and of [Wikipedia](https://en.wikipedia.org/wiki/Terminal_verification_results) agrees with byte 1, byte 4 and byte 5, including the relay bits of kernel 2.
-- **Tag names:** public lists to compare with are [EMVLab](https://emvlab.cs.ucl.ac.uk/emvtags/all) and [ID TECH's tag guide](https://idtechproducts.atlassian.net/wiki/download/attachments/71697978/80000503-001+ID+TECH+TLV+Tag+Reference+Guide.pdf?version=3).
+- **Specification:** EMVCo, *EMV Integrated Circuit Card Specifications for Payment Systems*, version 4.4, Books 1 to 4, and *EMV Contactless Specifications*, from [EMVCo's page](https://www.emvco.com/specifications/). Version, date and the addition of XDA: search summary. The books weren't read, so bits, codes and commands in sections 5 to 11 are general knowledge of the earlier public editions, except where a line below names a check.
+- **TVR:** all bits compared with [Wikipedia, terminal verification results](https://en.wikipedia.org/wiki/Terminal_verification_results), including the relay bits of kernel 2.
+- **Tag names:** sections 3.1 to 3.5 compared with [EMVLab's list](https://emvlab.cs.ucl.ac.uk/emvtags/all). It lacks `9F19`, `9F24` and nearly all contactless tags.
+- **Verification rules, 7.1 and 7.2:** compared with [CardContact's tutorial](https://www.openscdp.org/scripts/tutorial/emv/cardholderverification.html), which quotes Book 3.
 - **Kernel tags, layout of `9F10`, application identifiers:** general knowledge. The scheme's documents decide.
 - **Cards, amounts and samples** are invented. The card numbers are test numbers.
 
-Checked on 22 December 2026.
+Checked on 23 December 2026.
