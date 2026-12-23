@@ -1,4 +1,4 @@
-# Finance Stage 2 Exam — Answer Key
+# Finance Stage 2 Exam — Payment Thinker: Answer Key
 
 > For every answer, ask two questions. Did I keep the message apart from the money? Did I say in whose books the money moved?
 

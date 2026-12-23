@@ -316,7 +316,7 @@ Bills in EUR will be paid as SEPA transfers after November 2027 at the latest. T
 
 ## 6. Swiss sample
 
-Beat bills Café Luna for the coffee of November: CHF 1,250.00, invoice 2026118. The byte position starts at 0, line break LF.
+Beat bills Café Luna for the coffee of November: CHF 1,250.00, invoice 2026118. The sample uses the normal VAT rate of 8.1%; coffee beans alone would have the reduced rate for food, 2.6% (S8.2). The byte position starts at 0, line break LF.
 
 | Line | Byte | Bytes | Text | Line | Byte | Bytes | Text |
 |---|---|---|---|---|---|---|---|

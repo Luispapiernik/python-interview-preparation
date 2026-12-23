@@ -74,10 +74,10 @@ Text, free: [specifications](https://www.emvco.com/specifications/), [QR codes](
 | Standard | Object | Version | Date and transition | Mark |
 |---|---|---|---|---|
 | **PCI DSS** | Organisations with card data | 4.0.1 | Requirements once marked as future apply since 31 March 2025. Comments for the next version were collected in June and July 2026 | S, L G10.7 |
-| **PTS POI** | Terminals | 7.0 | 29 May 2025. Approvals of version 5 expire on 30 April 2027, of version 6 in April 2032 | S, L G10.8 |
+| **PTS POI** | Terminals | 7.0 | 29 May 2025. Approvals of version 5 expire on 30 April 2027, of version 6 in April 2032. Version 7: new approvals until June 2029, expiry in April 2035 | S, L G10.8 |
 | **PTS HSM** | Hardware security modules | 5.0, after 4.0 | Date not confirmed | S |
 | **PCI PIN** | PIN and its keys | 3.1 | No newer one found | S, L G10.4 |
-| **KMO**, *Key Management and Operations* | Keys in general | 1.0 | Relation to PCI PIN not checked | S |
+| **KMO**, *Key Management and Operations* | Keys in general | 1.0 | 2026. Collects the key-management rules of several standards, beginning with PCI PIN and P2PE. No end date for PCI PIN has been set | S, L G10.4 |
 | **P2PE** | Encryption from terminal to decryption | **3.2** | 30 June 2025. Obligatory for new submissions since 1 January 2026; solutions listed under 3.0 or 3.1 aren't affected | S |
 | **MPoC** | Phones as terminals | 1.1 | November 2024. The older SPoC and CPoC take no new submissions after 31 October 2026 | S, L G10.3 |
 | **Secure Software Standard** | Payment software | 2.0 | January 2026 | S |

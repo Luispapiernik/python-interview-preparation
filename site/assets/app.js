@@ -35,7 +35,12 @@
   function docsOf(tid) { var t = trackById(tid); return t ? t.docs.map(function (i) { return C.docs[i]; }) : []; }
   function trackById(id) { for (var i = 0; i < C.tracks.length; i++) if (C.tracks[i].id === id) return C.tracks[i]; return null; }
   function allDocIds() { var a = []; C.tracks.forEach(function (t) { a = a.concat(t.docs); }); return a; }
-  function readCount() { return allDocIds().filter(function (i) { return S.read[i]; }).length; }
+  /* the finance curriculum is long and has its own goal: it gets its own counter, so the interview percentage stays honest */
+  function isFinance(id) { var d = C.docs[id]; return !!d && String(d.track).indexOf("fin-") === 0; }
+  function programIds() { return allDocIds().filter(function (i) { return !isFinance(i); }); }
+  function financeIds() { return allDocIds().filter(isFinance); }
+  function readOf(ids) { return ids.filter(function (i) { return S.read[i]; }).length; }
+  function readCount() { return readOf(programIds()); }
   function docPathId(p) {
     p = String(p).replace(/^\.\//, "");
     for (var k in C.docs) if (C.docs[k].path === p) return k;
@@ -268,7 +273,7 @@
     HUB.nav.forEach(function (n) { items.push([n.href, n.icon, n.label, typeof n.count === "function" ? n.count() : (n.count || "")]); });
     items.concat([["#/cards", "cards", "Flashcards", fmt(C.cards.length)], ["#/exams", "clipboard", "Exams", C.exams.length],
     ["#/diagrams", "shape", "Diagrams", DG.length], ["#/code", "code", "Source code", C.code.length],
-    ["#/progress", "chart", "Progress", pct(readCount(), allDocIds().length) + "%"]]).forEach(function (i) {
+    ["#/progress", "chart", "Progress", pct(readCount(), programIds().length) + "%"]]).forEach(function (i) {
       h += '<a class="nav-item" href="' + i[0] + '" data-nav="' + i[0] + '">' + icon(i[1]) + "<span>" + i[2] + '</span><span class="cnt">' + i[3] + "</span></a>";
     });
     h += "</div>";
@@ -321,7 +326,7 @@
   };
 
   V.dashboard = function () {
-    var totalDocs = allDocIds().length, rd = readCount();
+    var totalDocs = programIds().length, rd = readCount(), finAll = financeIds(), finRead = readOf(finAll);
     var due = queueCount();
     var examsDone = Object.keys(S.exams).filter(function (k) { return S.exams[k] && S.exams[k].done; }).length;
     var last = S.lastDoc && C.docs[S.lastDoc];
@@ -339,7 +344,7 @@
       (due ? '<a class="btn" href="#/review">Review queue: ' + due + " due</a>" : '<a class="btn" href="#/cards">Study flashcards</a>') + "</div></div>";
 
     h += '<div class="grid g4" style="margin-bottom:8px">' +
-      stat(rd + "/" + totalDocs, "Documents read", pct(rd, totalDocs) + "% of the material") +
+      stat(rd + "/" + totalDocs, "Interview documents read", pct(rd, totalDocs) + "% · finance " + finRead + "/" + finAll.length) +
       stat(fmt(C.meta.words), "Words of prep", "≈ " + Math.round(C.meta.words / 190 / 60) + " h of reading") +
       stat(examsDone + "/" + C.exams.length, "Exams completed", examBanner()) +
       stat(fmt(cardsLearned()) + "/" + fmt(C.cards.length), "Cards learned", due + " items in the review queue") +
@@ -554,7 +559,10 @@
   function cardState(id) { return S.cards[id] || (S.cards[id] = { box: 0, seen: 0, due: 0 }); }
   function dueCards() {
     var now = Date.now();
-    return C.cards.filter(function (c) { var s = S.cards[c.id]; return !s || !s.due || s.due <= now; });
+    return C.cards.filter(function (c) {
+      if (deck.filter.track === "all" && String(c.track).indexOf("fin") === 0) return false;
+      var s = S.cards[c.id]; return !s || !s.due || s.due <= now;
+    });
   }
   function cardsLearned() { var n = 0; for (var k in S.cards) if (S.cards[k].box >= 3) n++; return n; }
   /* review queue: only cards you've SEEN and that are due again (lapsed/scheduled) — new cards are a choice, not a debt */
@@ -611,7 +619,8 @@
     var f = deck.filter;
     deck.list = C.cards.filter(function (c) {
       if (f.doc && c.doc !== f.doc) return false;
-      if (f.track !== "all" && c.track !== f.track) return false;
+      var fin = String(c.track).indexOf("fin") === 0;
+      if (f.track === "all" ? (fin && !f.doc) : f.track === "fin-all" ? !fin : c.track !== f.track) return false;
       if (f.kind !== "all" && c.kind !== f.kind) return false;
       if (f.due) { var s = S.cards[c.id]; if (s && s.due && s.due > Date.now()) return false; }
       return true;
@@ -628,7 +637,8 @@
   };
   function renderFilters() {
     var f = deck.filter, h = "";
-    h += '<button class="fbtn' + (f.track === "all" && !f.doc ? " on" : "") + '" data-cf="track" data-v="all">All tracks</button>';
+    h += '<button class="fbtn' + (f.track === "all" && !f.doc ? " on" : "") + '" data-cf="track" data-v="all">Interview program</button>';
+    h += '<button class="fbtn' + (f.track === "fin-all" ? " on" : "") + '" data-cf="track" data-v="fin-all">All of finance</button>';
     C.tracks.forEach(function (t) {
       if (t.code) return;
       var n = C.cards.filter(function (c) { return c.track === t.id; }).length;
@@ -821,7 +831,7 @@
 
   /* ---------------------------------------------------------------- progress */
   V.progress = function () {
-    var totalDocs = allDocIds().length, rd = readCount();
+    var totalDocs = programIds().length, rd = readCount(), finAll = financeIds(), finRead = readOf(finAll);
     var boxes = [0, 0, 0, 0, 0, 0];
     C.cards.forEach(function (c) { var s = S.cards[c.id]; boxes[s ? Math.min(5, s.box) : 0]++; });
     /* count only day-marks that still exist in the current calendar (stale keys from renamed weeks don't inflate) */
@@ -830,7 +840,7 @@
     for (var dk in S.days) if (validDayKeys[dk]) doneCalDays++;
     var h = '<div class="hero fade" style="padding:22px 24px"><h1 style="font-size:25px">Progress</h1><p>Everything tracked locally in this browser. Nothing leaves your machine. Export regularly — and the export now includes your notes and review-queue state.</p></div>';
     h += '<div class="grid g3" style="margin-bottom:20px">' +
-      '<div class="card" style="text-align:center">' + ring(rd, totalDocs, 120, "documents") + '<h3 style="margin-top:10px">Reading</h3><p>' + rd + " of " + totalDocs + " files</p></div>" +
+      '<div class="card" style="text-align:center">' + ring(rd, totalDocs, 120, "documents") + '<h3 style="margin-top:10px">Reading</h3><p>' + rd + " of " + totalDocs + " interview files · finance curriculum " + finRead + " of " + finAll.length + "</p></div>" +
       '<div class="card" style="text-align:center">' + ring(cardsLearned(), C.cards.length, 120, "cards", "var(--accent-2)") + '<h3 style="margin-top:10px">Recall</h3><p>' + cardsLearned() + " cards in box 3+ · " + queueCount() + " items in the review queue</p></div>" +
       '<div class="card" style="text-align:center">' + ring(doneCalDays, totalCalDays, 120, "days", "var(--good)") + '<h3 style="margin-top:10px">Calendar</h3><p>' + doneCalDays + " days marked done</p></div></div>";
 

@@ -46,6 +46,7 @@ The Swiss system SIC is a useful model, because its public disclosure report des
 - Messages use a small part of ISO 20022, not a real scheme's guideline.
 - The ACH settles net and accepts no direct debits. (Some batch systems settle gross, G6.4 §4.)
 - The payee's bank credits ACH payments only after settlement.
+- The instant rail has one limit, 10 seconds. The European scheme has steps: a time-out after 7 seconds at the payee's side, and after 10 the payer's money must be free (G6.7 §3.1).
 - No directory: accounts are given directly. B8 adds aliases.
 
 ## 3. Money flow and message flow

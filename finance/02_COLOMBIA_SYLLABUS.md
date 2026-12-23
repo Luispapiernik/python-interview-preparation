@@ -65,7 +65,7 @@
 | C3.13 | Compared with PSE, Transfiya, ACH, cards, and with Pix and SIC Instant Payments | A | G6.8, G5.9 |
 | C3.14 | Who earns what: fees between systems, participants and merchants | A | G20.1 |
 
-**Watch:** the start of two more systems, Gou Payments (Grupo Aval) and Drixi (central bank), was planned for 2026 and couldn't be confirmed. The transition dates in annex 7 of the new circular must be read before writing C3.10. **Project B8 and country project B11.**
+**Watch:** the start of Drixi, the central bank's own system, was planned for 2026 and couldn't be confirmed. Gou Payments (Grupo Aval) started in May 2026. The transition dates of the circular of 20 November 2026 run through 2027 (C3.10). **Project B8 and country project B11.**
 
 ### C4 · Card payments
 
@@ -86,7 +86,7 @@
 | C4.13 | Wompi, ePayco, PayU, Mercado Pago and others: who is acquirer and who is aggregator, with the same grid for each | A | G13.11, C4.5 |
 | C4.14 | Accepting payments online in Colombia: card, PSE, Bre-B, cash vouchers in one checkout | A | G12.5, C2.5 |
 
-**Watch:** on 22 December 2026 the register of unsupervised acquirers listed twelve companies: ten active (among them Kushki, Nuvei and Worldpay), one being renewed, one cancelled. Wompi, ePayco, PayU, Mercado Pago and Bold.Co S.A.S. are not in it, so C4.13 must find out through which acquirer each one works.
+**Watch:** on 22 December 2026 the register of unsupervised acquirers listed twelve companies: ten active (among them Kushki, Nuvei and Worldpay), one being renewed, one cancelled. Wompi, ePayco, PayU, Mercado Pago and Bold.Co S.A.S. are not in it. C4.13 shows what is public about the acquirers behind them.
 
 **Bold rule.** These two lessons use only what Bold publishes. Nothing you know from working there goes into a public repository: no internal names, volumes, diagrams, vendors or incidents.
 
@@ -102,7 +102,7 @@
 | C5.6 | Wallets on a SEDPE licence and other non-bank wallets | A | G18.10 |
 | C5.7 | Where the money is: one QR sale in a closed wallet, in Bre-B and on a card rail | F | G2.5, C4.7 |
 
-**Watch:** Nequi's separation was announced for 1 September 2026; press and Nequi's help pages agree on the plan, completion wasn't confirmed.
+**Watch:** Nequi has been a financing company of its own since 1 September 2026; its terms and limits are still changing.
 
 ### C6 · Banking and financial products
 

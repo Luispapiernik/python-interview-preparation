@@ -90,7 +90,7 @@ There is no payment services act. S7.6 shows which of these acts answers which q
 | Ordinance | Short | SR | Content | Mark | Text |
 |---|---|---|---|---|---|
 | Banking Ordinance, 30 April 2014 | BankO, *BankV* | 952.02 | Details of deposits, exemptions, sandbox (article 6), fintech licence (article 17a), depositor protection (articles 42a to 44) | R | [English by KPMG, 1 January 2025](https://assets.kpmg.com/content/dam/kpmgsites/ch/pdf/ordinance-on-banks-and-savings-banks-en.pdf) |
-| Capital Adequacy Ordinance, 1 June 2012 | CAO, *ERV* | 952.03 | Capital. Change on 1 January 2027: software, deferred taxes, AT1 | S, P | [Fedlex](https://www.fedlex.admin.ch/eli/cc/2012/629/en) |
+| Capital Adequacy Ordinance, 1 June 2012 | CAO, *ERV* | 952.03 | Capital. Change on 1 January 2027: software of systemically important banks (transition until 1 January 2029) and information on liquidity. The planned changes for deferred taxes and AT1 were dropped for now | S, P | [Fedlex](https://www.fedlex.admin.ch/eli/cc/2012/629/en) |
 | Liquidity Ordinance, 30 November 2012 | LiqO, *LiqV* | 952.06 | Liquidity | S | [Fedlex](https://www.fedlex.admin.ch/eli/cc/2012/883/en) |
 | National Bank Ordinance, 18 March 2004 | NBO, *NBV* | 951.131 | Articles 22 to 34: requirements for important systems; 25a: finality | R, through the SNB's report | [Fedlex](https://www.fedlex.admin.ch/eli/cc/2004/233/en) |
 | Financial Market Infrastructure Ordinance, 25 November 2015 | FinMIO, *FinfraV* | 958.11 | Details of FinMIA | S | [Fedlex](https://www.fedlex.admin.ch/eli/cc/2015/854/en) |
@@ -117,11 +117,10 @@ There is no payment services act. S7.6 shows which of these acts answers which q
 | Guidance 01/2026 | Custody of crypto-assets | 12 January 2026 | P | |
 | Guidance 02/2026 | Digital fraud, for banks and fintech licence holders | 9 April 2026 | P | |
 | Guidance 04/2026 | Money-laundering risk analysis, adds to 05/2023 | 4 June 2026 | P | |
-| **Guidance 06/2026** | Scope of circular 2011/1 after the revision of the AMLA; supervision of advisers | 10 November 2026 | R (news) | [FINMA news](https://www.finma.ch/en/news/2026/11/20261110-mm-gwv-finma) |
+| **Guidance 06/2026** | Scope of circular 2011/1 after the revision of the AMLA; supervision of advisers. Announces changes to the circular, among others to margin numbers 3, 60, 96 and 124 to 141 (search summary, S7.5) | 10 November 2026 | R (news) | [FINMA news](https://www.finma.ch/en/news/2026/11/20261110-mm-gwv-finma) |
 | Guidance 05/2026 | Quantum computing and encryption | 9 July 2026 | P | |
 | **CDB 20** | Banks' agreement on due diligence | Until 31 December 2026 | S | [Page](https://www.swissbanking.ch/en/topics/regulation-and-compliance/the-fight-against-money-laundering) |
 | **CDB 27** | Its successor, recognised by FINMA as a minimum standard | Published 30 October 2026. In force **1 January 2027**, four months of transition (article 68). Fines up to CHF 10 million (article 62) | R | [Text](https://www.swissbanking.ch/_Resources/Persistent/7/f/3/9/7f3974e31fc5be5676a73baf160a7ec1360fe545/CDB27_EN.pdf), [news](https://www.swissbanking.ch/en/media-politics/news/cdb-27-revised-code-of-conduct-on-combating-money-laundering-from-2027) |
-
 | Cloud guidelines, 2025 edition | Banks' association: cloud services, not binding | November 2025 | R | [PDF](https://www.swissbanking.ch/_Resources/Persistent/c/3/7/8/c378dbe9e1dafa45f4e4f8783cacddf7436cd1e6/Cloud%20Guidelines%20%282025%29.pdf) |
 
 PwC's overview of October 2026 still lists the revisions of AMLO-FINMA and circular 2016/7 as open. FINMA's publications of 8 October and 10 November 2026 settle both.
@@ -140,8 +139,8 @@ PwC's overview of October 2026 still lists the revisions of AMLO-FINMA and circu
 | Banks' maximum contribution to esisuisse | 1.6% of protected deposits; CHF 8.1 billion from 1 July 2026 to 30 June 2027 (protected deposits: CHF 506.3 billion on 31 December 2025) | R | esisuisse, same page |
 | Report of a cyberattack to the NCSC | 24 hours after detection | P | |
 | Record keeping under the AMLA | 10 years after the end of the relationship or the transaction | R | AMLA, article 7(3) |
-| Interchange, Mastercard debit, Swiss card used in Switzerland | 0.12% with the plastic card, at most 30 centimes from CHF 300. Phones and online: 0.28% since 1 November 2025. Can't be ended before 2033 | R | [COMCO, 16 May 2024](https://admin.ch/gov/en/start/documentation/media-releases.msg-id-101037.html), [PDF](https://www.newsd.admin.ch/newsd/message/attachments/87675.pdf) |
-| Interchange, Visa debit, Swiss card used in Switzerland | At the till, also with a phone: 0.15% on average; at most 0.2%, or 0.12% for everyday goods, and 36 centimes from CHF 300. Online: 0.25% since 1 November 2025 | R | [COMCO, 24 July 2025](https://www.admin.ch/en/newnsb/TN62E0Z5SBWkDtlngfknQ); decision of 18 July 2025 |
+| Interchange, Mastercard debit, Swiss card used in Switzerland | Settlement: 0.12% with the plastic card, at most 30 centimes from CHF 300. Can't be ended before 2033. Outside the settlement, agreed with COMCO's secretariat: phones and online at most 0.28% on average since 1 November 2025 | R | [COMCO, 16 May 2024](https://admin.ch/gov/en/start/documentation/media-releases.msg-id-101037.html), [PDF](https://www.newsd.admin.ch/newsd/message/attachments/87675.pdf) |
+| Interchange, Visa debit, Swiss card used in Switzerland | At the till, also with a phone: at most 0.15% on average per year. Single sales: up to 0.20%, without a cap in francs; everyday spending (food shops, public transport and others) up to 0.12%, and only there at most 36 centimes from CHF 300. Online: 0.25% since 1 November 2025 (S5.5) | R; rates for single sales S | [COMCO, 24 July 2025](https://www.admin.ch/en/newnsb/TN62E0Z5SBWkDtlngfknQ); decision of 18 July 2025 |
 | Interchange, Visa cards from the EEA in Swiss shops | Debit 0.2%, credit 0.44% | R | Same release |
 | Interchange, consumer credit cards | 0.44% on average | S | [COMCO, 2014](https://admin.ch/gov/en/start/documentation/media-releases.msg-id-55663.html); G8.7 |
 
@@ -199,7 +198,7 @@ Check of the capital rule: a licence holder with CHF 8 million of deposits needs
 | **FinIA reform**: payment instrument institutions and crypto-institutions | Consultation closed on 6 February 2026. A dispatch to parliament was announced for the second half of 2026 at the earliest; none found. **Today the fintech licence applies** | R, S | [Fact sheet](https://www.sif.admin.ch/dam/en/sd-web/dUviLBIEgTjT/Faktenblatt%20Stablecoins%20EN.pdf) |
 | FinMIA, partial revision | Consultation closed on 11 October 2024; expected 2027 or 2028. Would add a threshold for the authorisation of payment systems | P | |
 | E-ID act | Accepted by the voters in September 2025; start announced for 1 December 2026. An official confirmation of the start wasn't found. The official site still wrote "will enable" when it was read | T; site R | [eid.admin.ch](https://www.eid.admin.ch/en) |
-| Too-big-to-fail package | Capital for foreign units: dispatch of 22 April 2026, in parliament. Second part (liquidity, managers' responsibility, FINMA's tools): consultation closed on 19 November 2026, dispatch planned for 2027 | P | |
+| Too-big-to-fail package | Capital for foreign units: dispatch of 22 April 2026, in parliament. The National Council's debate was moved from 16 December 2026 to the spring session of March 2027 (S7.11). Second part (liquidity, managers' responsibility, FINMA's tools): consultation closed on 19 November 2026, dispatch planned for 2027 | P | |
 | Open finance | No legal duty; market solution | P | |
 | Review of financial regulation | Report to the Federal Council by the end of 2027 | P | |
 
@@ -240,6 +239,7 @@ What the FinIA reform would change, compared with today:
 | Point | Look at | When |
 |---|---|---|
 | AMLO-FINMA and CDB 27 in force | FINMA, SwissBanking | 1 January 2027; end of the transition about 30 April 2027 |
+| Capital for foreign units of the largest banks: National Council | Parliament | Spring session, March 2027 |
 | Dispatch on the FinIA reform | SIF, Federal Council | Quarterly |
 | SIC: completion of the steps of November 2026 | SNB report on 2025, SIX | Quarterly |
 | QR-bill 2.3 ends; next SPS | SIX download centre | November 2027 |

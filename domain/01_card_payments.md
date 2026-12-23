@@ -2,6 +2,8 @@
 
 > **Why this chapter exists:** you build card-payment flows for POS (point of sale) terminals at Bold, so a payments interviewer will assume that you know what a card payment actually *is* — who the parties are, what an authorization message contains, why a reversal exists, where money moves and when. After this chapter you can explain one tap of a card from chip to bank account, name the message types, and say *why* each engineering rule (idempotency, timeout reversals, never logging a PAN) exists.
 
+**This is the short version for interviews.** The long one starts with G8 in `finance/01_GLOBAL_SYLLABUS.md`: 32 lessons on cards, with issuing, disputes and security in full.
+
 **How to read it.** Sections 1 to 4 are the core: the parties, the three phases, the messages, the operations. Sections 5 to 7 explain security. Sections 8 and 9 follow the money: fees, ledger, reconciliation, disputes. Section 10b puts everything into one design with running code.
 
 Two examples return through the whole chapter. **Alice** pays **CHF 42.50** by card in a shop in Bern; we follow her messages. A **CHF 100.00** payment is used where fees and bookings need easy arithmetic. Real card networks have hundreds of pages of rules and many regional variants. Where this chapter leaves something out on purpose, the text says "Simplification".
@@ -103,7 +105,7 @@ A bank account has two balances. The **booked balance** contains the finished bo
 | After clearing, when the issuer books it | 157.50 | 0.00 | 157.50 |
 | *Alternative:* the hold is released | 200.00 | 0.00 | 200.00 |
 
-A hold does not live for ever. It ends when the clearing record arrives, when the merchant's side releases it, or when it expires. Each scheme defines how long an authorization stays valid. For Visa, the usual values since 2024 are 5 days for card-present payments, 10 days for online payments made by the cardholder, and 30 days for hotels, car rental and cruise lines. A clearing record after that date can be disputed. Your code should store the expiry it gets from the provider, not a constant.
+A hold does not live for ever. It ends when the clearing record arrives, when the merchant's side releases it, or when it expires. Each scheme defines how long an authorization stays valid. For Visa, 5 days for card-present payments are usual. For online payments started by the cardholder, public sources disagree: some say 7 days, others 10. Hotels, car rental and cruise lines can get up to 30 days. A clearing record after that date can be disputed. Your code should store the expiry it gets from the provider, not a constant.
 
 ### 2.3 Settlement: netting, with numbers
 
@@ -654,7 +656,7 @@ In the **EU**, the payment services directive **PSD2** requires **strong custome
 
 There are exemptions, for example online payments up to EUR 30 (with limits on how many in a row), low-risk payments according to a transaction-risk analysis, and merchants the payer has put on a trusted list. Recurring payments started by the merchant are outside the rule after a first authenticated payment. The issuer can always refuse an exemption and ask for authentication. The response is then a **soft decline**: "repeat with 3DS".
 
-The successors of PSD2 are a new directive (PSD3) and a regulation (PSR). The European Parliament gave its final approval on 15 December 2026. Most rules start to apply about 21 months after they enter into force, so PSD2's rules still matter today.
+The successors of PSD2 are a new directive (PSD3) and a regulation (PSR). The European Parliament gave its final approval on 15 December 2026; their publication in the Official Journal wasn't confirmed at the time of checking. The PSR starts to apply 21 months after it enters into force, so PSD2 still applies today.
 
 **Switzerland is not in the EU, and PSD2 is not Swiss law.** Swiss issuers and merchants use 3DS widely because of the scheme rules and the liability shift. If the merchant's provider is in Switzerland and only the issuer is in the EU, SCA is not strictly mandatory ("one-leg-out"), but the issuer may still demand it. A shop that sells to EU customers therefore needs 3DS in practice.
 
@@ -684,7 +686,7 @@ Merchant receives                                   CHF  98.80
 
 **Interchange** goes from the acquirer to the issuer. It looks strange at first: the bank that approves the payment gets paid by the other side. The reason is that the issuer carries the credit and fraud risk and runs the card programme, while the merchant's side profits from the sale.
 
-Interchange is regulated in many places. In the EU the cap for consumer cards is **0.2 %** for debit and **0.3 %** for credit. In Switzerland there is no such law. The competition authority (COMCO) has settlements with the schemes instead: 0.44 % on average for domestic credit cards, and for domestic debit payments in shops 0.12 % (Mastercard, 2024) and 0.15 % on average (Visa, 2025).
+Interchange is regulated in many places. In the EU the cap for consumer cards is **0.2 %** for debit and **0.3 %** for credit. In Switzerland there is no such law. The competition authority (COMCO) has settlements with the schemes instead: 0.44 % on average for domestic credit cards, and for domestic debit payments in shops 0.12 % (Mastercard, 2024, physical card only, without phones) and 0.15 % on average (Visa, 2025).
 
 There are two ways to price this. With **blended** pricing the merchant pays one rate for everything. With **interchange++** the merchant sees the three parts separately for each transaction. Many contracts also add a fixed fee, for example CHF 0.10 per transaction. On a coffee for CHF 4.00 this alone is 2.5 %.
 

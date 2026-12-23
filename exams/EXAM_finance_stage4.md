@@ -1,4 +1,4 @@
-# Finance Stage 4 Checkpoint Exam — Platform Builder
+# Finance Stage 4 Exam — Platform Builder
 
 **Time: 3 hours. No notes. A calculator is allowed.**
 **Total: 100 points.** Target ≥ 80.
@@ -29,7 +29,7 @@
 **A4. (4 pts)** A shop sells a machine for CHF 300 that costs it CHF 240. Customers can pay by direct debit or with a cash voucher at a kiosk.
 
 1. What does silence mean for each of the two methods?
-2. Up to which share of failed direct debits does it pay to ship at once? Calculate the result of 100 orders with 15% and with 25% failures.
+2. Up to which share of failed direct debits does shipping at once not lose money? Calculate the result of 100 orders with 15% and with 25% failures. With which alternative do you compare the case of 15% before you decide?
 3. Which entry does Acme Pay make when a voucher is issued?
 4. A direct debit of CHF 300 is refunded by the customer's bank in week six. Acme Pay has already paid out the merchant, whose balance is zero. The fee was 2.00% and is given back. Write the entry and the merchant's new balance.
 
@@ -92,7 +92,7 @@
 
 1. Write the entries. Why can't you simply debit CHF 485.00 and credit EUR 500.00?
 2. What is Acme's position now, and where do you read it?
-3. Acme buys the euros from Bank A at 0.962. Write the entries when the bank settles, and calculate the profit.
+3. Acme buys the euros from Bank A at 0.962. The deal is confirmed on the same day and settles two business days later. Write the entries for both moments, and calculate the profit.
 4. Suppose Acme had not bought them, and the closing rate in the evening is 0.98. What is the FX result of the day, and is it realised?
 
 **C4. (4 pts)** These are all bookings of Café Luna's account at Acme Pay:
@@ -134,7 +134,7 @@
 2. What may Acme conclude at 10:00:31? What would have happened if it had given Ana her money back?
 3. At 10:20 a late message "rejected" arrives. What does the system do?
 
-**D2. (4 pts)** Ana pays a hotel in Vienna EUR 400.00 from her franc wallet, at 0.97 CHF per euro. Acme reserves CHF 388.00, buys the euros from Bank A for CHF 384.40, and orders a partner bank to pay the hotel. The partner rejects: account closed. Bank A takes the euros back for CHF 383.60.
+**D2. (4 pts)** Ana pays a hotel in Vienna EUR 400.00 from her franc wallet, at 0.97 CHF per euro. Acme reserves CHF 388.00 and buys the euros from Bank A for CHF 384.40. They are delivered at once to Acme's euro account at a partner bank. Acme orders this partner to pay the hotel. The partner rejects: account closed. Bank A takes the euros back for CHF 383.60, again with delivery at once.
 
 1. Which step is the pivot, and why are the steps in this order? What could Acme have done before the first step?
 2. Write the entries for the sale of the euros, for the loss, and for Ana. Which accounts must be zero at the end?

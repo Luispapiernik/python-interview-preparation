@@ -1,20 +1,20 @@
 # Senior Python Engineer — Interactive Study Hub
 
-**To open it: double-click `index.html`.** It runs entirely from your disk — no server, no build step, no accounts. (The Python runner is the one feature that needs internet the first time; see below.)
+**To open it: double-click `index.html`.** It runs entirely from your disk — no server, no build step, no accounts. A page is loaded when you open it, and the search index with the first search, so the start stays fast. (The Python runner is the one feature that needs internet the first time; see below.)
 
 ## What's inside
 
 | | |
 |---|---|
-| **144 documents** | ~1,000,000 words, a quarter of them exercises, solutions and exam answers — the Bern Sprint and career strategy, the practice units, the payments/Swiss-finance domain, the lab, Foundations, weeks 1–7, tooling, workshop and projects |
+| **575 documents** | About 2.3 million words. The interview program has 167 documents, a quarter of them exercises, solutions and exam answers — the Bern Sprint and career strategy, the practice units, the payments/Swiss-finance domain, the lab, Foundations, weeks 1–7, tooling, workshop and projects. The **finance curriculum** has 408: lessons grouped by module, building projects and a reference shelf. It has its own progress counter |
 | **Practice** | 88 drills and 34 failure-first projects in 12 units (`practice/`), each tied to its chapter and exam. The **Practice** page tracks them; every chapter shows its drills at the top; every unit heading gets a *mark done* toggle; exams show their practice gate; the Bern Sprint calendar links each D/P id. The measurement harness lives in `practice/harness/` (load generator, flaky dependency, fault proxy, benchmarks, katas, data generators, chaos/game days, isolation races, SQL invariants, EXPLAIN diffs, Docker profiles) |
 | **11 concept simulators** | Isolation levels (a small MVCC engine), MQTT QoS, C3/MRO, TCP lifecycle, consistent hashing, retry storms and circuit breakers, token bucket, dual-write vs outbox, idempotency races, error budgets, multiprocessing chunksize. On the **Simulators** page and inside the chapters they belong to |
 | **Ready bar** | The thirteen-item *ready to interview* bar from `career/04_ready_to_interview.md` on its own page (⚑ in the sidebar) and on the dashboard: seven items tick themselves from practice marks and exam results (base sections only — bonus sections never lower a score), the rest you tick; items past their due day are flagged |
-| **Chapter quizzes** | 244 multiple-choice questions; wrong answers join the review queue |
+| **Chapter quizzes** | 1,342 multiple-choice questions; wrong answers join the review queue |
 | **Interactive self-checks** | Every "Self-check" list gets *Got it / Shaky / Missed / Where?* buttons — graded items feed the Leitner schedule; *Where?* jumps to the section that answers it |
 | **Interview simulator** | Random questions from all exams and chapters, a speaking clock, optional recording (memory only), model answers, self-grading; misses go to the review queue |
 | **Python runner** | Real CPython (Pyodide) in a background worker: every Python block gets **▶ run**, plus a scratchpad with examples |
-| **9 exams · 1,400+ flashcards · review queue · notes · glossary tooltips · calendars** | As before — the Bern Sprint is now the first calendar and drives the dashboard's "Today" card |
+| **16 exams · 4,200+ flashcards · review queue · notes · glossary tooltips · calendars** | As before — the Bern Sprint is now the first calendar and drives the dashboard's "Today" card |
 
 ## The Python runner
 

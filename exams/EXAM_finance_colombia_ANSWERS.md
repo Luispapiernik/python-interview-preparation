@@ -1,4 +1,4 @@
-# Finance Colombia Exam — Payments and Banking in Colombia: Answer Key
+# Finance Stage 6 Exam — Colombia: Answer Key
 
 **How to use this key.** Finish the whole exam first. Then compare each answer with the model and give yourself the points of the "Marking" line, one part at a time, only for what you wrote or said. Half points are allowed. Account names may differ from the model. The class of the account, the side and the amount may not. A table that doesn't balance gets no points. If the right answer is "no entry", it needs the reason.
 
@@ -153,6 +153,7 @@ Bank B expected 450 and must now pay 250. Bank C has the same problem. Both must
    │                  │                │◀──(9) yes ───────│                │
    │                  │◀──(10) yes ────│                  │                │
    │                 (11) ACCEPTED     │                  │                │
+   │                  │── "settle!" ─▶│                  │                │
    │                  │               (12) SETTLES        │                │
    │                  │◀── settled ────│──── settled ────▶│                │
    │◀──(13) go ───────│                │                  │──(13) go ─────▶│
@@ -193,7 +194,7 @@ Books of Bank B, step 13:
 
 **5. Two reservations.** The first one protects Bank A: Ana can't spend the money twice. The second one protects Bank B: Bank A can't promise its own money twice. They are in two books, and only the owner of each book can check. When the order arrives, Bank B knows that the central bank has already set the money aside. It needn't trust Bank A.
 
-**6. Acceptance** is information. System 1 declares that all checks are positive, and from then on nobody may reject. **Settlement** is money. The MOL moves the balance between the banks, order by order, in central-bank money. One follows directly after the other, but only the second one ends the debt between the institutions.
+**6. Acceptance** is information. System 1 declares that all checks are positive. From then on nobody may reject, and the order is legally final: firm and irrevocable. **Settlement** is money. System 1 instructs the MOL to settle, and the MOL moves the balance between the banks, order by order, in central-bank money. One follows directly after the other, with one message between them. Only the second one moves money and ends the debt between the institutions.
 
 **Marking:** before the order 0.75; information flow with parties in the right order, both reservations, acceptance and settlement 2.5; money flow drawn separately 1; three entries and two available balances 2; reason for two reservations 1; acceptance against settlement 0.75.
 
@@ -203,7 +204,7 @@ Books of Bank B, step 13:
 
 **1. No liquidity.** The order fails in step 4. **No entry**, because nothing has moved. Ana's hold is released when the rejection is certain. She reads "Your bank can't process the payment at the moment", and not "insufficient funds", because *her* balance is fine. Bank A alerts its treasury.
 
-**2. Silence.** No entry by Bank A, because the outcome is **unknown**. The hold stays. Bank A asks the settlement mechanism for the status, with the reference that it stored before sending. Ana reads "in progress", and she can't start the same payment again. If the hold were released on a guess, she could spend money that has already left Bank A.
+**2. Silence.** No entry by Bank A, because the outcome is **unknown**. The hold stays. Bank A asks the settlement mechanism for the status, with the reference that it stored before sending. Ana reads "in progress", and she can't start the same payment again. If the hold were released on a guess, she could spend money that has already left Bank A. (If the payment *system* declares the time-out, that is a real no. Bank A's own clock proves nothing.)
 
 **3. Core system down.** The order can't be rejected any more. Beat is told that the payment was processed and when it will appear. Books of Bank B, settlement confirmed:
 
@@ -229,7 +230,7 @@ Books of Bank B, 20 minutes later:
 
 **1.** Running totals: −80, −50, −190, **−250**, −130, −220, −70. The weekend needs **250 million**. The sum is −70. The sum is wrong because each order is settled at its own second. Money that arrives on Sunday doesn't pay an order on Saturday.
 
-**2.** 90 × (1 + 2) = **270 million**, more than 250. It is enough, with a small margin, *if* the 180 million for the refills really lie on the account. A refill takes money from the rest of the own account. It isn't a loan.
+**2.** 90 × (1 + 2) = **270 million**, more than 250. It is enough, with a small margin, *if* the 180 million for the refills really lie on the account. A refill takes money from the rest of the own account. It isn't a loan. (The settlement mechanism also has a minimum balance. Below it the participant can't send any more.)
 
 A PAL of 70 without a refill rejects orders of 250 − 70 = **180 million**, although the members have the money on their accounts.
 
@@ -498,14 +499,14 @@ Books of Bank B, peso half, at 4,000:
 
 **2.** Bre-B: 1,000 × 12,110 = COP 12,110,000 is the maximum. (The voucher's own limit may exclude it too.)
 
-**3.** Only one attempt may be live. Cancel the voucher at the provider and wait for the **confirmation**, or wait until it expires. Then start the card payment. If the voucher is paid all the same, the money is booked and given back. Books of the provider:
+**3.** Only one attempt may be live. Cancel the voucher at the provider and wait for the **confirmation**, or wait until it expires. Then start the card payment. If the voucher is paid all the same, the money is booked at once as an extra payment. Books of the provider:
 
 | Account | Debit | Credit |
 |---|---|---|
 | `receivable:rail:cash-operator` (asset) | 180,000 | |
 | `suspense:receipts` (liability) | | 180,000 |
 
-It is never income of the shop or of the provider. The refund goes to an account or key in the customer's name.
+It isn't income of the shop or of the provider. If the card payment succeeds, the voucher's money is refunded to an account or key in the customer's name. If the card attempt is still open, wait for its result. If it ends without a payment, the voucher pays the order.
 
 **Marking:** two clocks for four methods 1; Bre-B 0.5; one live attempt and confirmation 0.75; entry 0.75.
 
@@ -565,7 +566,7 @@ It isn't income. The bank collects it for the state and owes it until it pays th
 
 **3.** In August both customers belonged to the same legal entity, Bancolombia. One entry in its books was enough: debit the deposit of the Nequi user, credit the deposit of the customer. On **1 September 2026** the debts, assets and contracts of Nequi moved to a separate company, *Nequi S.A. Compañía de Financiamiento*. The users have a new debtor. Since then two sets of books take part, and the amount between the two institutions must be **settled**. Which route is used isn't public.
 
-**4.** A SEDPE may take insured electronic deposits, and it may **never lend** them. A financing company may.
+**4.** A SEDPE may take insured electronic deposits, and it may **never lend**: neither the deposits nor its own capital. A financing company may.
 
 **Marking:** three debtors 1.5; failure of Bank A 1; Nequi before and after 1; SEDPE 0.5.
 
@@ -579,7 +580,7 @@ It isn't income. The bank collects it for the state and owes it until it pays th
 
 **3.** It refuses to create new loans and alerts somebody. The value of December has expired. A guess could mean illegal interest. Each ceiling has a kind of credit and a period, and a missing value stops the loan.
 
-**4.** Half of 2,600,000 is 1,300,000. Minus 800,000 leaves **COP 500,000**. If the employer deducts the money and doesn't pass it on, the employer is liable. The bank's system shouldn't report Ana to the credit bureau as a late payer before the case with the employer is checked.
+**4.** Half of 2,600,000 is 1,300,000. Minus 800,000 leaves **COP 500,000**. If the employer deducts the money and by its own fault doesn't pass it on, the employer is liable. The bank's system shouldn't report Ana to the credit bureau as a late payer before the case with the employer is checked.
 
 **Marking:** 29.25% 0.75; 33.0% and illegal 1.5; stop 0.75; 500,000 and no report 1.
 
@@ -636,7 +637,7 @@ A product has no licence question. Each activity has one. Four questions sort th
 - After the first year, 2% × 180,000 million = **COP 3,600 million**, more than the start capital.
 - It also needs a mechanism that separates the shops' money, for example a trust. And the entry isn't access: operators, brands and a processor come after it.
 
-**What first, what later.** Launch feature 1 as an aggregator. Remove 3. Add 4 with a fixed total after some months of sales data. Start talks for 2 with two partners, because their approval takes longest. Leave 5 for later. An own licence comes when the volume pays for it.
+**What first, what later.** Launch feature 1 as an aggregator. Remove 3. Add 4 with a fixed total after some months of sales data. Start talks for 2 with two partners, because their approval takes longest. Leave 5 for later. An own licence comes when the volume pays for it. One combination is closed: a SEDPE may not lend at all, not even its own capital. If Acme becomes a SEDPE for feature 2, another company must give the advances of feature 4.
 
 **The silent way out of the permission:** "Let the cafés leave their sales in the app", or "loads are faster if they come to our account first". No line of the payment engine changes. Only the time or the account does, and the debt becomes a deposit.
 
@@ -650,7 +651,7 @@ A product has no licence question. Each activity has one. Four questions sort th
 
 **1.** A SEDPE is supervised by the SFC: **SARLAFT**. A large company without a financial licence: **SAGRILAFT**, under the *Superintendencia de Sociedades*, above a size of income or assets. Customers' money on the balance sheet can lift the assets over the limit. A small aggregator gets the duties by **contract**, because its acquirer answers for the shops that it signs up.
 
-**2.** No cash report: each amount is below 10 million, and the sum of 49.5 million isn't above 50 million. The case isn't closed. Five amounts just below the limit are the typical picture of structuring. Monitoring raises an alert, an analyst examines it, and a suspicion can be reported without any threshold.
+**2.** No cash report: each amount is below 10 million, and the sum of 49.5 million doesn't reach 50 million. The case isn't closed. Five amounts just below the limit are the typical picture of structuring. Monitoring raises an alert, an analyst examines it, and a suspicion can be reported without any threshold.
 
 **3.** The company reports the operation (*ROS*) to the **UIAF** at once. The customer is **not** informed, and support sees only a neutral status. The ledger: **nothing**. A report is information. A freeze needs an order of a competent authority.
 
@@ -662,13 +663,13 @@ A product has no licence question. Each activity has one. Four questions sort th
 
 **1.** On the same day: suspend collection, interest and reminders, inform the credit bureau, open a case with its deadlines, and prepare copies of the documents with which the loan was approved. **No entry**, because nothing is decided yet. The loss is booked when the impersonation is confirmed.
 
-The bank may not go on collecting because of its own opinion. The authorities decide whether an impersonation took place. Collection may start again if Ana doesn't report the crime within the legal time, or after their decision.
+The bank may not go on collecting because of its own opinion. It may clear Ana from its own evidence, but it can't decide alone that her claim is false. That belongs to the judicial authorities. Collection may start again if Ana doesn't report the crime within the legal time, or after their decision.
 
 **2.** "No. Biometric data are sensitive, and nobody may be forced to give them. We need a free consent, separate from the general one, and a **second path**: a video call, a branch or a correspondent." The data authority has fined a company for making the face the only door.
 
 **3.** 15 business days from 22 December, without 25 December, 1 January and 11 January: **Friday, 15 January 2027**, for both. Acme reports the data incident to the **SIC**. It must tell Bank B much earlier, by contract, and warn the people concerned without waiting for the last day.
 
-**4.** Only the **lawsuit** before the supervisor's judicial department, or before a judge. The ombudsman binds only if this was accepted in advance. The complaint makes the bank answer and can lead to a sanction, but it doesn't order a payment.
+**4.** Only the **lawsuit** before the supervisor's judicial department, or before a judge. The ombudsman's decision binds only if both sides agreed on this in advance, or the bank alone if its own rules say so. The complaint makes the bank answer and can lead to a sanction, but it doesn't order a payment.
 
 **Marking:** same day, no entry, no own judgement 1.5; second path and consent 0.75; 15 January and SIC 1; lawsuit 0.75.
 

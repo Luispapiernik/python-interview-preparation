@@ -1,4 +1,4 @@
-# Finance Stage 5 Checkpoint Exam — Institution Thinker
+# Finance Stage 5 Exam — Institution Thinker
 
 **Time: 3 hours. No notes. A calculator is allowed.**
 **Total: 100 points.** Target ≥ 80.
@@ -187,7 +187,7 @@ Operational risk adds 30 of risk-weighted assets. Outflows in 30 days: 5% of sta
 
 1. *Evidence.* The rule says: "An unauthorised payment is refunded by the end of the next business day after the report." Write one row of a control matrix: objective, control, population, evidence, reaction to a failure. Where does the auditor's list of cases come from, and why not from the table of refunds?
 2. *Exit.* The card processor may end the contract with 120 days' notice. A new contract takes 30 days, the integration 100, the certification 40, and moving the merchants 50, each after the other. Calculate the gap. Name two cures, and say which one also helps on the evening of a sudden outage. Why doesn't the service credit in the contract solve the problem?
-3. *Erasure.* Ana closed her account on 14 March 2027 and demands: "Delete everything about me." CHF 8.20 are left in her wallet. Identification files are kept for 5 years after closure, vouchers for 10 years after the end of the year. What do you do with the balance, the marketing profile, the passport copy and the ledger entries, and until when? A colleague offers to keep "only a hash of the phone number, that is anonymous". Your answer?
+3. *Erasure.* On 14 March 2027 Ana writes: "Close my account and delete everything about me." CHF 8.20 are left in her wallet. Assume that the bank confirms any payment you order for her on 18 March. Identification files are kept for 5 years after closure, vouchers for 10 years after the end of the year. What do you do with the balance, the marketing profile, the passport copy and the ledger entries, and until when? A colleague offers to keep "only a hash of the phone number, that is anonymous". Your answer?
 
 ---
 

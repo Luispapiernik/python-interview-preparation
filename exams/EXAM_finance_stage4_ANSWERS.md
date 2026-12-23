@@ -54,7 +54,7 @@ Books of Acme Pay, refund:
 | `merchant:shop` (liability) | 50.00 | |
 | `receivable:acquirer` (asset) | | 50.00 |
 
-**3. HTTP 500** isn't a "no". The capture may have happened. The shop repeats the call with the **same** idempotency key, or reads the intent and looks at the captured amount. It never sends a capture with a new key.
+**3. HTTP 500** isn't a "no". The capture may have happened. The shop repeats the call with the **same** idempotency key, or reads the intent and looks at the captured amount. Some providers store the first answer even if it was a 500, and then the repetition returns the same 500. There, only reading the intent helps. The shop never sends a capture with a new key.
 
 **Marking:** states and counts 2; two entries and the steps without an entry 2; same key or read the state 1.
 
@@ -81,12 +81,14 @@ The inbox stops the same *event*. The sale itself is protected by a second uniqu
 
 **1.** For the voucher, silence means that nobody has paid. For the direct debit, silence after the return time is the good news: nothing came back.
 
-**2.** Shipping at once pays as long as the share of failures is below margin ÷ price = 60 ÷ 300 = **20%**.
+**2.** Shipping at once doesn't lose money as long as the share of failures is below margin ÷ price = 60 ÷ 300 = **20%**.
 
 ```text
  15 % failures:   85 × 60 − 15 × 240  =  5,100 − 3,600  =  +1,500
  25 % failures:   75 × 60 − 25 × 240  =  4,500 − 6,000  =  −1,500
 ```
+
+At 25% the shop doesn't ship at once. At 15% the profit of 1,500 isn't enough for a yes. The alternative is **waiting** until the return time is over. Waiting saves the 15 lost machines, 15 × 240 = 3,600, and loses the customers who don't want to wait. Shipping at once is better only if more than 3,600 ÷ (85 × 60) = 71% of the customers would cancel. So the shop waits.
 
 **3.** None. A voucher is a wish. No debt exists before the customer has paid at the kiosk.
 
@@ -98,9 +100,9 @@ The inbox stops the same *event*. The sale itself is protected by a second uniqu
 | `income:merchant-fees` (income) | 6.00 | |
 | `bank:customer-funds` (asset) | | 300.00 |
 
-The merchant's balance is now **−294.00**: it owes Acme money. Acme has given credit without wanting to, so direct debits belong in the exposure of a merchant. The return is a record of its own with its own date. The payment *was* captured.
+The merchant's balance is now **−294.00**: it owes Acme money. The 300.00 left the account with the money of *all* customers, so Acme fills this gap with 300.00 of its own money on the same day. Acme has given credit without wanting to, so direct debits belong in the exposure of a merchant. The return is a record of its own with its own date. The payment *was* captured.
 
-**Marking:** both meanings of silence 1; 20% and both results 1.5; no entry for the voucher, with the reason 0.5; entry and −294.00 1.
+**Marking:** both meanings of silence 1; 20% and both results 1; the comparison with waiting 0.5; no entry for the voucher, with the reason 0.5; entry and −294.00 1.
 
 **Read again:** G12.5.
 
@@ -171,7 +173,7 @@ The rule costs twice as much as the fraud. No ledger shows the 23,880, because a
 
 **3.** About 6 + 12 × 2 = **30** attempts pass. The number of free attempts is the delay times the speed of the attack. So count the few critical features inside the decision, atomically, and leave the rest to the stream. An old value is "unknown" and never zero.
 
-**4.** The rate is 33,000 ÷ 60,000,000 = 0.055%, so up to **EUR 250**. If the acquirer's side asked for the exemption, the merchant normally bears the fraud. The issuer can still refuse with a soft decline, and then the payment is repeated once with authentication.
+**4.** The rate is 33,000 ÷ 60,000,000 = 0.055%, so up to **EUR 250**. (The limit falls when the rate is too high in two quarters in a row, not after a single bad one.) If the acquirer's side asked for the exemption, the merchant normally bears the fraud. The issuer can still refuse with a soft decline, and then the payment is repeated once with authentication.
 
 **Marking:** precision and both costs 1.5; 30% 0.5; about 30 attempts and the counter in the decision 1; EUR 250 and the merchant 1.
 
@@ -328,11 +330,11 @@ The euro half, in the same transaction:
 
 **2.** Acme is **short EUR 500** and long CHF 485: it owes euros that it doesn't have. You read it as the balance of `fx:position:eur`. A debit means short. If the euro rises, Acme loses.
 
-**3.** Acme pays 500 × 0.962 = CHF 481.00. When the bank settles, the euro half:
+**3.** Acme will pay 500 × 0.962 = CHF 481.00. The deal fixes the price, so it ends the exposure on the day of the deal. Books of Acme Pay, **deal confirmed**, the euro half:
 
 | Account | Debit | Credit |
 |---|---|---|
-| `bank:eur` (asset) | EUR 500.00 | |
+| `fx:receivable:eur` (asset) | EUR 500.00 | |
 | `fx:position:eur` | | EUR 500.00 |
 
 The franc half:
@@ -340,9 +342,23 @@ The franc half:
 | Account | Debit | Credit |
 |---|---|---|
 | `fx:position:chf` | CHF 481.00 | |
+| `fx:payable:chf` (liability) | | CHF 481.00 |
+
+Books of Acme Pay, **two business days later, the bank settles**. The two obligations end, and money moves:
+
+| Account | Debit | Credit |
+|---|---|---|
+| `bank:eur` (asset) | EUR 500.00 | |
+| `fx:receivable:eur` (asset) | | EUR 500.00 |
+
+| Account | Debit | Credit |
+|---|---|---|
+| `fx:payable:chf` (liability) | CHF 481.00 | |
 | `bank:chf` (asset) | | CHF 481.00 |
 
-The euro position is zero. The franc position has a credit of **4.00**, the profit: 5.00 of spread to the customer minus 1.00 of spread at the bank. It is moved to income:
+If you booked the deal only at settlement, the books would show for two days a risk that no longer exists.
+
+Since the deal, the euro position is zero. The franc position has a credit of **4.00**, the profit: 5.00 of spread to the customer minus 1.00 of spread at the bank. It is moved to income:
 
 | Account | Debit | Credit |
 |---|---|---|
@@ -351,7 +367,7 @@ The euro position is zero. The franc position has a credit of **4.00**, the prof
 
 **4.** The open 500 euros cost 500 × 0.98 = 490.00 at the closing rate. Acme received 485.00. The result is a **loss of CHF 5.00**. It is unrealised, because the position is still open and the rate can change. The revaluation books it anyway, every day.
 
-**Marking:** two halves with the reason 1.5; short 500 and where to read it 1; cover entries and 4.00 1.5; loss of 5.00, unrealised 1.
+**Marking:** two halves with the reason 1.5; short 500 and where to read it 1; cover entries at the deal and at settlement 1; the profit of 4.00 0.5; loss of 5.00, unrealised 1.
 
 **Read again:** G14.6.
 
@@ -376,7 +392,7 @@ Both numbers for 31 January are right. A balance needs two parameters: the date 
 
 ### C5 — A transfer between two banks
 
-**1. Order accepted.** Books of Bank A:
+**1. Order accepted for execution.** (Until then the bank may only reserve the amount. A hold lowers the available balance and has no entry.) Books of Bank A:
 
 | Account | Debit | Credit |
 |---|---|---|
@@ -463,7 +479,7 @@ Entry 3, books of Acme Pay, returned. The bank account appears here, because the
 
 State, entry and history change in one database transaction.
 
-**2.** At 10:00:31 Acme may conclude only that Bank A didn't know the order *at that moment*. "Not found" becomes a real no only if the order carried an expiry time that has passed, if the bank has confirmed a cancellation, or if the bank documents a time after which a late order isn't executed. If Acme had refunded Ana at 10:00:32, the bank would still have paid at 10:05. Ana would have the 450.00 twice, and Acme would have lost it. The right step is to send the same order with the same reference, or to ask again later.
+**2.** At 10:00:31 Acme may conclude only that Bank A didn't know the order *at that moment*. "Not found" becomes a real no only if the order carried an expiry time that has passed and that the bank checks before it executes, if the bank has confirmed a cancellation, or if the bank documents a time after which a late order isn't executed. If Acme had refunded Ana at 10:00:32, the bank would still have paid at 10:05. Ana would have the 450.00 twice, and Acme would have lost it. The right step is to send the same order with the same reference, or to ask again later.
 
 **3.** "Rejected" contradicts `executed`. The state doesn't change, and nothing is posted. The message is stored and opens a **case** for a person. It is neither ignored nor thrown away with an exception in a log. A repeated "executed" would be different: it brings no news and is ignored.
 
@@ -503,7 +519,7 @@ Ana gets her full amount back:
 | `payout:in-transit:chf` (liability) | CHF 388.00 | |
 | `wallet:ana:chf` (liability) | | CHF 388.00 |
 
-At the end the transit account and both position accounts must be **zero**. That is the test for a finished saga. Acme could also keep the euros if it needs them anyway.
+(R1 books gains and losses on one account, `income:fx-result`. A debit of 0.80 there is right as well.) At the end the transit account and both position accounts must be **zero**. That is the test for a finished saga. Acme could also keep the euros if it needs them anyway.
 
 **3.** The saga is still at the step "buy". The next worker repeats the call with the **same key**, made from the saga and the step. Bank A recognises it and returns the first answer. Then posting, progress and outgoing message are written in one commit. The euros are bought once.
 
@@ -561,7 +577,7 @@ The rules run from certain to doubtful.
 
 | Account | Debit | Credit |
 |---|---|---|
-| `expense:bank-charges` (expense) | 18.00 | |
+| `expense:bank-fees` (expense) | 18.00 | |
 | `bank:customer-funds` (asset) | | 18.00 |
 
 (4.00 + 14.00. In the system these are two transactions with two references.) The unknown receipt:
@@ -571,7 +587,7 @@ The rules run from certain to doubtful.
 | `bank:customer-funds` (asset) | 55.00 | |
 | `suspense:receipts` (liability) | | 55.00 |
 
-The ledger is now at 20.50 − 18.00 + 55.00 = 57.50. The difference is 57.50 − 147.50 = **−90.00**, which is PAY-34 alone: one item, one reason, one expected end date. The day is reconciled, although the difference isn't zero. It isn't *finished*: PAY-34 must appear tomorrow, and M. Rossi's money needs an owner. Acme also refills the 18.00 from its own account, because its costs may not be paid with customers' money.
+The ledger is now at 20.50 − 18.00 + 55.00 = 57.50. The difference is 57.50 − 147.50 = **−90.00**, which is PAY-34 alone: one item, one reason, one expected end date. The day is reconciled, although the difference isn't zero. It isn't *finished*: PAY-34 must appear tomorrow, and M. Rossi's money needs an owner. Acme also refills the 18.00 from its own account on the same day, because its costs may not be paid with customers' money.
 
 **4.** With many open items nearly every sum can be reached by accident. 25 items have about 33 million combinations. A match found this way means nothing, and a wrong match hides two problems. Sums are allowed only inside a group that the partner has named.
 
@@ -666,9 +682,11 @@ The ingredients of an effectively-once outcome:
 2. A stable key, the same in every repetition.
 3. A receiver that remembers the key, longer than we repeat.
 4. Silence means `unknown`, never "failed". Repeat or ask until there is a definite answer.
-5. An expiry time of the order, so that a late copy can't be executed after we gave up.
+5. An expiry time of the order, which the bank checks when it executes, so that a late copy can't be executed after we gave up.
 
-The daily proof: compare our list of intentions with the bank's list of executions, one by one, by reference. The design is an argument. Reconciliation is the evidence.
+"Then ask the bank" doesn't break the proof. A question is one more message and can meet silence too, and it needs a bank that remembers the order (ingredient 3).
+
+The daily proof: compare our payouts with the bank's list of executions, by reference. Each payout that we call executed is there exactly once, with the same amount. Each one that we call failed isn't there. The design is an argument. Reconciliation is the evidence.
 
 **Marking:** the proof with two identical views 1.5; at least four ingredients 1; reconciliation 0.5.
 
@@ -695,7 +713,7 @@ What happens to the data that Acme has already stored is a second question. It d
 | Sentence | Failure | Demand |
 |---|---|---|
 | The balance check reads the copy | This read **decides** about money. Two payments within the lag both see the old balance, and the loss grows with the lag, so it is largest on the busiest day | Check and write in one transaction on the primary, with a guarded update or a lock. The copy only informs, with an "as of" time and a version. Test: freeze the copy and fire 50 parallel payments at one balance |
-| The asynchronous copy takes over, and payouts continue | The last seconds are lost, but the bank has executed those orders. Customers repeat their requests, and lost numbers are given out again | Synchronous replication for ledger, states and keys. Plan: fence the old primary, stop outgoing orders, compare the window with the bank by reference, rebuild the missing payouts, jump the number range, open slowly. Practise it |
+| The asynchronous copy takes over, and payouts continue | The last seconds are lost, but the bank has executed those orders. Customers repeat their requests, and lost numbers are given out again | Synchronous replication for ledger, states and keys. Plan: fence the old primary, stop outgoing orders, compare the window with the bank by reference, rebuild the missing payouts, treat payouts that the copy shows as `created` in this window as unknown, jump the number range, open slowly. Practise it |
 | Only the trial balance, the bank later | Debits equal credits even if a payout was posted twice, a posting is missing or the bank took a fee. Nobody notices a loss | The comparison with the bank comes **before** the first customer. Plus: `payout:in-transit` = open payouts, and money at the bank ≥ money owed to customers. Test each check by sabotage: a check that never fired is a hope |
 | 95% coverage, new fees for everybody on the first | Coverage says which lines ran, and not that the result is right. The author of the code also chose the examples | Property tests of the invariants, with random sequences and a bank simulator that loses answers. Then a shadow run on real sales, over a month end, until no difference is unexplained. Then 1%, 10%, all, with a way back |
 

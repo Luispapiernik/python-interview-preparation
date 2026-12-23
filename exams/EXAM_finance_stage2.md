@@ -1,4 +1,4 @@
-# Finance Stage 2 Exam — Payment thinker
+# Finance Stage 2 Exam — Payment Thinker
 
 **Time: 2 hours 45 minutes. No notes. A calculator is allowed.**
 **Total: 100 points.** Target ≥ 80.

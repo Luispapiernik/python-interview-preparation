@@ -1,4 +1,4 @@
-# Finance Exam — Payments and Swiss Finance: Answer Key
+# Finance Stage 6 Exam — Switzerland: Answer Key
 
 **How to use this key.** Finish the whole exam first. Then compare each answer with the model and give yourself the points of the "Marking" line, one part at a time, only for what you wrote or said. Half points are allowed. Account names may differ from the model. The class of the account, the side and the amount may not. A table that doesn't balance gets no points. If the right answer is "no entry" or "not public", it needs the reason.
 
@@ -68,7 +68,7 @@ The step at p5: B has 90 and can't pay 108. A has 15 and can't pay 20. But p5 is
 
 **2.** p3 stands behind p2 in Bank A's queue: same priority, order of arrival. The treasurer could give the salaries a higher priority, so that they overtake p2. Or bring liquidity: an intraday repo with the SNB, free of interest, or a loan from another bank.
 
-**3.** It is deleted. C's bank must send p6 again on the next clearing day, and A's side, the payee's bank, may claim a penalty fee. So "waiting" isn't "paid", and there is no entry in the books of the SNB for p6.
+**3.** It is deleted. Bank C must send p6 again on the next clearing day, and Bank A, the payee's bank, may claim a penalty fee. So "waiting" isn't "paid", and there is no entry in the books of the SNB for p6.
 
 **4.** The sum of all balances never changes, here 120. No balance is ever negative.
 
@@ -192,7 +192,7 @@ Books of Café Luna, Monday:
 | Bank account (asset) | 360.00 | |
 | Due from customers: Atelier Keller (asset) | | 360.00 |
 
-The café posted the claim and the sale when it sent the invoice. The payment only closes the claim. If Bank A debits Beat into an account "in transit" first and clears it at the settlement, that is right too.
+The café posted the claim and the sale when it sent the invoice. The payment only closes the claim. The café posts from the `camt.053` in the evening. The `camt.054` informs it earlier and shows the reference. If Bank A debits Beat into an account "in transit" first and clears it at the settlement, that is right too.
 
 **3.** On Saturday **nothing** has changed in any ledger. The tick means "accepted for Monday". The café's claim is still open. Beat can cancel in his app, because the order still lies at Bank A. After the settlement in SIC on Monday nobody can stop the payment. Beat can only ask for the money back. That moment, the debit of Bank A's settlement account, is the finality.
 
@@ -330,7 +330,7 @@ Books of Bank A, dollar half:
 
 Each half balances in its own currency. The CHF 20 of margin don't appear on Beat's receipt unless he compares the rate.
 
-**2.** No. Euros between Swiss banks run over **euroSIC**, which closes on 31 December 2027. After that they travel as SEPA transfers, and SEPA doesn't know the Swiss QR reference. The bill needs the **normal IBAN** with a **Creditor Reference** (`RF…`) or without a reference. Bills in francs don't change.
+**2.** No. Euros between Swiss banks run over **euroSIC**, which closes on 31 December 2027. After that they travel as SEPA transfers, and SEPA doesn't know the Swiss QR reference. For this reason version 2.4 of the QR-bill guideline, valid since 14 November 2026, already reserves the QR-IBAN and the QR reference for francs. The old version 2.3 may be used until November 2027. So the shop should change its template now. The bill needs the **normal IBAN** with a **Creditor Reference** (`RF…`) or without a reference. Bills in francs don't change.
 
 **Marking:** cost of 43.00 with three parts 1.5; both halves of the entry 1.5; reason and new form of the bill 1.
 
@@ -416,7 +416,7 @@ The bank line always has the full amount of the statement. Money without a known
 
 **4.** Invoice 3107 is part paid, and 60.00 stay open. A reminder asks for 60.00 with the **same reference**. The 236.00 were probably paid twice, so the company owes them to the customer. Pay back only to the account from which the money came, or to one that the customer confirms through a channel that you already know. "To our new account" is a known pattern of fraud and laundering.
 
-**5.** One invoice can be paid twice or in parts, so one reference can appear in several credits. The key is the bank's reference of the entry plus the position inside it, for example K-1/2, together with the account.
+**5.** One invoice can be paid twice or in parts, so one reference can appear in several credits. The key is the bank's own number for the **single payment**, together with the account. If the bank gives none, take its reference of the entry plus the position inside it, for example K-1/2. This fallback is weaker: an instant payment can be reported twice, alone and in the batch.
 
 **Marking:** roles of the files and 4,480 against 2,330 1; at least four checks 1; three entries with the discount and its tax 3; 60.00 and the way back of 236.00 1.5; key 0.5.
 
@@ -506,7 +506,7 @@ Café 89.46 + Bank A 0.18 + scheme 0.05 + acquirer 0.31 = 90.00. The bank's proc
 
 **3.** Plastic: 500 × 0.12% = 0.60, limited to **0.30**. Phone: 500 × 0.28% = **1.40**. The same card costs almost five times as much. The record must contain the scheme, debit or credit, the country of issue, **how the card was read** (chip, phone, online), the merchant's category, the amount and the date. The program needs exactly one valid rule, or it refuses to answer.
 
-**4.** From amicable settlements between the schemes and the **competition commission** (COMCO), under the Cartel Act. Each covers one scheme, one kind of card and one situation. The acquirer's price is watched by the **price supervisor**, who also looked whether a lower interchange reaches the shops.
+**4.** From amicable settlements between the schemes and the **competition commission** (COMCO), under the Cartel Act. Each covers one scheme, one kind of card and one situation. The 0.28% for phones stands outside the settlement: it is an average that Mastercard agreed with COMCO's secretariat. The acquirer's price is watched by the **price supervisor**, who also looked whether a lower interchange reaches the shops.
 
 **Marking:** promise, claim, money and two settlements 1.25; two entries with the split 2; both interchange amounts and the fields 1.25; both authorities 0.5.
 
@@ -652,7 +652,7 @@ Books of Bank A, claim against the supplier:
 
 CHF 21,000 stay with the bank. The payments are final in SIC. The bank can ask the payees' banks for a return, and can't force one.
 
-**3.** By **contract**. The bank stays responsible for an outsourced function as if it did the work itself, so it passes its duties on to Acme. Two useful clauses: "Acme informs Bank A within one hour, by telephone, at any time, also if the facts are incomplete." And: "After a suspicion of an attack all changes of payout accounts and all payouts stop until both sides release them." Audit rights, early notice of subcontractors and a tested exit belong into the same contract.
+**3.** By **contract**. The bank stays responsible for an outsourced function as if it did the work itself, so it passes its duties on to Acme. Two useful clauses: "Acme informs Bank A within one hour, by telephone, at any time, also if the facts are incomplete." And: "After a suspicion of an attack all changes of payout accounts and all payouts stop until both sides release them." Audit rights, early notice of subcontractors and a tested exit belong in the same contract.
 
 **Marking:** three deadlines, the six hours and "severe" 2; three entries with 21,000 1.25; contract and two clauses 0.75.
 

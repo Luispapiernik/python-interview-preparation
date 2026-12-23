@@ -180,7 +180,7 @@ Batch ACQ-0042 arrives 3.00 short, within the tolerance:
 | A person finds the payout behind an unknown debit | E11, kind `bank_debit_assigned`: debit `payout:in-transit`, credit `suspense:payments` |
 | The unknown debit was a second execution | As E8, but out of suspense: debit `receivable:recall`, credit `suspense:payments` |
 
-For the last line, widen the rule `duplicate_execution`: in R1 it credits only the bank, because there the duplicate is known at once. Acme then puts the same amount of its own money into the customer account (W13), since the missing money belonged to customers. The costs of Acme (6.13, 1.62, 3.00, 12.00, 15.00) are paid out of the customer account at first, so W13 or the next margin sweep has to respect them.
+For the last line, R1's rule `duplicate_execution` allows both credits: the bank, if the duplicate is known at once, and suspense, if E6 came first. Acme then puts the same amount of its own money into the customer account (W13), since the missing money belonged to customers. The costs of Acme (6.13, 1.62, 3.00, 12.00, 15.00) are paid out of the customer account at first, so W13 or the next margin sweep has to respect them.
 
 ## 5. Interfaces
 
@@ -269,7 +269,7 @@ For `acquirer`, only pass 1 is allowed: a card report without a reference is an 
 
 Three details decide the project:
 
-- **Pass 4 counts matched records too.** G15.6 counts only the open ones. Suppose Acme sends Carla two payouts of 500.00. The bank executes the first one twice and the second never, and the repetition comes without a reference. After pass 1, exactly one payout and one line are open, same amount, same name. They look like a perfect pair. If you join them, a lost payout and a double payment disappear together.
+- **Pass 4 counts matched records too,** as in G15.6. Suppose Acme sends Carla two payouts of 500.00. The bank executes the first one twice and the second never, and the repetition comes without a reference. After pass 1, exactly one payout and one line are open, same amount, same name. They look like a perfect pair. If you join them, a lost payout and a double payment disappear together.
 - **A proposal doesn't close anything.** If a proposed pair disappears from the list of breaks, an unconfirmed guess hides two open items.
 - **Pass 5 has no uniqueness condition**, because it only collects candidates. Show all of them.
 

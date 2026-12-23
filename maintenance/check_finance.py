@@ -14,7 +14,7 @@ os.chdir(ROOT)
 SYLLABI = ["finance/01_GLOBAL_SYLLABUS.md", "finance/02_COLOMBIA_SYLLABUS.md", "finance/03_SWITZERLAND_SYLLABUS.md",
            "finance/06_COMPARATIVE_SYLLABUS.md"]
 REFERENCE = {"G19"}      # its lessons are independent entries: each needs only the first one
-REF = re.compile(r"(?<![\w/.-])([GCSKBR]\d{1,2}(?:\.\d{1,2})?)\b(?!\.\d)")
+REF = re.compile(r"(?<![\w/.-])([GCSKBR][1-9]\d?(?:\.\d{1,2})?)\b(?!\.\d)")
 
 lessons, module_of, level, needs = {}, {}, {}, {}      # id -> title / module / level / set of ids
 order, module_needs, module_title = {}, {}, {}

@@ -75,12 +75,14 @@ Marks: names of the rulebooks for CUD, accounts, prices, DICE and MOL **R** (cit
 | *Constitución Política* | 1991 | Articles 371 to 373: central bank and its board | N | [Función Pública](https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=4125) |
 | Ley 31 | 1992 | Statute of the central bank | R | [i=68762](https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=68762) |
 | Decreto 663, *Estatuto Orgánico del Sistema Financiero* (EOSF) | 1993 | Kinds of financial institution, their business, the SFC's powers | R | [i=1348](https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=1348) |
+| Decreto 1746 | 1991 | Fines of the exchange regime, cases of the Supersociedades: up to 200% of the violation (C6.7) | S | |
 | Ley 526 | 1999 | Created the UIAF | N | |
 | Ley 964 | 8 July 2005 | Securities market | R | [i=22412](https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=22412) |
 | Ley 1266 | 2008 | Financial and credit data (*habeas data*) | S | [i=34488](https://funcionpublica.gov.co/eva/gestornormativo/norma.php?i=34488) |
 | Decreto 4334 | 2008 | Intervention against illegal deposit-taking | N | |
 | Ley 1328 | 15 July 2009 | Rights of the financial consumer | R | [i=36841](https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=36841) |
 | **Decreto 2555** | 2010 | The single decree of the financial sector (section 4) | R | [i=40032](https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=40032) |
+| Decreto Ley 2245 | 2011 | Fines of the exchange regime, cases of the DIAN: 100% of the amount paid outside the obligatory channel (C6.7) | S | |
 | Ley 1480, *Estatuto del Consumidor* | 12 October 2011 | Article 51: *reversión del pago* for electronic purchases: fraud, operation not requested, product not received, wrong or defective. The customer has 5 working days for the complaint to the seller and the notice to the issuer | R | [PDF i=44306](https://www.funcionpublica.gov.co/eva/gestornormativo/norma_pdf.php?i=44306) |
 | Ley 1581 | 2012 | Personal data; article 25: register of databases | S | [i=49981](https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=49981) |
 | **Ley 1735** | 2014 | SEDPE: deposits and payments, no lending, obligatory registration with Fogafín. Original minimum capital COP 5,846 million, adjusted each year to inflation | R | [i=59835](https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=59835) |
@@ -120,7 +122,7 @@ Book name since Decree 1069 of 2025: *Normas aplicables a los sistemas de pago d
 | 10 | *Franquiciador* | Owner of a card brand |
 | 18, 19 | *Procesador adquirente*, *procesador emisor* | Processors of each side |
 | 20 | *Proveedor de servicios de pago* | Does one or more functions by delegation of the acquirer or issuer. Includes 3, 18 and 19 |
-| 21 | *Sistema de pago* | Counts as one only with three or more participating institutions |
+| 21 | *Sistema de pago* | Counts as one only with three or more participants that are supervised by the SFC or are savings and credit cooperatives registered with Fogacoop |
 | 23 | *Tarifa de intercambio* | Interchange |
 | 26, 27 | *Iniciación de pagos*, *iniciador* | A third party sends the order with the payer's authorisation |
 | 28, 29 | Orders *interentidad*, *intra-entidad* | Payer's and payee's institutions differ; or are the same |
@@ -140,6 +142,7 @@ Mark of this section: **R** for Decrees 1692, 1297 and 368; Decree 1069 was read
 | Decree | Date | What it does | Mark | Text |
 |---|---|---|---|---|
 | 222 | 2020 | Correspondents, low-amount deposits, low-amount credit | S | [i=106654](https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=106654) |
+| 1459 | 2022 | Low-amount *consumer* credit: at most 106 UVT, COP 5,551,644 in 2026 (C6.2) | S | |
 | 1234 | 2020 | Regulatory sandbox (*espacio controlado de prueba*); certificate for at most two years | S | [i=142005](https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=142005) |
 | **1692** | 18 December 2020 | Low-value systems: separates acquiring from operating a system; opens acquiring to unsupervised companies | R | [i=153787](https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=153787) |
 | **1297** | 25 July 2022 | Payment initiation; first, voluntary open finance | R | [i=190426](https://www.funcionpublica.gov.co/eva/gestornormativo/norma_pdf.php?i=190426) |
@@ -168,7 +171,7 @@ In force from the day after publication. A law firm counts the first 30 days fro
 | 500,001 to 5,000,000 | 99.0% | 24 months |
 | Up to 500,000 | 98.5% | 36 months |
 
-The scan shows the first two percentages; the third comes from the range in the [law firm's note](https://www.hklaw.com/en/insights/publications/2025/11/nuevo-decreto-regula-las-ordenes-de-pago-y-las-transferencias). That 99.5% belongs to more than 5 million products is reported by one compiler (search summary); the other two pairs are *inferred* from the order. Check the [Bogotá register](https://www.alcaldiabogota.gov.co/sisjur/normas/Norma1.jsp?i=184293) before you design for a limit. Planned maintenance and *force majeure* don't count.
+The scan of the signed decree has a gap in this table. The three pairs stand in the URF's technical document behind the decree (section 10), read directly, and a [law firm's note](https://www.hklaw.com/en/insights/publications/2025/11/nuevo-decreto-regula-las-ordenes-de-pago-y-las-transferencias) on the signed text gives the same range. Compare with the [Bogotá register](https://www.alcaldiabogota.gov.co/sisjur/normas/Norma1.jsp?i=184293) before you design for a limit. Planned maintenance and *force majeure* don't count.
 
 ### Decree 368 of 2026: calendar
 
@@ -236,7 +239,7 @@ The SFC's list of 9 December 2026 ends with circular 012. Of the twelve, 001, 00
 
 | Subject | Place | Mark |
 |---|---|---|
-| SARLAFT, anti-money laundering of supervised entities | CBJ, part I, title IV, chapter IV | S |
+| SARLAFT, anti-money laundering of supervised entities | CBJ, part I, title IV, chapter IV. How long the files are kept, 5 or 10 years depending on the kind of entity: *Carta Circular* 79 of 27 November 2026 (C7.3) | S |
 | Open finance | CBJ, chapter IX | S |
 | SIAR, the integrated risk system | CBF, part on risk management, chapter 1 | S |
 | SARE, operational risk for entities outside SIAR | CBF, same part, chapter 2 | S |
@@ -249,6 +252,7 @@ The SFC's list of 9 December 2026 ends with circular 012. Of the twelve, 001, 00
 | SFC, April 2026 | Experience required of the compliance officer | S |
 | SFC, project 10 of July 2026 | New rules for open finance after Decree 368; would give existing cases until 7 April 2027 | S |
 | SFC, October 2026 | Stronger SARLAFT | S |
+| Congress, *Ley de Rescate Económico* | Tax law. Final text approved on 21 December 2026; the president's signature wasn't found on 23 December. According to the press it frees transfers between accounts of the same holder at different institutions from the GMF (C6.1) | T |
 | Congress, bill 545 of 2026 | Crypto-asset providers. The earlier bill 510 of 2025 was shelved. No comprehensive law in force | T |
 
 ## 8. Licences and capital: the numbers
@@ -322,6 +326,7 @@ Nequi became a separate financing company on 1 September 2026, after the date of
 |---|---|---|
 | UVB and minimum wage for 2027 | Finance ministry; labour ministry | From 31 December 2026 |
 | Transitional rules of DSP-465, annex 7: confirm the dates of section 6 | Compendium | Before any project on Bre-B |
+| Tax law of December 2026: signature and final text | Congress, presidency | January 2027 |
 | Start of Drixi | Bre-B page | Quarterly |
 | Work plan and standards of open finance | SFC, circulars 2027 | About April 2027 |
 | SARLAFT drafts, crypto bill | SFC, Congress | Quarterly |

@@ -47,7 +47,7 @@ Beat Keller sells coffee and sends about 4,000 QR-bills a month. His bank is Ban
 | Files in a folder | EBICS or the bank's interface (S2.7) |
 | Shortened camt messages | Many more elements, checked against a schema |
 | One bank account in CHF, a few EUR bills as tests | Several accounts and banks |
-| One VAT rate per invoice, 8.1% | Several rates, exempt sales |
+| One VAT rate per invoice, 8.1% | Several rates, exempt sales. Coffee beans alone have the reduced rate for food, 2.6% (S8.2) |
 | Refunds only as a proposal | A `pain.001` with approval by two people |
 | Bank B groups credits by QR-IBAN per day | By QR-IBAN, or also by the first six digits of the reference, or not at all: a contract option |
 
@@ -193,8 +193,8 @@ The first customer paid in full. The second paid 1,225.00 within the discount pe
 
 | Account | Debit | Credit |
 |---|---|---|
-| `bank:operating` | 88.80 | |
-| `expense:bank-fees` | 1.20 | |
+| `bank:operating` | 88.40 | |
+| `expense:bank-fees` | 1.60 | |
 | `receivable:2026130` | | 90.00 |
 
 **Paid twice**, or too much:
@@ -273,10 +273,10 @@ Second, a deposit at the counter with a deducted charge:
 
 ```xml
 <Ntry>
-  <Amt Ccy="CHF">88.80</Amt><CdtDbtInd>CRDT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts>
+  <Amt Ccy="CHF">88.40</Amt><CdtDbtInd>CRDT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts>
   <AcctSvcrRef>B-503</AcctSvcrRef>
   <Chrgs><Rcrd>
-    <Amt Ccy="CHF">1.20</Amt><CdtDbtInd>DBIT</CdtDbtInd><ChrgInclInd>true</ChrgInclInd>
+    <Amt Ccy="CHF">1.60</Amt><CdtDbtInd>DBIT</CdtDbtInd><ChrgInclInd>true</ChrgInclInd>
   </Rcrd></Chrgs>
 </Ntry>
 ```
@@ -399,7 +399,7 @@ Generate December 2026. All invoices are issued on 1 December, 30 days, VAT 8.1%
 | Too much | 10 | 300.00 | 310.00 | Paid; 10.00 customer credit | No |
 | Second payment of an exact one | 15 | – | 100.00 | Customer credit | No |
 | No reference, but `INV-<number>` in the text and the exact amount | 10 | 100.00 | 100.00 | Paid | No |
-| Counter, charge deducted | 12 | 90.00 | 88.80 | Paid; 1.20 charge | No |
+| Counter, charge deducted | 12 | 90.00 | 88.40 | Paid; 1.60 charge | No |
 | Reversal of an exact one | 3 | – | −100.00 | Open again | No |
 | Valid reference of another system | 8 | – | 80.00 | Unassigned | **Yes** |
 | Neither reference nor number | 17 | 60.00 | 60.00 | Unassigned, with a proposal | **Yes** |
@@ -408,12 +408,12 @@ In addition, one account fee of 12.00. The opening balance is zero.
 
 | Account at the end | Balance |
 |---|---|
-| `bank:operating` | 526,262.10 debit |
+| `bank:operating` | 526,257.30 debit |
 | All `receivable:*` | 7,820.00 debit |
 | `credit:*` | 1,600.00 credit |
 | `suspense:receipts` | 1,660.00 credit |
 | `income:discounts` | 2,081.70 debit |
-| `expense:bank-fees` | 26.40 debit |
+| `expense:bank-fees` | 31.20 debit |
 | `expense:rounding` | 0.75 debit |
 | `tax:vat-payable` | 39,765.33 credit |
 | `income:sales` | 493,165.62 credit |
@@ -512,7 +512,7 @@ Bank reversal → reference known → number in the text → proposal → unassi
 <details markdown="1">
 <summary><strong>Hint 3: the counter payment</strong></summary>
 
-Two amounts matter. The *bank line* gets 88.80. The *claim* gets 88.80 + 1.20. If you compare 88.80 with the invoice before you add the charge, the program writes a reminder for 1.20.
+Two amounts matter. The *bank line* gets 88.40. The *claim* gets 88.40 + 1.60. If you compare 88.40 with the invoice before you add the charge, the program writes a reminder for 1.60.
 
 </details>
 

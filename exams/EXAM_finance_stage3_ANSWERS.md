@@ -426,7 +426,7 @@ Both accounts are back at zero. The measure "reversed payments that appear in a 
 | `receivable:acquirer` (asset) | | 165.00 |
 | `income:merchant-fees` (income) | | 20.00 |
 
-The merchant's balance goes from 60.00 to **−110.00**. It now owes Acme Pay money. If it disappears, the loss is Acme Pay's.
+(R1 books the dispute fees on accounts of their own. The totals are the same, so accept both.) The merchant's balance goes from 60.00 to **−110.00**. It now owes Acme Pay money. If it disappears, the loss is Acme Pay's.
 
 **2. The merchant wins.** Books of Acme Pay:
 
@@ -541,9 +541,9 @@ Investigate the hotel. The supermarket is only popular. Then find all cards that
 
 Each key is bound to one purpose, so a PIN key can't be used as a data key. The first keys were created in a ceremony with dual control and split knowledge, so no person knows a complete key.
 
-The stolen terminal reveals nothing about yesterday. With DUKPT each payment has its own key, and the terminal deletes what led to earlier keys. A thief learns at most the present state of this one device. The base key was never in it."
+The stolen terminal reveals nothing about yesterday. With DUKPT each payment has its own key, and the terminal deletes what led to earlier keys. A thief learns at most the present state of this one device. The base key was never in it. With this state the thief could calculate the *future* keys of this terminal, so we block its id as soon as the theft is known. The other terminals aren't affected."
 
-**Marking:** chip approved, issuer carries the risk, meaning of `80` 1.5; keypad, HSM translation and no command that returns the PIN 1.5; one key per payment, no way back 1.
+**Marking:** chip approved, issuer carries the risk, meaning of `80` 1.5; keypad, HSM translation and no command that returns the PIN 1.5; one key per payment and no way back to earlier keys 0.75; the stolen terminal's id is blocked, because of its future keys 0.25.
 
 **Read again:** G10.2, G10.4.
 

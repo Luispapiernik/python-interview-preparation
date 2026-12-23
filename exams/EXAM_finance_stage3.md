@@ -1,4 +1,4 @@
-# Finance Stage 3 Checkpoint Exam — Card Specialist
+# Finance Stage 3 Exam — Card Specialist
 
 **Time: 2 hours 45 minutes. No notes. A calculator is allowed.**
 **Total: 100 points.** Target ≥ 80.

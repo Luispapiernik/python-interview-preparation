@@ -6,6 +6,8 @@
 >
 > **Have two semesters?** Semester 1 is this reading; **Semester 2 is the Workshop** (`workshop/00_WORKSHOP_TRACK.md`) — 16 weeks of build-operate-break projects that turn everything here into six GitHub-portfolio repos and close the gaps reading can't: operating real systems over time, working in code you didn't write, debugging as a trained skill, and getting feedback from outside your own head.
 
+> **Want to understand money, not only code?** `finance/00_ARCHITECTURE.md` opens a separate curriculum: 380 lessons on finance and payments in general, in Colombia and in Switzerland, with building projects and exams. It is a companion for one or two years. Before interviews, read only the sixteen lessons that its §5 names.
+
 **Candidate:** Luis Papiernik
 **Target:** Senior → Staff Python Software Engineer (EPAM or any comparable loop)
 **Current verdict:** *"The candidate meets the expectation. He has minor gaps but these could be covered in one month or less by providing a specific learning plan."*

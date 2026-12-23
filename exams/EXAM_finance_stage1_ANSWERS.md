@@ -1,4 +1,4 @@
-# Finance Stage 1 Exam — Answer Key
+# Finance Stage 1 Exam — Literate: Answer Key
 
 > For every answer, ask: could a colleague act on what I wrote? "Who owes whom, in whose books, and when?" is the question behind most of this exam.
 

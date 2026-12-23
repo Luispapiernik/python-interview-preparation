@@ -4,6 +4,8 @@
 >
 > Checked December 2026. Regulatory details change — treat this as orientation, not legal advice.
 
+**This is the short version for interviews.** The long one is `finance/03_SWITZERLAND_SYLLABUS.md`: 69 lessons on institutions, rails, QR-bill, TWINT, cards, products and rules.
+
 **How to read it.** Card payments are in `domain/01_card_payments.md`. This chapter is about the other rail: money that moves from bank account to bank account. Sections 1 to 4 follow one invoice from the paper to the bank statement. Sections 5 and 6 explain the rules that shape software in Swiss finance. Text marked "Simplification" leaves details out on purpose. The XML and code examples use invented names and account data.
 
 ---
@@ -32,9 +34,9 @@ Card schemes use netting. The Swiss interbank system for francs is an RTGS syste
 | **SNB** (Swiss National Bank) | Central bank. It commissions the SIC system, sets its rules, and holds the banks' accounts |
 | **SIX** (SIX Interbank Clearing) | Operates SIC on behalf of the SNB. It also publishes the **Swiss Payment Standards**, the rules for the messages between customers and banks |
 | **SIC** | The RTGS system for **CHF** between banks, in operation since 1987 |
-| **SIC instant payments** | A second service in SIC for instant payments, 24 hours a day, 7 days a week. Started on **20 August 2024** with about 60 institutions, which covered more than 95 % of retail payments. All institutions active in retail payments have to be able to *receive* instant payments by the end of 2026 |
-| **SIC5** | The newer technical platform. Instant payments started on it; the move of the RTGS service was scheduled for November 2026 |
-| **euroSIC** | The corresponding system for EUR. It connects Swiss banks to each other and to the euro payment area |
+| **SIC instant payments** | A second service in SIC for instant payments, 24 hours a day, 7 days a week. In operation since November 2023 and open to customers since **20 August 2024**, then with about 60 institutions, which covered more than 95 % of retail payments. All institutions active in retail payments have to be able to *receive* instant payments by the end of 2026 |
+| **SIC5** | The newer technical platform. Instant payments started on it in November 2023. The move of the RTGS service was planned for 13 November 2026. SIX's status page has since shown that service on the new version, but no official report of the completed move was found |
+| **euroSIC** | The corresponding system for EUR. It connects Swiss banks to each other and to the euro payment area. SIX closes it on **31 December 2027**; after that, euros travel as SEPA transfers |
 | **TWINT** | The Swiss mobile payment app, owned by large Swiss banks, SIX and Worldline. Used between persons, in shops and online |
 | **QR-bill** | The Swiss payment slip with a QR code. It fully replaced the old orange and red slips on 1 October 2022 |
 | **eBill** | Invoices delivered directly into the customer's e-banking, where one click pays them |
@@ -67,7 +69,7 @@ Two consequences for software. First, the customer confirms on *another device*,
 
 > 🎯 **Out loud:** "Domestic CHF interbank payments settle through SIC, the RTGS system SIX runs for the SNB, and since August 2024 SIC also carries instant payments. Retail payments are cards, TWINT for mobile, and the QR-bill for invoices. Between companies and banks the language is ISO 20022."
 
-RTGS means that every payment is settled individually and finally in central bank money. SIC is for francs, euroSIC for euros. SIC5 is the platform, instant payments are a service on it.
+RTGS means that every payment is settled individually and finally in central bank money. SIC is for francs, euroSIC for euros (until the end of 2027). SIC5 is the platform, instant payments are a service on it.
 
 ---
 
@@ -175,7 +177,7 @@ The reply, pain.002, contains a status per file, group or payment: for example `
 
 > ⚠️ **Versioning is real work.** Swiss banks accepted the 2009 and 2019 versions of the messages side by side until November 2026. Since then only the 2019 version (`pain.001.001.09`, `camt.053.001.08`) is part of the Swiss Payment Standards.
 
-At the same time, **unstructured postal addresses** ended for credit transfers. Before, an address could be two free text lines. Now, whenever an address is given, at least the town (`TwnNm`) and the country (`Ctry`) must have their own fields. The reason is automatic checking: a computer that screens payments against sanctions lists cannot reliably find the country in free text. A **hybrid address** has town and country as fields and up to two free lines; banks may offer it. The old Swiss direct debit procedures (LSV+/BDD) keep the old address format until they end in September 2028. The international Swift network has moved its own deadline to 2027, so the date depends on the rail.
+**Unstructured postal addresses** are ending too. Before, an address could be two free text lines. The Swiss guideline for payment orders now offers only forms in which at least the town (`TwnNm`) and the country (`Ctry`) have their own fields. The reason is automatic checking: a computer that screens payments against sanctions lists cannot reliably find the country in free text. A **hybrid address** has town and country as fields and up to two free lines; banks may offer it. The old Swiss direct debit procedures (LSV+/BDD) keep the old address format until they end in September 2028. The dates depend on the rail. Swift and the European Payments Council postponed the end of free text in the summer of 2026, and SIX then took the change between the Swiss banks out of its November release; no new dates were found. For orders from customers, each bank decides when it refuses the old form. So write the new form, and expect to meet the old one.
 
 For an engineer this is a data migration, not an XML change. If the customer table has one column `address`, somebody must split 200,000 rows into street, number, postcode, town and country, and handle those that don't split. Banks may also offer formats outside the standard. So an integration must know which version and rules a given bank expects: "we support ISO 20022" never means one format.
 
@@ -286,7 +288,7 @@ Two production notes. Bank files come from outside, so parse them with a library
 
 ### 2.5 The section in one minute
 
-pain is customer to bank, pacs is bank to bank, camt is bank to customer. You send a pain.001, get a pain.002 with accepted or rejected, and read the camt.053 in the evening; camt.054 gives the details of batch bookings. `MsgId` identifies the file, `EndToEndId` the payment. After a timeout, repeat the same file with the same `MsgId`. Since November 2026 only the 2019 versions are standard in Switzerland, and addresses need town and country in their own fields.
+pain is customer to bank, pacs is bank to bank, camt is bank to customer. You send a pain.001, get a pain.002 with accepted or rejected, and read the camt.053 in the evening; camt.054 gives the details of batch bookings. `MsgId` identifies the file, `EndToEndId` the payment. After a timeout, repeat the same file with the same `MsgId`. Since November 2026 only the 2019 versions are standard in Switzerland. For addresses the guideline wants town and country in their own fields, and each bank decides when it refuses free text.
 
 ---
 
@@ -325,7 +327,7 @@ QRR                          reference type
 EPD                          end of payment data
 ```
 
-The reference type is `QRR` (QR reference), `SCOR` (creditor reference) or `NON` (no reference). Until November 2025 there was a second address type `K` with free lines. New bills must use `S`, and the transition period for old ones ended in autumn 2026. If your software still prints `K`, your customers' banks reject the payments.
+The reference type is `QRR` (QR reference), `SCOR` (creditor reference) or `NON` (no reference). Until November 2025 there was a second address type `K` with free lines. New bills must use `S`. Old ones were tolerated for a transition period without a common end date: UBS named 30 September 2026, PostFinance 21 November 2026. If your software still prints `K`, expect your customers' banks to reject the payments.
 
 ### 3.3 The pairing rule
 
@@ -333,10 +335,12 @@ There are two kinds of account number, and each allows only certain references:
 
 | Account type | Allowed reference | Use |
 |---|---|---|
-| **QR-IBAN**: an IBAN whose institution ID (QR-IID) is in the range **30000–31999** | **QR reference (QRR)**: 27 digits, the last one a check digit | Automatic matching for billers; the successor of the old orange slip's reference |
-| **Normal IBAN** | **Creditor Reference (SCOR, ISO 11649)**, which starts with `RF`, or **no reference** | A reference that also works internationally |
+| **QR-IBAN**: an IBAN whose institution ID (QR-IID) is in the range **30000–31999**. **Only for CHF** | **QR reference (QRR)**: 27 digits, not only zeros, the last one a check digit | Automatic matching for billers; the successor of the old orange slip's reference |
+| **Normal IBAN**, for CHF and EUR | **Creditor Reference (SCOR, ISO 11649)**, which starts with `RF`, or **no reference** | A reference that also works internationally |
 
-**A QR-IBAN must be used with a QR reference, and a QR reference only with a QR-IBAN.** A QR-IBAN is a second number for the same bank account. Its special institution ID tells the bank: "payments to this number must carry a QR reference". So a payment without one can be refused at the entry, not found weeks later in the accounting department.
+**A QR-IBAN must be used with a QR reference, and a QR reference only with a QR-IBAN.** A QR-IBAN is a second number for the same bank account. Its special institution ID tells the bank: "payments to this number must carry a QR reference". So a Swiss payment order without one is refused at the entry, not found weeks later in the accounting department. (A payment from abroad can still arrive without it. The Swiss business rules recommend that the bank credits it as an ordinary entry.)
+
+**The currency is part of the rule.** Until guideline 2.3, a QR-IBAN was also allowed for bills in euros. Guideline 2.4, valid since 14 November 2026, allows QR-IBAN and QR reference only in francs, because euroSIC ends. A new euro bill uses a normal IBAN with an `RF` reference or none. Version 2.3 stays valid until November 2027, so your reader may still meet the old pair, but your software shouldn't issue it.
 
 Checking this pair is a classic interview-style exercise for Swiss fintechs.
 
@@ -371,7 +375,7 @@ def mod10_recursive(digits: str) -> int:
 
 def is_valid_qr_reference(ref: str) -> bool:
     ref = ref.replace(" ", "")
-    return (len(ref) == 27 and ref.isascii() and ref.isdigit()
+    return (len(ref) == 27 and ref.isascii() and ref.isdigit() and ref.strip("0") != ""
             and mod10_recursive(ref[:26]) == int(ref[26]))
 
 
@@ -397,11 +401,14 @@ def is_qr_iban(iban: str) -> bool:
     return is_valid_swiss_iban(i) and 30000 <= int(i[4:9]) <= 31999
 
 
-def pairing_error(iban: str, ref_type: str, ref: str) -> str | None:
+def pairing_error(iban: str, ref_type: str, ref: str, currency: str = "CHF") -> str | None:
+    """Check for a bill that we issue, by guideline 2.4."""
     if not is_valid_swiss_iban(iban):
         return "invalid IBAN"
     if is_qr_iban(iban) != (ref_type == "QRR"):
         return "QR-IBAN and QR reference must be used together"
+    if ref_type == "QRR" and currency != "CHF":
+        return "QR-IBAN and QR reference only for CHF"
     if ref_type == "QRR" and not is_valid_qr_reference(ref):
         return "invalid QR reference"
     if ref_type == "SCOR" and not is_valid_creditor_reference(ref):
@@ -417,6 +424,7 @@ print(is_valid_creditor_reference("RF18 5390 0754 7034"))            # ISO 11649
 print(is_qr_iban("CH44 3199 9123 0008 8901 2"))                      # institution ID 31999
 print(pairing_error("CH44 3199 9123 0008 8901 2", "SCOR", "RF18 5390 0754 7034"))
 print(pairing_error("CH93 0076 2011 6238 5295 7", "SCOR", "RF18 5390 0754 7034"))
+print(pairing_error("CH44 3199 9123 0008 8901 2", "QRR", "21 00000 00003 13947 14300 09017", "EUR"))
 ```
 
 Output:
@@ -428,9 +436,10 @@ True
 True
 QR-IBAN and QR reference must be used together
 None
+QR-IBAN and QR reference only for CHF
 ```
 
-The fifth line is the mistake from the rule above: both values are valid alone, but not together. The last line returns `None`, meaning "no error".
+The fifth line is the mistake from the rule above: both values are valid alone, but not together. The sixth line is `None`, meaning "no error". The last line is the euro rule of guideline 2.4: the pair is right, the currency isn't.
 
 `int(c, 36)` converts a character as a base-36 digit, which gives exactly A = 10 to Z = 35. In production you may prefer a maintained library such as `python-stdnum`; in an interview you should be able to write it.
 
@@ -438,7 +447,7 @@ The fifth line is the mistake from the rule above: both values are valid alone, 
 
 ### 3.4 The section in one minute
 
-A QR-bill carries the creditor's account, structured addresses, amount, currency and a reference as lines of text in a QR code. QR-IBAN (institution ID 30000–31999) goes with the 27-digit QR reference, a normal IBAN with an `RF` reference or none. Validate the check digits and the pairing before you create a payment. The reference comes back in the camt.053 or camt.054 and makes matching automatic.
+A QR-bill carries the creditor's account, structured addresses, amount, currency and a reference as lines of text in a QR code. QR-IBAN (institution ID 30000–31999) goes with the 27-digit QR reference and only with francs, a normal IBAN with an `RF` reference or none. Validate the check digits and the pairing before you create a payment. The reference comes back in the camt.053 or camt.054 and makes matching automatic.
 
 ```quiz
 Q: A supplier sends you a QR-bill with a QR-IBAN and an "RF…" creditor reference. What's wrong?
@@ -446,7 +455,7 @@ Q: A supplier sends you a QR-bill with a QR-IBAN and an "RF…" creditor referen
 - [ ] Nothing — any IBAN can carry any reference
 - [ ] RF references are only valid for EUR payments
 - [ ] QR-IBANs cannot carry a reference at all
-> The rule is strict both ways: QR-IBAN ↔ QR reference (QRR); normal IBAN ↔ SCOR (RF) or no reference. A mismatched pair should be rejected at validation, before the payment is created.
+> The rule is strict both ways: QR-IBAN ↔ QR reference (QRR), in CHF only; normal IBAN ↔ SCOR (RF) or no reference, in CHF or EUR. A mismatched pair should be rejected at validation, before the payment is created.
 
 Q: Why should your pain.001 EndToEndId be derived deterministically from your internal payout ID?
 - [ ] ISO 20022 requires it to be numeric
@@ -532,7 +541,7 @@ You know these ideas under other names:
 | Scenario tests | Restore tests, failover drills, chaos experiments |
 | Evidence | Dated reports of those tests with results and follow-up tasks |
 
-Incidents have deadlines too. FINMA expects a first report of a significant cyber attack within 24 hours of its discovery and a full report within 72 hours. For the on-call engineer this means: write down times and facts from the first minute, and know who to call.
+Incidents have deadlines too. FINMA expects a first report of a significant cyber attack within 24 hours of its discovery and a full report within 72 hours. These hours count on official bank working days only, except for attacks of the level *severe*. The National Cyber Security Centre has its own 24-hour duty for critical infrastructure (S7.8). For the on-call engineer this means: write down times and facts from the first minute, and know who to call.
 
 > 🎯 "For a regulated firm, operational resilience isn't a nice-to-have — FINMA expects you to know your critical functions, their tolerance for disruption, and to test that you stay within it. That's SLOs, error budgets, disaster-recovery drills and chaos testing, written down and evidenced. It's the same engineering discipline, with an auditor reading the results."
 
@@ -577,7 +586,7 @@ Consequences in daily work:
 
 ### Anti-money laundering
 
-The **Anti-Money Laundering Act (AMLA)** applies to banks and also to payment companies. **Money laundering** means moving money from crime through normal accounts until its origin is hidden. The law requires:
+The **Anti-Money Laundering Act (AMLA)** applies to banks and also to many payment companies (S7.5 says to which). **Money laundering** means moving money from crime through normal accounts until its origin is hidden. The law requires:
 
 1. **Know your customer (KYC).** Identify the customer and the **beneficial owner**, the person who really controls the money.
 2. **Transaction monitoring.** Find unusual behaviour, for example ten payments just below a limit within one day.
@@ -719,7 +728,7 @@ Use one or two of these details per answer, where they change the design. A list
 <details markdown="1">
 <summary><strong>Answers</strong></summary>
 
-**1.** SIC is the real-time gross settlement system for francs between banks; euroSIC is the corresponding system for euros. SIC5 is the newer technical platform, on which the instant payment service started. SIX operates SIC on behalf of the Swiss National Bank.
+**1.** SIC is the real-time gross settlement system for francs between banks; euroSIC is the corresponding system for euros, which ends on 31 December 2027. SIC5 is the newer technical platform, on which the instant payment service started. SIX operates SIC on behalf of the Swiss National Bank.
 
 **2.** pain: customer and bank (orders and their status). pacs: bank and bank. camt: bank to customer (reports, statements, notifications).
 
@@ -727,7 +736,7 @@ Use one or two of these details per answer, where they change the design. A list
 
 **4.** It comes back unchanged in the statement, so matching a booking to your payout is an exact lookup. Because it is derived from the payout ID, a retry has the same ID and a duplicate becomes visible. Whether the bank refuses the duplicate depends on the bank.
 
-**5.** QR-IBAN with the 27-digit QR reference, always together. Normal IBAN with an `RF` creditor reference or no reference. A QR-IBAN has an institution ID (characters 5 to 9) between 30000 and 31999.
+**5.** QR-IBAN with the 27-digit QR reference, always together, and only for CHF since guideline 2.4. Normal IBAN with an `RF` creditor reference or no reference. A QR-IBAN has an institution ID (characters 5 to 9) between 30000 and 31999.
 
 **6.** Start with carry 0. For each of the 26 digits: `carry = TABLE[(carry + digit) % 10]` with the table `0 9 4 6 8 2 7 1 3 5`. The check digit is `(10 - carry) % 10`. Test it with `210000000003139471430009017`, which ends in 7.
 

@@ -104,7 +104,7 @@ CREATE TABLE permission (                          -- the only table that other 
   valid_until     date,
   CHECK (payout <> 'wait' OR valid_until IS NOT NULL)      -- every 'wait' has an end
 );
-ALTER TABLE aml_case ADD COLUMN party_id bigint NOT NULL REFERENCES party;
+ALTER TABLE aml_case ADD FOREIGN KEY (party_id) REFERENCES party;
 ALTER TABLE aml_case ADD COLUMN task text CHECK (task IN ('write_report', 'report_unconfirmed'));
 CREATE TABLE case_decision (                       -- F8 and T11: two persons, enforced here
   case_id bigint NOT NULL REFERENCES aml_case, seq int NOT NULL,

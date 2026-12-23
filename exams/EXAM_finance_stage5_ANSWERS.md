@@ -445,7 +445,7 @@ Even the best law only distributes what exists. The daily check decides *how muc
 
 A trial balance compares debits with credits. Both sides of an entry come from the same information. If the information is false, the books are false and balance perfectly.
 
-**4.** "He is accused of fraud. The prosecution has asked for a prison sentence, he denies the accusations, and the judgment is announced for January 2027." Until a final judgment, "accused" is the correct word. What courts have decided is something else: the accounts of 2017 and 2018 were declared void in Munich, and the author of false confirmation letters was convicted in Singapore.
+**4.** "He is accused of fraud. The prosecution has asked for a prison sentence, he denies the accusations, and the judgment is announced for January 2027." Until a final judgment, "accused" is the correct word. What courts have decided is something else: the accounts of 2017 and 2018 were declared void in Munich in 2022 (not final at that time), and the author of false confirmation letters was convicted in Singapore.
 
 **Marking:** three lines and the wrong total 1.25; assignment with the questions 1; four controls and the trial balance 1.25; accused 0.5.
 
@@ -542,19 +542,19 @@ Books of Acme Pay, (b) Beat never intended to repay. The 900 were his own money,
 | Credit losses (expense) | 2,000 | |
 | Loans to customers: Beat (asset) | | 2,000 |
 
-The internal classification should mark it as **first-party fraud**, reviewed by a person.
+In (a), the 900 came out of customers' money, and Acme owes them to Beat again. So on the same day it moves 900 of its own money to the customer account. In (b), the internal classification should mark it as **first-party fraud**, reviewed by a person.
 
 (c) **No entry.** Beat ordered the payment. The loan still exists, and he still owes 2,000.
 
 **2.** The account decides which team explains the loss, which control is improved, and which model learns from the case. First-party fraud in "credit losses" teaches the credit model something wrong, and the fraud model never sees it.
 
-**3.** By the end of the next business day: **Monday**, if it isn't a holiday. Carelessness is no reason to wait. The provider refunds first, and claims the money afterwards with evidence. The only reason to wait is a reasonable suspicion that *Beat himself* commits fraud, reported to the authority in writing.
+**3.** By the end of the next business day: **Monday**, if it isn't a holiday. Carelessness is no reason to wait. The provider refunds first, and claims the money afterwards with evidence. The only reason to wait is a reasonable suspicion that *Beat himself* commits fraud, reported to the authority in writing. This is PSD2, the law that applies in December 2026. The PSR, approved by the European Parliament on 15 December 2026 and not yet in application, changes this point: with a suspicion of fraud *or gross negligence*, the provider will have 15 business days to refund or to explain its refusal.
 
 **4.** A neutral text, for example "Your payment is under review." As soon as one secret reason is among the deciding ones, the whole answer is neutral. The warning comes *before*, and always: everybody with a new phone and a new payee sees the question "Did somebody call you and ask you to send this money?" It depends only on facts that the customer knows.
 
 **Marking:** two entries and "no entry" 1.75; who learns 0.5; Monday and refund first 1; neutral text and the open question 0.75.
 
-**Read again:** G18.5, G18.6.
+**Read again:** G18.5, G18.6, G18.13.
 
 ### D3 — The limit that costs least
 
@@ -570,7 +570,7 @@ Block from **0.6**. Between 0.4 and 0.6 use a *challenge*, not a block. A good c
 
 **2.** 6 × 35 = 210 cases a day. The queue grows by **80 a day**, and customers wait longer and longer. The review capacity is a parameter of the policy: send fewer cases by ranking and by challenges, or hire people. The limit must not silently follow the queue without a decision about the risk.
 
-**3.** The small payment to a known payee is allowed and marked for later scoring. The first payment to a new payee is held or refused, because that is the usual pattern of fraud. Both are decided in advance. Otherwise an attacker will make the engine slow on purpose.
+**3.** The small payment to a known payee is allowed and marked for later scoring. The first payment to a new payee is held or refused, because that is the usual pattern of fraud. Both answers are decided in advance. Otherwise an attacker will make the engine slow on purpose. The payment service writes the decision row itself, marked as `degraded`.
 
 **4.**
 
@@ -599,15 +599,15 @@ The internal limit lies before the legal one, so there is time to repair. The au
 
 **3.**
 
-- *Balance:* first pay the CHF 8.20. Acme owes it, so it must know to whom. If Ana doesn't answer, minimal data stay under the rules for dormant balances.
+- *Balance:* first pay the CHF 8.20. Acme owes it, so it must know to whom. The account is closed on the day on which the balance is zero and no payment is open: **18 March 2027**, and not the date of her message. If Ana doesn't answer, minimal data stay under the rules for dormant balances.
 - *Marketing profile:* delete now.
-- *Passport copy:* keep with restricted access until **14 March 2032**.
-- *Vouchers and entries of 2027:* until **31 December 2037**. The ledger holds only a random id. When the link to the person is erased, the entries stay and the books still balance.
+- *Passport copy:* keep with restricted access until **18 March 2032**, five years after closure. The job deletes it on the day after.
+- *Vouchers and entries of 2027:* until **31 December 2037**. Vouchers of earlier years go earlier. The ledger holds only a random id. When the link to the person is erased, the entries stay and the books still balance.
 - *Hash:* "No. There are so few possible phone numbers that all of them can be tried in seconds. A hash is a pseudonym at best."
 
 Tell Ana which data are kept, why, and until when.
 
-**Marking:** row 1.5, source of the population 0.5; 100 days 0.5, cures 0.75, service credit 0.5; balance 0.5, three clocks 1.25, hash 0.5.
+**Marking:** row 1.5, source of the population 0.5; 100 days 0.5, cures 0.75, service credit 0.5; balance and the date of closure 0.5, three clocks 1.25, hash 0.5.
 
 **Read again:** G18.12, G18.8, G18.7.
 
@@ -655,7 +655,7 @@ Check: 48,000.00 − 44,800.00 = 3,200.00, the loss. The incident is closed when
 
 **4.** For example: "This morning we paid you your payout twice, because of an error on our side. The second payment of CHF 310.00 doesn't belong to you, so please don't spend it. You can do nothing, and we'll deduct it from your payouts from Thursday on, or you can send it back with the reference R-55. Your sales and all other payouts are correct." It says what happened, how much, what to do, and what isn't affected.
 
-**5.** The derived **file number** is strongest. The bank recognises the second file, so this error becomes impossible. The check every five minutes doesn't prevent it, but it makes the damage smaller. "More care" changes nothing and is deleted from the list.
+**5.** The derived **file number** is strongest. The bank recognises the second file, so this error becomes impossible. It has one hole: a rebuilt file with a slightly different content gets a different number. So add a unique key that binds each payout to one file for ever. The check every five minutes doesn't prevent it, but it makes the damage smaller. "More care" changes nothing and is deleted from the list.
 
 **Marking:** two actions, silence, scope 1.25; two entries with reasons 1.5; result, 44,800.00 and the end of the incident 1.75; message 0.75; order with reasons 0.75.
 
@@ -687,7 +687,7 @@ Books of Acme Pay:
 
 If it turns out to be a bank fee, it is Acme's cost, and own money refills the customer account.
 
-**4.** Reconcile, jump the number ranges, then open in stages: reading of balances, incoming money, transfers inside, **payouts last**. Money that has left can't be called back reliably. Reconcile again after one and after three days.
+**4.** Set payouts that the restored database shows as `created` or `sending` to `unknown`, because they may have been executed in the gap. Reconcile, jump the number ranges, then open in stages: reading of balances, incoming money, transfers inside, **payouts last**. Money that has left can't be called back reliably. Reconcile again after one and after three days.
 
 **Marking:** replicas 0.5; both rows of balances and the reason 1.75; journal, keys, entry 1.25; order 0.5.
 
@@ -724,7 +724,7 @@ The token is a claim on a private issuer. A tokenised deposit is an ordinary cla
 |---|---|---|
 | Two copies in zone A, one in B | The majority fits into zone A. A payment can be confirmed by these two only. If zone A is lost, so is a confirmed payment, and the single copy in B can't go on | One copy in each of three zones, with the majority confirming. Test: remove a zone at noon, and every confirmation that a client received must be in the ledger exactly once |
 | 20 per second, equal merchants | The average says nothing (see below), and equal merchants hide the **hot row**: half of all sales may belong to one merchant | Test at the worst minute with one merchant at 50%, a slow partner and one zone switched off. A limit for every queue and a deadline for every request. Afterwards check the books |
-| Sums equal for a month, old books off | The old books never knew the split. If the *sum* is right, *pending* can still be too small, and merchants withdraw money that isn't payable yet. Without the old books there is no way back | An independent check of *pending* from the unreleased sales. Switch in small groups, with exactly one leader per merchant, and keep feeding the old books for a full month |
+| Sums equal for a month, old books off | The old books never knew the split. If the *sum* is right, *pending* can still be too small, and merchants withdraw money that isn't payable yet. Without the old books there is no way back | An independent check of *pending* from the unreleased sales. Switch in small groups, with exactly one leader per merchant, and only after the new books have booked the last event of this merchant. Keep feeding the old books for a full month |
 | No alarm for reconciliation | Nobody notices when it stops. Money can disappear for weeks behind a green dashboard | A heartbeat: "I ran, I read 48,211 lines, the total wasn't zero", and an alarm when it is missing |
 
 The worst minute:

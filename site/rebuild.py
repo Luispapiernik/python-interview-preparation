@@ -191,7 +191,7 @@ def doc_id(relpath):
 
 def title_of(md_text, fallback):
     m = re.search(r"^#\s+(.+)$", md_text, flags=re.M)
-    return m.group(1).strip() if m else fallback
+    return re.sub(r"\*([^*]+)\*", r"\1", m.group(1).strip() if m else fallback)
 
 def subtitle_of(md_text):
     body = re.sub(r"^#\s+.+$", "", md_text, count=1, flags=re.M).lstrip()
@@ -363,16 +363,46 @@ NO_LINK = ["flame graph", "lock-in", "failure injection", "fault injection", "fa
            "orchestration layer", "gateways and orchestration", "aggregators and orchestration"]
 
 
+# Sections whose terms are linked only in finance documents: "position", "break" or "float" mean something else
+# in the rest of the program. Their aliases are the whole heading and acronyms in brackets, never single halves.
+FINANCE_SECTIONS = {"Money, banking and accounting", "Payment systems and financial engineering"}
+FINANCE_DOCS = ("finance/", "domain/", "exams/EXAM_finance")
+FINANCE_AMBIGUOUS = {"circular", "break", "float", "acceptance", "confirmation", "compensation", "pivot", "submission",
+                     "advice", "segmentation", "provisioning", "aggregator", "settlement account", "agent float",
+                     "our", "sha", "ben", "mac", "rtp", "core", "three lines", "cohort", "watermark", "version token",
+                     "failover", "prefunding", "recourse", "interoperability", "interlinking", "last mile",
+                     "kill switch", "buyer protection", "own funds", "affiliate licence", "agent", "transfer",
+                     "form a and form k", "position", "tie-out", "closed network", "presentment currency"}
+
+
+def finance_aliases(heading):
+    base = re.sub(r"\s*\(.*?\)", "", heading).strip()
+    out = {base}
+    for paren in re.findall(r"\((.*?)\)", heading):
+        for part in re.split(r"\s*,\s*", paren):
+            if re.match(r"^[A-Z][A-Z0-9/&+-]{1,9}$", part) or part == "NIM":
+                out.add(part)
+    return {a for a in out if a.lower() not in FINANCE_AMBIGUOUS}
+
+
 def parse_glossary():
-    """GLOSSARY.md -> entries [{id, term, aliases, html}] and an alias->id map."""
+    """GLOSSARY.md -> entries [{id, term, aliases, html}], an alias->id map, and one with the finance terms too."""
     path = os.path.join(ROOT, "GLOSSARY.md")
     if not os.path.exists(path):
-        return [], {}
+        return [], {}, {}
     src = open(path).read()
-    entries, alias_map = [], {}
+    entries, alias_map, finance_map = [], {}, {}
+    sections = [(m.start(), m.group(1).strip()) for m in re.finditer(r"^##\s+(.+?)\s*$", src, flags=re.M)]
     for m in re.finditer(r"^###\s+(.+?)\s*$\n(.*?)(?=^###\s|^##\s|\Z)", src, flags=re.M | re.S):
         heading, body = m.group(1).strip(), m.group(2).strip()
         slug = slug_head(heading)
+        section = next((t for pos, t in reversed(sections) if pos < m.start()), "")
+        if section in FINANCE_SECTIONS:
+            aliases = finance_aliases(heading)
+            entries.append(dict(id=slug, term=heading, aliases=sorted(aliases), html=decorate(render(body))))
+            for a in aliases:
+                finance_map.setdefault(a, slug)
+            continue
         # derive aliases from the heading
         aliases = set()
         base = heading
@@ -394,7 +424,7 @@ def parse_glossary():
                             html=decorate(render(body))))
         for a in aliases:
             alias_map.setdefault(a, slug)
-    return entries, alias_map
+    return entries, alias_map, {**finance_map, **alias_map}
 
 
 def build_autolinker(alias_map):
@@ -776,8 +806,9 @@ def main():
     os.makedirs(ASSETS, exist_ok=True)
     os.makedirs(os.path.join(ASSETS, "img"), exist_ok=True)
 
-    glossary_entries, alias_map = parse_glossary()
+    glossary_entries, alias_map, finance_map = parse_glossary()
     autolink = build_autolinker(alias_map)
+    autolink_finance = build_autolinker(finance_map)
 
     files = collect_files()
     bank = parse_quiz_bank()
@@ -826,9 +857,12 @@ def main():
                  for m in re.finditer(r'<h([234]) id="([^"]+)">(.*?)</h\1>', h, flags=re.S)]
         if rel.startswith("finance/"):
             h = link_lessons(h, lesson_docs, did)
+        elif rel.startswith("exams/EXAM_finance"):   # there, "B1" is a question: only the reading hints are ids
+            h = re.sub(r"<(p|li)>\s*<strong>Read again.*?</\1>",
+                       lambda m: link_lessons(m.group(0), lesson_docs, did), h, flags=re.S)
         # glossary auto-linking: first mention of each term per section (not in the glossary itself)
         if did != "glossary":
-            h = autolink(h)
+            h = autolink_finance(h) if rel.startswith(FINANCE_DOCS) else autolink(h)
         # search sections
         secs = []
         chunks = re.split(r"^##\s+(.+)$", text_src, flags=re.M)

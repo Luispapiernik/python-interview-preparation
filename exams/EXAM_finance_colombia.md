@@ -1,4 +1,4 @@
-# Finance Colombia Checkpoint Exam — Payments and Banking in Colombia
+# Finance Stage 6 Exam — Colombia
 
 **Time: 3 hours. No notes. A calculator is allowed.**
 **Total: 100 points.** Target ≥ 80.
@@ -190,7 +190,7 @@ For each feature, decide: own licence or registration, regulated partner, techno
 **E2. (3 pts)**
 
 1. Which anti-money-laundering regime applies to a SEDPE, and which one to a large payment company without a financial licence? Why does a small aggregator still get such duties?
-2. A customer deposits COP 9,900,000 in cash five times in one month. Cash reports start at 10 million for one operation and above 50 million in a month. Is there a cash report? Is the case closed?
+2. A customer deposits COP 9,900,000 in cash five times in one month. Cash reports start at 10 million for one operation and at a sum of 50 million in a month. Is there a cash report? Is the case closed?
 3. An analyst calls an operation suspicious. Who is informed, who isn't, and what happens in the ledger?
 
 **E3. (4 pts)**

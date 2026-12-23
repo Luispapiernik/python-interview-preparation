@@ -1,4 +1,4 @@
-# Finance Exam — Payments and Swiss Finance
+# Finance Stage 6 Exam — Switzerland
 
 **Time: 3 hours. No notes. A calculator is allowed.**
 **Total: 100 points.** Target ≥ 80.
@@ -103,7 +103,7 @@
 2. Calculate the check digit of the QR reference for invoice 4052, filled up with zeros on the left. The carry table for the last digits 0 to 9 is: 0, 9, 4, 6, 8, 2, 7, 1, 3, 5.
 3. What does a correct check digit prove, and what doesn't it prove? Give the advantage of putting the rule "reference is mandatory" into the account number.
 
-**C2. (7 pts)** Beat's coffee company reads two files from its bank on the evening of 12 January 2027. Value-added tax is 8.1% and included in the prices.
+**C2. (7 pts)** Beat's company sells coffee machines. It reads two files from its bank on the evening of 12 January 2027. Value-added tax is 8.1% and included in the prices.
 
 | `camt.053`, opening balance 8,400.00 | CHF |
 |---|---|

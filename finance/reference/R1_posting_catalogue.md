@@ -173,7 +173,7 @@ Many lessons introduce an account in words, before they use codes. Find the word
 | `income:merchant-fees` | Merchant fee income; merchant fees; acquiring commission (income); `income:fees` (G14.1) |
 | `income:customer-fees` | Fee income; commission income; transfer fee |
 | `expense:acquirer-fees` | Acquirer fees; acquiring commission (expense) |
-| `expense:bank-fees` | Bank charges; `expense:bank-charges` (G15.6) |
+| `expense:bank-fees` | Bank charges |
 | `expense:promotions` | Promotion costs; `expense:goodwill` (G22.5) |
 | `expense:operating-losses` | Operating losses; operational loss; loss from wrongly confirmed reversals |
 | `income:fx-result` | Exchange gain, exchange loss, exchange result; FX income. A loss is a debit; `expense:fx-result` (G15.4) is the same result as a cost |
@@ -182,7 +182,7 @@ Many lessons introduce an account in words, before they use codes. Find the word
 | `deferred:fees` | Deferred income |
 | `loan:<customer>` | `loans:<customer>` (G20.7); loan to Beat; short loans; instalment loans; housing loans |
 | `advance:<merchant>` | Advances to shops |
-| `allowance:credit-losses` | `allowance:loans` (G20.7); loan loss allowance; allowance for loan losses |
+| `allowance:credit-losses` | Loan loss allowance; allowance for loan losses |
 
 **Banks, issuers, acquirers, central bank**
 
@@ -195,7 +195,7 @@ Many lessons introduce an account in words, before they use codes. Find the word
 | `transfer:in-transit` | Outgoing payments in progress; instant payments in progress; payments in process (G17.2, G17.4); PSE payments to be cleared; payments to be sent |
 | `incoming:to-credit` | Received orders to be credited; payments to be returned, if the reason is known |
 | `clearing:interbank` | Clearing; due to clearing; due to or from settlement (between banks); bilateral account with Bank B |
-| `receivable:scheme-settlement`, `payable:scheme-settlement` | Due from, due to scheme settlement; the same with network, brand's, UPI or TWINT settlement; due from the clearing system (acquirer in C4); `receivable:scheme` (G17.5); `receivable:scheme:<ccy>` (G9.11, G12.10) |
+| `receivable:scheme-settlement`, `payable:scheme-settlement` | Due from, due to scheme settlement; the same with network, brand's, UPI or TWINT settlement; due from the clearing system (acquirer in C4); `receivable:scheme` (G17.5); `receivable:scheme:<ccy>` (G9.11) |
 | `payable:scheme-fees` | Due to scheme for fees; scheme fees owed; payable to the scheme |
 | `expense:interchange` + `expense:scheme-fees` | `expense:scheme-and-interchange` (G17.5) |
 | `card-loan:<customer>` | Owed by cardholders; card loans; card balance |
@@ -672,7 +672,7 @@ Books of Acme Pay:
 | `merchant:cafe-luna` | 10.00 | |
 | `merchant:cafe-luna:reserve` | | 10.00 |
 
-Release after the agreed period: the same entry with the sides exchanged, kind `reserve_released`, key `reserve:<payment id>:released`.
+Release after the agreed period: the same entry with the sides exchanged, kind `reserve_released`, key `reserve:<payment id>:released`. If the reserve is kept per merchant and sales day, as in G8.6 §8 and B6, the key is `reserve-release:<merchant>:<sales date>`.
 
 ### M10 · Margin moved out of the customer account
 
@@ -1300,6 +1300,8 @@ Books of Acme Pay:
 |---|---|---|
 | `receivable:recall` | 98.50 | |
 | `bank:customer-funds` | | 98.50 |
+
+If the second debit already stands in suspense (E6), because its reason was unknown at first, credit `suspense:payments` and not the bank.
 
 W13 must follow on the same day, because the money belonged to customers. In E3 our own system ordered twice, so P1 and P2 are booked twice and the merchant's balance is negative. Here only one order exists, and the merchant's balance is right (G15.3, G22.11).
 
@@ -2824,7 +2826,7 @@ RULES |= {
     "collection_returned": ({"merchant:*", "income:merchant-fees"},
                             {"bank:customer-funds", "receivable:rail:*"}),
     "fee_accrued": ({"expense:acquirer-fees"}, {"payable:acquirer-fees"}),
-    "duplicate_execution": ({"receivable:recall"}, {"bank:customer-funds"}),
+    "duplicate_execution": ({"receivable:recall"}, {"bank:customer-funds", "suspense:payments"}),
     "recall_repaid": ({"bank:operating", "bank:customer-funds"}, {"receivable:recall"}),
     "recall_closed": ({"merchant:*", "wallet:*", "expense:operating-losses"}, {"receivable:recall"}),
     "bank_debit_assigned": ({"payout:in-transit", "withdrawal:in-transit"}, {"suspense:payments"}),
