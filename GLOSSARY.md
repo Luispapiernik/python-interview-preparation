@@ -1854,3 +1854,1231 @@ The state of an operation whose answer was lost, for example a payment authoriza
 
 ### Void, refund and chargeback
 A void cancels a card payment before clearing and releases the hold. A refund is a new transaction that returns money after settlement. A chargeback is forced by the issuer, usually after the cardholder disputes the payment.
+
+## Money, banking and accounting
+
+### Accounting invariant
+A statement about the books that must be true at every observable moment, such as "debits equal credits per transaction and currency". Each one belongs in the strongest place that can see its data: a type, a constraint, a database transaction or, for comparisons with outside data, a scheduled job. See G14.12.
+
+### Accounting period close
+The moment after which no new transaction may be dated into a month, quarter or year, because its results have been reported. Later corrections are booked in the current period and point to the original.
+
+### Accrual accounting
+Recording income when it is earned and costs when they are used, whether or not money has moved. It creates claims and debts for the time between, such as accrued income, accrued expenses and prepaid items. It is the reason why profit and cash flow differ.
+
+### Ageing report
+A list of open items grouped by the time since their first entry. On accounts that should return to zero, the age of an item says more than its amount. See G14.13.
+
+### Appropriateness and suitability
+Two checks before investment services. Appropriateness asks whether the client understands the instrument. Suitability also asks whether it fits the client's finances and goals. In Switzerland the Financial Services Act prescribes which one is needed.
+
+### Asset, liability, equity
+An asset is something a party controls that brings a benefit, for example money, a machine or a claim. A liability is an obligation that somebody else can demand. Equity is what remains when liabilities are subtracted from assets, so assets always equal liabilities plus equity. The same account balance is an asset for the customer and a liability for the bank.
+
+### Assignment of a business line (cesión)
+The transfer of assets, liabilities and contracts from one legal entity to another by contract. For customers the debtor or creditor changes while balance and terms stay the same. Nequi moved from Bancolombia to its own financing company in this way on 1 September 2026. Software needs the legal entity with a validity date for each account.
+
+### ATL (apoyo transitorio de liquidez)
+The emergency loan of Colombia's central bank as lender of last resort. It is meant for a credit institution that is solvent and can't find money in the market. It needs endorsed securities or loans as collateral and costs more than the normal overnight window.
+
+### Audit trail
+The unbroken chain of records from a number in a report back to the event that caused it, and forward again: source, actor, approval, rule version, times. It is part of the data and is written together with the posting. Application logs aren't an audit trail. See G14.9.
+
+### Bank capital (equity)
+Assets minus debts: the owners' money that absorbs losses first. It is a difference and not a stock of cash, so a bank can lose all its capital while its reserves don't change. Borrowing adds liquidity but never capital. See G1.6.
+
+### Basis point (bp)
+One hundredth of a percent, so 100 basis points are 1%. Payment companies use it for take rates: 17 basis points mean 0.17 per 100 of volume.
+
+### Bearer instrument
+An object whose value can be used by whoever holds it, without a register of owners. Banknotes and coins are the common example. The payment is final at handover, and a lost instrument can't be blocked.
+
+### Billón
+In Spanish a million millions, 10 to the power of 12. In US English this is a trillion. Colombian reports give large amounts in *billones de pesos*, so a wrong translation is a factor of 1,000.
+
+### Bitemporal data
+Data with two independent times: when a fact counts in the real world, and when the system learned it. A ledger needs both to answer "what was the balance on 31 December, as we knew it on 1 January?". See G14.9.
+
+### Breakage
+The part of a prepaid balance, gift card or loyalty programme that customers will never use. It is estimated, for points as one minus the ultimate redemption rate, and accounting and unclaimed-money rules decide whether and when it may become income. (G11.5, G11.6)
+
+### Business date
+The day on which a bank is booking now. The bank switches it when it closes a day, not at midnight, and nightly jobs take it as a parameter instead of reading the server clock. See G16.2.
+
+### Business-day convention
+The contract's rule for a date that falls on a day on which the settlement system is closed. Following takes the next business day, preceding the one before. Modified following takes the next one unless it lies in another month.
+
+### Cash concentration (sweeping, zero balancing)
+A bank service that moves balances from several accounts of a company or group to one header account, usually every evening. Between different group companies each move is a loan. Notional pooling is the alternative without moving money. See G16.9.
+
+### Cash discount (Skonto)
+A price reduction for paying an invoice early, for example 2% within 10 days. When a customer uses it, the seller's income and the VAT on it both fall. A receivables program must check rate and date before it closes the invoice.
+
+### Central counterparty (CCP)
+A clearing house that steps between the buyer and the seller of a trade and becomes the counterparty of both (novation). It nets the positions of each member and protects itself with margin and a default fund. It removes many small risks and concentrates them in one supervised institution.
+
+### Central securities depository (CSD)
+The institution that keeps the top-level register of securities and moves them from one participant's account to another, usually at the same moment as the money (delivery versus payment). SIX SIS has this role in Switzerland. Below it, custodians and brokers keep their own registers, which must be reconciled with it.
+
+### Central-bank reserves
+The balances that commercial banks hold in accounts at the central bank; in Switzerland they are called sight deposits at the SNB. Banks use them to settle with each other. Only transactions with the central bank, with the state's account there or in cash change their total. Don't confuse them with capital, provisions or the reserve that an acquirer keeps from a merchant. See G1.4 and G1.6.
+
+### Certified bank rate and usury ceiling (IBC, tasa de usura)
+The *interés bancario corriente* is the average rate that Colombian lenders really charged for a kind of credit, certified by the financial supervisor for a period. The maximum legal rate is one and a half times this value. Fees kept by the lender count as interest. Don't confuse it with the IBC of the payroll, the base for social security contributions.
+
+### Chart of accounts
+The agreed list of all accounts in a ledger. Each account has a code, a type (asset, liability, equity, income or expense) and one sentence that says what its balance means. It gives meaning to numbers that already balance.
+
+### Cohort (vintage)
+All customers, sales or loans that started in the same period, followed over time. Losses are measured by cohort because they arrive months later; dividing this month's losses by this month's volume hides them while a company grows. (G20.1)
+
+### Compensation account (cuenta de compensación)
+An account of a Colombian resident at a bank abroad, registered at the central bank, which may be used for operations that must pass through the exchange market. The holder reports its movements every month.
+
+### Core banking system (core)
+The bank's official record of its contracts with customers and of every change in the balances under them. Its four objects are customer, product (with versions), account and posting. Unlike a plain ledger, it also decides whether the contract allows a movement. See G16.1.
+
+### Credit conversion factor (CCF)
+The share of an unused credit limit that a bank expects to be drawn before a customer defaults. Exposure at default = balance + CCF × unused limit. It explains why an open limit needs capital and a provision although it isn't an asset. (G11.4)
+
+### Cut-off of knowledge
+The booking time up to which entries are included in a report, in addition to the end of the period. With both dates fixed, a report can be reproduced exactly although later entries for the same period have arrived.
+
+### Data lineage
+The recorded path of data from its origin through each transformation to its use. Followed upstream it explains a number, followed downstream it shows what a change breaks and where a person's data must be deleted. It exists per column (design) and per execution (run).
+
+### Data reconciliation
+The comparison of a copy of data with its source, with an explanation for every difference. It asks whether the copy is complete, accurate and timely. It differs from reconciling with a bank statement, because a copy isn't an independent witness: a perfect copy of a wrong row is still wrong.
+
+### Day-count convention
+The rule that turns two dates into a fraction of a year for an interest calculation. ACT/360 counts real days and divides by 360, 30E/360 gives every month 30 days. The same loan yields different amounts under different conventions, so the convention belongs in the contract and in the data model.
+
+### Days past due (DPD)
+The number of days since the due date of the oldest loan instalment that isn't fully paid. It drives reminders, provisions and the definition of default. It should be calculated from schedule and payments, because late or corrected payments make it jump. See G16.5.
+
+### Debit and credit
+The two columns of an accounting entry. Debit is the left column and names where value went; credit is the right column and names where it came from. Assets and expenses grow with debit; liabilities, equity and income grow with credit. A bank "credits" a customer because the account is a debt in the bank's own books.
+
+### Deferred income
+Money received for a service that hasn't been delivered yet. It is a liability, because the company owes the service or the money back. It becomes revenue step by step as the service is delivered.
+
+### Deposit side and loan side of the margin
+A way to split a bank's interest margin with an inner price for money, here roughly the policy rate. The deposit side earns policy rate minus funding cost, the loan side asset yield minus policy rate. At a high rate most of the margin comes from cheap deposits, at a rate of zero from the loans.
+
+### Detection time
+The time from a wrong movement of money to the first person who knows about it. It is the sum of the wait for the witness (for example the bank statement), the run of the reconciliation, and the wait until somebody looks.
+
+### Double leverage
+A parent company finances its shares in a subsidiary partly with debt. The same equity then has to absorb losses in two places. It is the core of the Swiss debate on the capital of large banks after Credit Suisse.
+
+### Dunning
+The process of collecting an overdue payment with repeated charges, messages and finally a limit to the service. In subscriptions its plan depends on the reason of the refusal.
+
+### Effective annual rate (EAR)
+The growth of an amount over one full year after all compounding. A nominal 24% compounded monthly is 26.82% effective. To turn an effective rate into a monthly one, take the twelfth root of (1 + rate); dividing by twelve overcharges.
+
+### Electronic invoice code (CUFE)
+*Código Único de Factura Electrónica*, a hash over the main fields of a Colombian electronic invoice. It identifies the invoice at the tax office DIAN, which validates it before the customer receives it. Credit notes refer to it.
+
+### End of day (EOD, close of business)
+The work that applies the passing of a day to all accounts: completeness checks, interest accrual, interest payment and fees at period ends, loans, controls, export to the general ledger, statements. Each step must be repeatable without booking twice. See G16.2.
+
+### Establecimiento de crédito (Colombian credit institution)
+An institution that collects money from the public and lends it out. There are four kinds: banks, financing companies, finance corporations and financial cooperatives. Only they may use deposits for their own loans.
+
+### Evidence thread
+The unbroken chain of records that connects one payment from the customer's click to the last figure in which it is counted: request, decision, partner's answer, ledger transaction, bank line, payout, report. Each record names the one before it. An auditor follows the thread in both directions, and a missing link is a finding even if all amounts are right.
+
+### Exchange market with mandatory channel (mercado cambiario)
+In Colombia the authorised intermediaries and the registered accounts abroad through which certain operations must pass, for example trade in goods, foreign loans, investments and derivatives. Each operation carries a purpose code. Services, travel and family support are free.
+
+### Expected credit loss (ECL)
+The average loss a lender expects on a loan: probability of default × loss given default × exposure at default. Under IFRS 9 it is booked as an expense from the first day, for twelve months or, once the risk has clearly increased, for the whole remaining life. Booking it moves no money.
+
+### Expected loss
+The average yearly loss from credit risk: probability of default × exposure at default × loss given default. It belongs into the price. Rare, larger losses are covered by capital.
+
+### Fiat money
+Money that its issuer doesn't promise to exchange for a commodity such as gold. A banknote is fiat money and still a liability of the central bank, issued against assets on its balance sheet. The limit on its quantity is institutional: a mandate for stable prices and an independent central bank. See G1.2 and G1.4.
+
+### Fogafín
+Colombia's deposit insurer for banks, financing companies, finance corporations and SEDPE. It covers up to 50 million pesos per person and institution and is financed by premiums of the institutions. It also takes part in the orderly closing or transfer of failed institutions. Cooperatives have their own fund, Fogacoop.
+
+### Form 10-K, 10-Q and 8-K
+Reports that companies listed in the USA file with the securities regulator SEC. The 10-K is annual, audited and contains the risk factors. The 10-Q is quarterly and unaudited, and the 8-K reports an important event. All are free in the database EDGAR.
+
+### Forward rate (currency)
+A price fixed today for exchanging two currencies on a later date. It follows from the spot rate and the interest difference between the two currencies, so the currency with the higher interest rate is cheaper in the forward. It isn't a forecast.
+
+### FX position
+The amount of a currency that a company has more (long) or less (short) than it owes. In a multi-currency ledger it is the balance of a position account, which stands between the two halves of each conversion.
+
+### Golden data
+A small, fixed set of test events with results that were calculated in advance. A correct program must reproduce the results exactly. In a ledger project it is a list of transactions with the expected trial balances.
+
+### Grace period (credit card)
+The time between a card purchase and the due date in which no interest is charged, on condition that the full statement balance is paid by the due date. If it isn't paid in full, the contract and the law decide from which day and on which purchases interest runs. Cash advances normally have none. (G11.4)
+
+### Haircut
+The part of a collateral's value that a lender ignores as a safety margin. With a haircut of 2%, bonds worth 100 support a loan of 98. If lenders raise haircuts in a crisis, borrowers lose funding although nobody has cancelled a loan.
+
+### Hash chain (seal)
+A series of fingerprints in which each one covers new records and the fingerprint before it. A later change of any record breaks all following fingerprints. Against an administrator, who can recompute the chain, it helps only if the newest fingerprint is also kept outside their reach (an anchor).
+
+### Herfindahl-Hirschman index (HHI)
+A measure of market concentration: the sum of the squared market shares in percent. A monopoly has 10,000, ten equal companies have 1,000. The result depends on whether companies of one group are counted together.
+
+### Herstatt risk
+The risk in a currency exchange that one side pays its currency and never receives the other one. It is named after a German bank closed in June 1974 after it had received marks and before it had paid dollars. Payment versus payment (PvP) removes it by linking both transfers.
+
+### Illegal deposit-taking (captación masiva y habitual)
+In Colombia the collection of repayable money from the public without a licence. The legal test counts debts to more than 20 persons or more than 50 obligations without goods or services in return, and in addition asks for more than half of the net assets or an offer to unknown people. It is a crime, and a public agent can take over the company.
+
+### Industrial bank (USA)
+A special bank charter of a few US states, for example Utah. Such a bank can take insured deposits and lend, and its parent may be a commercial company. Block uses one, Square Financial Services, for its loans.
+
+### Input tax
+The value-added tax that a company has paid to its suppliers. In most VAT systems it may subtract this from the VAT it has collected, so it is a claim on the tax office. See G14.10.
+
+### Intraday liquidity
+The money a bank needs during the day to send each payment on time. It is measured by the deepest point of the day's running balance, not by the sum of the day. See G16.6.
+
+### Involuntary churn
+The share of subscribers who are lost because a payment failed and not because they decided to leave. It is measured separately from voluntary churn, since better recovery helps against the first and a better product against the second.
+
+### Journal export
+A dated file with all ledger transactions that were committed since the last export, with counts, control sums and a hash. An independent party can rebuild the balances from the files, and can notice if an old entry was changed.
+
+### Lender of last resort
+The role of a central bank when it lends to a bank that is solvent but can no longer find money on the market. The loan is given against good collateral, so a bank must prepare that collateral before the crisis. It helps against a lack of liquidity, not against losses.
+
+### Letter of credit (L/C)
+A bank's promise to pay a seller when the seller presents exactly the agreed documents in time. The bank examines papers, not goods. It replaces trust in the buyer with trust in a bank.
+
+### Liquidity coverage ratio (LCR)
+A Basel rule for banks: high-quality liquid assets must be at least equal to the net cash outflow assumed for 30 days of stress. The outflow rates are fixed per kind of funding, for example 5% of stable insured retail deposits and 100% of deposits from other financial firms. A real run can be faster than the rule assumes.
+
+### Lombard loan
+A loan secured by a portfolio of securities. The bank gives each security a lending value, for example 50% of its price. If prices fall and the limit drops below the loan, the bank demands money or more securities (margin call) and otherwise sells.
+
+### Look-through deposit insurance
+A rule by which a deposit insurer doesn't count a wallet company as one depositor of a bank, but counts each customer whose money lies in the common account. In Colombia Fogafín applies it to SEDPE, up to COP 50 million per customer deposit. It works only if the wallet company delivers the data on who owns what.
+
+### Memo balance (shadow balance)
+A working copy of an account balance that is changed during the day by cards and transfers, while the official posting happens later, typically at night. After the night run both must agree. See G16.3.
+
+### Migration posting
+A normal, balanced ledger transaction that moves balances from old accounts to new ones when the chart of accounts or a posting rule changes. It has a key and an approval, and no historical entry is changed.
+
+### Minor unit
+The smallest unit in which a currency is normally recorded, such as the cent. ISO 4217 lists the number of decimals: two for the Swiss franc, none for the yen, three for the Kuwaiti dinar. Storing amounts as whole minor units avoids binary rounding errors, but the number of decimals must come from reference data.
+
+### Mirror accounts
+Two accounts in the ledgers of two companies that show the same debt, once as a liability and once as an asset. An acquirer's "payable to the aggregator" and the aggregator's "receivable from the acquirer" are a pair. They must be equal, apart from messages on the way. In a group's consolidated statement both are eliminated.
+
+### Monetary base
+The narrowest measure of money: banknotes in circulation plus the banks' reserves at the central bank. When the public wants more cash, notes rise and reserves fall, and the monetary base stays the same. See G1.4.
+
+### Net interest margin (NIM)
+The interest a bank receives minus the interest it pays, divided by its average assets (some banks divide by interest-earning assets only). It pays for customer service, credit risk and the risk of lending long while borrowing short. Check the denominator before comparing two banks.
+
+### Net revenue (payment companies)
+Usually the fees that remain after passing on interchange, scheme fees and similar costs. Accounting standards don't define it, so each company chooses what it subtracts. Compare the definitions in the notes of the reports before comparing the numbers.
+
+### Net stable funding ratio (NSFR)
+A Basel ratio that compares funding expected to stay for a year with assets that need to be financed for a year. It must be at least 100%. It completes the liquidity coverage ratio (LCR), which looks at 30 days.
+
+### Payroll-deducted loan (libranza)
+A Colombian loan whose instalments the employer or pension fund deducts from the salary and pays to the lender. The deductions may not exceed half of the net salary. The credit risk of the customer falls, and the risk that the employer doesn't pass on the money appears.
+
+### Point-in-time recovery (PITR)
+Restoring a database to a chosen moment by loading a full copy and replaying the archived log up to that moment. It helps against wrong commands, which replicas copy faithfully. For a payment system the restored state is only the start: the hours after it must be rebuilt from banks, partners and the own event journal.
+
+### Posting rule
+The definition of which accounts a kind of event may debit and which it may credit. It stops entries that balance but make no sense, for example a chargeback that debits the company's own bank account. Rules are data, with a history, and are reviewed by finance.
+
+### Principal and agent (revenue)
+The test that decides whether revenue is shown gross or net. A principal controls the service before it reaches the customer and reports the full price as revenue; an agent arranges somebody else's service and reports only its own fee. Two payment companies with the same sale, cash and profit can therefore report very different revenue.
+
+### Principal risk
+The risk of losing the full value of an exchange because one side delivers and the other doesn't. The remedy is a mechanism that moves both legs or none, such as payment-versus-payment.
+
+### Proration
+The division of a price by time when something changes inside a billing period. The unused days of the old plan are credited and the same days of the new plan are charged. One part is calculated and the other found by subtraction, so that no cent is lost.
+
+### Real value unit (UVR)
+A Colombian unit of account whose value in pesos follows consumer prices every day. Many housing loans are written in it. The debt in units falls with each repayment, while the debt in pesos can rise.
+
+### Register of electronic invoices as securities (RADIAN)
+The register of the Colombian tax office for electronic invoices that circulate as securities. It records acceptance, endorsements and payment, so that an invoice can't be sold twice there. It moves no money.
+
+### Repo (repurchase agreement)
+A sale of a security with the promise to buy it back at a fixed date and price; in effect a loan with collateral. Central banks use repos to add reserves to the banking system or to absorb them. See G1.7.
+
+### Reserve requirement (encaje)
+A share of its customers' deposits that a credit institution must hold as cash or in its account at the central bank. In Colombia it is 7% of demand deposits and 2.5% of term deposits under 18 months, measured as an average over two weeks. It is a test on a balance, not a separate blocked account.
+
+### Retrocession
+A payment from a product provider, such as a fund company, to the bank that sold its product. In Switzerland it belongs in principle to the client, unless the client was informed and gave it up.
+
+### Revaluation (foreign currency)
+Translating open claims, debts and money in a foreign currency again at the closing rate. The difference is an exchange gain or loss, although nothing was paid. Things bought at a fixed cost, such as a machine, keep the rate of the purchase day.
+
+### Reversing entry
+A posting that is the exact mirror of an earlier one: same accounts and amounts, sides exchanged. It cancels a wrong posting without deleting it. It isn't the same as a refund, which records a new, real event, or a card reversal, which is a message.
+
+### Risk-weighted assets (RWA)
+A bank's assets multiplied by weights for their risk, for example 0% for government bonds in the own currency and 100% for a loan to a company without rating. Minimum capital is a percentage of this sum. The weights make a company loan more expensive than a mortgage.
+
+### Seigniorage
+The income from issuing money. For a banknote, it is the return on the assets that the central bank bought when it issued the note, minus the cost of production and handling. It isn't the face value, because the note is a debt that can come back. See G1.4.
+
+### Singleness of money
+The property that one unit of a currency is worth one unit, whoever issued it: a franc at Bank A, a franc at Bank B and a banknote exchange at par. It results from supervision, settlement in central-bank money and deposit insurance. Private banknotes lost it in the past, and stablecoins can lose it when their market price leaves 1.00. See G1.2 and G1.3.
+
+### Subledger and control account
+A subledger is a detailed book that explains one line of the general ledger, for example one account per merchant. The control account is that one line. It must always equal the sum of its details, and nobody posts to it by hand.
+
+### Suspense account
+A temporary place for amounts whose right account isn't known yet, such as a bank credit without a usable reference. Each item needs an owner and an age, and the balance should return to zero.
+
+### Systemically important bank
+A bank whose failure would disturb payments and loans for a whole country. It needs more capital and an emergency plan. In Switzerland these are UBS, Zürcher Kantonalbank, the Raiffeisen group and PostFinance.
+
+### Target minus posted
+A way to post figures that depend on time, such as interest or provisions. The program computes the correct total as known today, subtracts what has already been posted, and books only the change. Rounding errors can't add up, and late or corrected entries repair themselves.
+
+### Tax on account movements (GMF, cuatro por mil)
+A Colombian tax of 4 per thousand on money that leaves a current, savings or deposit account. The institution collects it for the tax office DIAN, so in its books the tax is a liability and not income. A natural person has a monthly exemption of 350 UVT, which since December 2024 may be spread over several accounts.
+
+### Tax register (RUT)
+Colombia's *Registro Único Tributario*. It contains the tax number NIT, the activity code and the tax responsibilities of a person or company. For a payment company it decides which taxes are withheld from a merchant's payouts.
+
+### Term deposit certificate (CDT)
+In Colombia a *certificado de depósito a término*: money lent to a credit institution for a fixed term at an agreed rate. The institution doesn't redeem it early, but the holder can sell it, because it is a registered security.
+
+### Tie-out
+The proof that a total and its details agree, for example that "owed to merchants" in the general ledger equals the sum of all merchant accounts. It is a control that runs daily and before a period is closed.
+
+### Transaction margin dollars
+PayPal's own measure: net revenue minus transaction expense and minus transaction and credit losses. It shows what is left after the costs that come with each payment, before staff, development and marketing. It isn't defined by accounting standards.
+
+### Trial balance
+A list of all accounts with their balances, debit balances in one column and credit balances in the other. Equal totals show that every entry was balanced. They don't show that the entries are right: a wrong account, a missing event or a duplicate leaves the totals equal.
+
+### Two-tier monetary system
+The structure of modern money. The central bank owes banknotes to the public and reserves to the banks; commercial banks owe deposits to their customers. A payment between customers of two banks changes both ledgers of the banks and is settled in the ledger of the central bank. See G1.2.
+
+### Unassigned receipts
+An account for money that has arrived and whose purpose or owner isn't known yet. It is a liability, because the money belongs to somebody else until proven otherwise. Each item needs an owner and an age, and the account should be looked at before reminders are sent.
+
+### Value date
+The day from which an amount counts for interest. It can differ from the booking date, the day on which the entry is written. If the payer's value date is earlier than the payee's, the banks in between have the use of the money.
+
+### Withholding tax
+Tax that the payer of an amount must keep back and pass to the state, as an advance on the recipient's own tax. For the payer it is a debt to the tax office, neither income nor cost. The recipient needs a certificate to claim it. See G14.10.
+
+## Payment systems and financial engineering
+
+### Acceptance (payment order)
+The moment when all checks of a payment order are positive and nobody may reject it any more. Before it, reservations are released if something fails. After it, the order must be completed, even if it is late. It is a status, and the settlement is a separate event.
+
+### Account updater
+A service of a card scheme through which issuers report new card numbers, new expiry dates and closed accounts, and merchants or their providers update stored cards. It moves information only, never money.
+
+### Acquirer reference number (ARN)
+A 23-digit number that the acquirer gives to a sale or refund when it is presented for clearing. It doesn't exist at authorisation. Disputes and searches for refunds use it. See G9.4.
+
+### Advance crediting
+The receiving bank credits its customer before it has received the money from the paying bank. The customer sees an instant payment, and the bank carries a short credit risk until settlement. UBS describes this for TWINT payments between people.
+
+### Advice (card message)
+A message that states a fact, such as "this was approved" or "this was reversed". Unlike a request it can't be refused, only confirmed, and the sender stores and repeats it until the confirmation arrives (store and forward). See G9.1 and G9.6.
+
+### Affiliate licence
+A licence with which a bank issues or accepts cards of a scheme under the membership of a principal member. The bank keeps the responsibility towards its customers. In Switzerland SIX offers it to banks that issue debit cards.
+
+### Agent float (mobile money)
+Electronic money that an agent has bought in advance and sells to customers for notes. A cash-in lowers the float and raises the notes in the drawer by the same amount. If one of the two stocks runs out, the agent can't serve customers until it is rebalanced.
+
+### Aggregator (agregador)
+In Colombia a service provider of an acquirer that signs up shops, gives them technology and collects their sales money in their name. The acquirer stays responsible to the payment system. The global term is payment facilitator.
+
+### Aggregator (open banking)
+A company that connects to many banks and offers their account data and payment initiation to other companies through one interface. Its costs are mostly fixed per bank, so it depends on volume. Not to be confused with a payment aggregator, which collects card sales for merchants.
+
+### Agreement on due diligence of the banks (CDB, VSB)
+Self-regulation of the Swiss Bankers Association on identifying customers and beneficial owners, recognised by FINMA as a minimum standard. The version CDB 27 replaces CDB 20 on 1 January 2027.
+
+### App switch
+A jump from a web page or app into another app on the same phone, with data such as a payment id, and back. It replaces scanning a code when the shop and the payment app are on one screen. The user's return is not a proof of payment.
+
+### Approval rate (authorisation rate)
+The share of authorisation requests that issuers approve. The number depends on its unit: first attempts, all attempts or orders. A change of the total can come from another mix of customers, so it is read by segment.
+
+### Asset freeze
+A sanction under which whoever holds property of a listed person must block it and may not make money available to them. In the books of a payment company the balance stays a liability to that person, but in a separate account that no normal payout can use.
+
+### Authorisation hold
+A reservation of a part of a balance for a named purpose until a given time. No debt changes, so it is not a ledger entry. It ends when the final amount is booked, when it is released, or when it expires.
+
+### Authorised push payment fraud (APP fraud)
+Fraud in which the real account holder orders a transfer because a criminal has deceived them. Strong authentication doesn't stop it, since the customer approves personally. Countries differ on who carries the loss: the customer, the payer's bank, or both banks.
+
+### Automated clearing house (ACH)
+An operator that collects payment files from banks, sorts them by receiving bank and calculates what the banks owe each other. It is cheap and works in cycles on business days. In American texts "the ACH" is the specific network whose rules Nacha writes.
+
+### Available balance
+The amount a customer may still spend: the actual (booked) balance minus active holds, plus any agreed overdraft. The actual balance is what the bank owes by its books. The names differ between companies.
+
+### Bank Master (Switzerland)
+The public list of Swiss institution numbers (IID), published by SIX as a file and an interface. It shows name, address, BIC and whether an institution accepts normal and instant customer payments. Software looks up the number in positions 5 to 9 of the IBAN.
+
+### Banking as a service (BaaS)
+A model in which a licensed institution lets other companies offer accounts, cards or payments under their own brand, often through a platform in the middle. The work is divided, but the responsibility towards supervisor and scheme stays with the licence holder.
+
+### Banking correspondent (corresponsal bancario)
+A third party, usually a shop, that offers services of a Colombian bank in the bank's name and under its responsibility. The bank credits a deposit at once, and the shop owes the bank the notes. An operating limit, the *cupo*, controls this debt. Not the same as a correspondent bank.
+
+### Banking secrecy (Switzerland)
+Article 47 of the Banking Act. Employees, organs and agents of banks and fintech licence holders may not reveal client relations. It also protects companies, it punishes negligence, and it doesn't end with the job.
+
+### Below-the-line testing
+A check of a monitoring rule from the other side. Analysts examine a sample of behaviour that stayed just under the limit, as if the rule had fired. If they find real cases, the limit is too high.
+
+### Beneficial owner
+The human being who in the end owns or controls a customer that is a company. Ownership counts from a percentage set by law, at most 25% in the FATF standard. Control must be checked as well, because a small multiplied share can hide a decisive vote.
+
+### Bilateral fee (TWINT)
+The part of the merchant's fee that an acquirer passes to the customer's bank for a TWINT payment. Each bank and each acquirer agree on it between themselves. TWINT's conditions name a typical range of 0% to 2%; the actual rates aren't public. It has the place that interchange has with cards.
+
+### Bilateral scheme (esquema bilateral)
+An arrangement in which two institutions clear and settle payments between themselves without a payment system operator. In Colombia it is legal, because a payment system starts at three participants. Since Decree 1069 of 2025 such schemes must manage their risks and report to the supervisor.
+
+### Billing information (QR-bill)
+A coded line in the Swiss QR Code with data for the payer's bookkeeping: invoice number, date, VAT and payment conditions. It starts with `//S1` in the only published syntax. Banks never send it with the payment.
+
+### BIN sponsor (sponsor bank)
+A scheme member that issues cards for another company's programme. It lends its licence, its card number range and its settlement account, and stays responsible to the scheme, to the cardholder and to its supervisor.
+
+### bLink
+The open-banking platform of SIX in Switzerland. Banks offer account data and take payment orders there, and software companies or other banks use them with the customer's consent. Participation is voluntary, so data and depth of history differ per bank. A submitted payment must still be approved by the customer in e-banking.
+
+### Bre-B
+Colombia's arrangement for instant payments, in full operation since 6 October 2025. Several competing payment systems are connected by common rules, a central key directory (DICE) and a settlement mechanism (MOL) of the central bank. It is a brand and a set of rules, not one central processor.
+
+### Break (reconciliation)
+A difference between two records of the same money that isn't explained yet. Each break gets a class, an owner and an age. It ends when it disappears by timing, when one side corrects its books, or when somebody accepts the loss.
+
+### Break-glass access
+Emergency access to production that is available at any time and never silent. It is personal, expires after a short time, raises an alarm, is recorded in a place that the user can't change, and is reviewed the next day.
+
+### Buy now, pay later (BNPL)
+A short loan for one purchase, granted at the checkout. The provider pays the merchant at once, minus a fee, and collects from the customer in parts, often without interest. In the EU and the UK, plans by third parties came under consumer-credit rules in 2026.
+
+### Buyer protection
+A promise of a payment company to give the buyer the money back if goods don't arrive or are clearly different from the description. As long as the seller's money is still on hold, the refund comes from there. After the payout it may cost the company its own money. It has its own periods and exclusions and is separate from a chargeback (K3.3).
+
+### Canonical format
+The one agreed internal shape into which data from all sources is translated. For payment files it typically contains the event, reference, signed amount in minor units, fee, currency, business date and the exact source line.
+
+### Card data portability
+The right and the technical procedure to move stored card data from one payment provider to another, usually directly between two companies that comply with PCI DSS. The contract clause decides whether a merchant can really change its provider.
+
+### Card scheme
+An organisation that lets issuers and acquirers who don't know each other pay each other under one brand. It writes the rules, routes authorisations, clears and settles, and decides disputes between its members. It doesn't issue cards, lend money or owe the merchant the payout.
+
+### Card vault
+A separate system that stores card numbers in encrypted form and gives out tokens in their place. It sits in its own network, together with the adapter that sends card numbers to the acquirer. All other systems work with tokens and so have far fewer duties under PCI DSS.
+
+### Cardholder data environment (CDE)
+The systems, people and processes that store, process or transmit card data. PCI DSS applies to it and to everything that is connected to it or could affect its security. Together this is the scope.
+
+### Cardholder verification method (CVM)
+The way a card payment checks that the right person is paying: online PIN, PIN checked by the chip, signature, verification on the phone, or none. The chip carries an ordered list, and the terminal uses the first method that fits.
+
+### Cash voucher (recaudo)
+A payment code that a customer pays in notes at a counter, for example of a postal payment operator. The operator collects for the shop or its provider and owes the money until it transfers it. The result can come days after the order.
+
+### CENIT (Compensación Electrónica Nacional Interbancaria)
+The automated clearing house run by Colombia's central bank. It nets batch transfers in five cycles per business day and settles them on accounts at the central bank. Its typical traffic is payments of the State and social security.
+
+### Central-bank digital currency (CBDC)
+A digital debt of the central bank in the national unit, beyond today's reserve accounts. A retail CBDC is for the public, a wholesale CBDC for banks and markets. Moving a deposit into a retail CBDC drains reserves from the bank, which is why designs contain holding limits. See G1.3.
+
+### Charge options (OUR, SHA, BEN)
+They say who pays the banks in a cross-border transfer. With OUR the payer bears all charges, with SHA each side pays its own part, and with BEN the payee bears everything. The ISO 20022 codes are DEBT, SHAR and CRED.
+
+### Check digit
+One or two digits that are calculated from the other characters of an identifier. A program repeats the calculation and refuses a number with a typing error. A correct check digit doesn't prove that the account, card or company exists. R6 has the methods and the code.
+
+### Circular
+An instruction of an authority below a law and a decree or ordinance. FINMA circulars explain how the authority applies the law. In Colombia the central bank and the superintendencies issue circulars that bind their addressees. Always quote number, year and version, because circulars are re-issued.
+
+### Clearing account
+A temporary account for debts that are fixed and not yet settled, for example between two banks or with an acquirer. It must return to zero for each cycle or batch, not only in total, because opposite errors can cancel each other. See G14.13.
+
+### Clearing and settlement mechanism (CSM)
+The term of the European Payments Council for an operator that processes SEPA payments between participants, for example STEP2 or TIPS. Two banks need adherence to the same scheme and a common or connected CSM to reach each other.
+
+### Clearing file
+The file in which a payment company or acquirer claims its captured sales and refunds, one line per operation. A file number protects against repetition, and control totals against missing lines. Accepted plus rejected lines must equal the lines sent, because a rejected line is a claim that was never made.
+
+### Clearing stop
+One of three times at the end of the day in the Swiss SIC system after which a class of payments is no longer accepted: 17:00 for customer payments, 18:00 for payments between banks, 18:15 for everything (R12).
+
+### Closed loop (payments)
+A payment system in which one company serves both the payer and the payee. A payment is then a posting between two debts of the same company, without a card network or a second bank. It is cheap only if the payer's balance wasn't loaded with a card.
+
+### Closed network (payments)
+A payment network in which only the customers of the issuing institution can pay. A sale is one posting in that institution's books, so it is instant and cheap, but outsiders can't use the code. "Internal" describes one payment, "closed" describes who has access.
+
+### Commercial agent exemption
+An exception in European payment law for somebody who negotiates or concludes sales for another person and handles the money. It covers only agents who act for one side, the buyer or the seller. A marketplace that collects from buyers for sellers is therefore normally not covered.
+
+### Compensation (saga)
+A new business action that offsets an earlier step of a process that can't finish, such as selling back a currency that was bought. Unlike a rollback it is visible, it can cost money, and it can fail.
+
+### Competition Commission (COMCO)
+The Swiss competition authority, in German *Wettbewerbskommission* (WEKO). It applies the Cartel Act. In payments it is known for the settlements that limit interchange fees of Visa and Mastercard, because Switzerland has no act on interchange.
+
+### Conditions of participation
+The contract terms that the operator or manager of a payment system sets for its participants. The Swiss National Bank uses the conditions of SIC to make banks reachable for instant payments, where the Colombian central bank issues a public resolution.
+
+### Confirmation (Colombian open finance)
+The second step of the customer's consent under Decree 368 of 2026. The customer authorises the data recipient first. The data provider then shows the content of this authorisation and lets the customer approve or refuse before any data flow.
+
+### Contribution margin (payments)
+What one payment, merchant or customer leaves after all costs that it causes: passed-on fees, processing, losses and service. The sum of the contributions must pay the fixed costs. (G20.1)
+
+### Control group (fraud)
+A small random share of payments that would be blocked and is allowed on purpose, within strict limits. It is the way to learn how many blocked payments were good, because a blocked payment never shows its outcome.
+
+### Coordination deduction (BVG)
+The part of a salary that the Swiss second pension pillar ignores, because the first pillar already covers it: CHF 26,880 a year in 2027. Salary minus this deduction is the coordinated salary, on which the compulsory pension contributions are calculated. It changes with the maximum AHV pension.
+
+### Correspondent bank
+A bank that keeps an account for another bank, the respondent, and makes and receives payments for it. It gives the respondent access to a currency or a system in which it has no account of its own. A cross-border payment can pass through several of them.
+
+### Corresponsal digital
+In Colombia, a company whose web or mobile application offers the products of a supervised financial institution. The institution stays responsible, and its name and brand must be visible at all times. The rule comes from Decree 1297 of 2022.
+
+### Country pack
+The part of a payment platform that answers the questions of the core for one country, for example which deductions stand between a sale and the payout, or when the next payout day is. The core asks in its own words and contains no country name. Every pack must pass the same contract test (K3.5).
+
+### Cover payment
+A way to send a cross-border payment in which the customer information goes directly to the payee's bank, and a separate bank-to-bank payment moves the money through the correspondents. The payee's bank must match the two. In the serial method, information and money travel together from bank to bank.
+
+### Creditor reference (SCOR, ISO 11649)
+An international reference for an invoice: `RF`, two check digits, and up to 21 letters or digits. It travels with the payment and lets the biller match it to the invoice. On a Swiss QR-bill it goes with a normal IBAN, never with a QR-IBAN.
+
+### Critical mass (network)
+The share of users from which a network grows by itself. Below it users leave, because too few others take part, and bonuses only delay the end. It is a local number: many users in one town can be enough, while the same number spread over a country isn't.
+
+### Crosswalk table
+A table that ties together all identifiers of one business object in different systems or message formats. In payment translation it holds the short key that fits into the narrow format and the complete reference that doesn't, so nothing has to be cut.
+
+### CUD (Sistema de Cuentas de Depósito)
+The large-value payment system of Colombia's central bank. It keeps the deposit accounts of banks and other financial institutions and moves money between them in real time. Most Colombian payment systems settle there in the end.
+
+### Cuota
+One monthly part of a single credit card purchase in Colombia. The customer chooses the number at the till, and the issuer finances it. One cuota paid on time is usually free of interest, and more cuotas bear interest from the start. The shop is paid once.
+
+### Cyclic redundancy check (CRC)
+A checksum computed from all bytes of a message, stored at its end. It finds reading and transmission errors. It gives no protection against forgery, because everybody can compute it. EMVCo payment QR codes end with a CRC of four characters.
+
+### De-risking
+Ending or refusing business relations with whole groups of customers or countries in order to avoid risk and not to manage it. It is often rational for a single bank, and it can cut small countries and remittance companies off from the financial system.
+
+### Decree 2555 of 2010
+The collection of the Colombian government's financial rules. New decrees normally change its articles instead of standing alone. Low-value payments are in part 2, book 17, so the address of a rule looks like 2.17.3.1.2.
+
+### Default guarantee (Ausfallgarantie)
+A promise by a third party, usually a bank, to pay if a particular debtor doesn't. Four Swiss banks give such guarantees for the credit in the TWINT prepaid app. It is different from deposit insurance, which covers deposits at banks.
+
+### Defensor del Consumidor Financiero
+The ombudsman that every institution supervised by the Superintendencia Financiera must have. It examines complaints of customers free of charge and quickly. Its decision binds only if the parties accepted this in advance.
+
+### Degraded mode
+A planned way of working while a component is down: refuse, queue, decide with limits, let a stand-in decide, or continue without the component. It is chosen per operation before the incident, together with risk and compliance.
+
+### Delayed notification method
+A payment method whose result is known only minutes or days after the customer has left the checkout, such as a voucher, a bank transfer or a direct debit. The shop needs a waiting state with an end, and events from the provider.
+
+### Deposit from the public (Publikumseinlage)
+In Swiss law every liability of a company towards its customers, unless it is on a closed list of exceptions in the Banking Ordinance. Taking such deposits as a business needs a banking or fintech licence. The number of 20 depositors or any public advertising makes it a business.
+
+### Difference list
+A tool for moving a system to another country. Every part goes into one of four columns: stays, changes, disappears, appears. Ledger and unknown outcomes usually stay, tax rules disappear, and legal limits and proofs appear (K3.2).
+
+### Direct debit mandate
+The payer's permission that a named creditor may collect money from the payer's account and that the payer's bank may execute these collections. In SEPA Core the creditor keeps it; in other systems the payer's bank receives it first. Without a mandate a collection is unauthorised.
+
+### DLT trading facility
+A Swiss licence for a platform that trades securities on a distributed ledger and may also keep and settle them. In contrast to a stock exchange, it may admit private persons directly. FINMA gave the first licence in March 2025.
+
+### DUKPT (derived unique key per transaction)
+A method that gives each payment at a terminal its own encryption key. The terminal deletes the way back to earlier keys, and the acquirer's HSM recalculates each key from a base key and the key serial number. A stolen terminal doesn't reveal past PINs.
+
+### Dynamic currency conversion (DCC)
+An offer at a foreign terminal, cash machine or website to pay in the currency of the card instead of the local one. The merchant's side converts and earns the mark-up. The customer must have a free choice, and the default is the local currency.
+
+### Dynamic linking
+A rule for strong customer authentication: the proof of approval is tied to the exact amount and payee that the payer saw. If one of them changes afterwards, the proof is invalid.
+
+### eBill
+A Swiss service, operated by SIX, that puts an invoice into the customer's e-banking. The customer approves it once or with a standing rule, and the bank sends an ordinary credit transfer. It is an interface, not a rail: approved doesn't mean paid.
+
+### Effectively once
+The property of an outcome: the final balances are the same as if each intention had been executed exactly one time, although messages and programs may have run several times. It is built from a stored intent, a stable key, a receiver that remembers the key, an expiry time for the order, and reconciliation as evidence. Exactly-once *processing*, in contrast, exists only inside one commit.
+
+### EFT/POS 2000 (ep2)
+The Swiss technical standard for card terminals and their connection to acquirers, introduced in 2003 and maintained by the association Technical Cooperation ep2. One terminal can serve several acquirers, because all of them use the same interfaces for authorisation, submission and configuration. New terminals need an ep2 certificate.
+
+### Electronic Banking Internet Communication Standard (EBICS)
+A protocol for exchanging orders and files between customers and banks over the internet, used mainly in Germany, France, Switzerland and Austria. Beside the transport it carries typed orders and signatures that authorise them, also from several persons. The payment files inside are usually ISO 20022 messages.
+
+### Embedded payments
+Payment functions inside software whose main purpose is something else, such as a restaurant or booking system. The software company starts the payment and shows the result, and a payment provider processes it. The software company earns a share of the volume and, depending on the model, carries onboarding and losses.
+
+### EMV kernel
+The tested software in a terminal that leads the dialogue with a chip or a contactless card. For contactless, each scheme has its own kernel, and the entry point starts the right one. EMVCo's common kernel is called C-8.
+
+### esisuisse
+The Swiss deposit insurance, an association of the banks that the law demands. It covers CHF 100,000 per customer and bank. After a failure the other banks contribute, together at most 1.6% of all secured deposits. It doesn't cover holders of a fintech licence.
+
+### Estatuto Orgánico del Sistema Financiero (EOSF)
+The basic statute of the Colombian financial system, Decree 663 of 1993. Although it is called a decree, it has the rank of a law. It defines the kinds of financial institution, the government's tools of intervention and the powers of the supervisor.
+
+### ETL and ELT
+Two orders of loading data. ETL (extract, transform, load) converts data before storing it. ELT (extract, load, transform) stores the original first and converts it afterwards, so that a corrected rule can run again over the same originals. Data that may not be stored, such as card numbers, must be replaced before either load.
+
+### euroSIC
+The payment system for euros between banks in Switzerland, operated by SIX. It settles payment by payment in commercial-bank money, on accounts behind which stands the Swiss Euro Clearing Bank (SECB) in Frankfurt. Its last clearing day is 31 December 2027.
+
+### Event journal (payments)
+An append-only copy of every accepted event, kept in another system and account than the ledger. After a disaster it is the only witness of transfers between the company's own customers, which no bank has seen.
+
+### Exchange market intermediary (IMC)
+*Intermediario del mercado cambiario*: an institution that may carry out exchange operations in Colombia under the central bank's Resolución Externa 1 of 2018. The list contains banks, financing companies, brokers, the specialised SICSFE and also the SEDPE. A foreign transfer company needs one of them to pay out in Colombia (C6.7, K3.4).
+
+### Exit plan
+A tested description of how a function moves away from a supplier, for the friendly case and for the case in which the supplier is suddenly gone. It names trigger, target, data, keys, steps with durations and budget. The most common gap: the steps take longer than the notice period.
+
+### Extended Liquidity Facility (ELF)
+A lending facility of the Swiss National Bank, planned from the beginning of 2027. All banks in Switzerland can prepare mortgages or securities as collateral and draw up to a limit without a separate application. It includes the older emergency liquidity assistance.
+
+### External code set
+A list of codes that ISO 20022 publishes outside the message schemas, for example the reasons for a rejection. It can grow every quarter without a new message version. Software must therefore survive an unknown code (R3).
+
+### Failover (payments)
+The change to another provider because the first one doesn't work. It is safe for new payments and for payments that were certainly not processed. After a timeout the outcome is unknown, so the same payment may not be sent to a second provider.
+
+### Failure domain
+A group of things that fail from one cause: a server, a zone, a region, a provider, but also all copies that run the same software or use the same certificate. Copies protect only if they are in different failure domains.
+
+### False decline
+An honest payment that is refused, usually by a fraud rule or model. It costs the income from the payment and often the customer. The best refusal threshold balances this cost against the cost of missed fraud.
+
+### False match
+In reconciliation, two records that are joined although they describe different events. It is worse than a break that isn't found, because it hides two problems and makes the list look clean. The defence is to demand uniqueness for every rule that has no reference, counted over all records and not only over the open ones.
+
+### FAPI
+A security profile of the OpenID Foundation that narrows OAuth 2 to a strict set of options for financial and other sensitive interfaces. Version 2.0, final since February 2025, uses pushed authorisation requests, PKCE, client authentication with keys and sender-constrained tokens.
+
+### FBO account (for the benefit of)
+A bank account in which one institution holds the pooled money of many beneficiaries. The bank has the money, and usually a payment company keeps the list that says who owns which share. If the list is wrong, the money is there and nobody can say whom to pay.
+
+### Federated directory
+A directory kept by one member of a group for its own part of the entries, while a central directory or a rule connects the parts. In Bre-B each system has one, and the central directory decides whether a key is free.
+
+### Financial intelligence unit (FIU)
+The national office that receives reports about suspicious transactions, analyses them and passes the relevant ones to police or prosecutors. It isn't a supervisor. Switzerland's is MROS, Colombia's is UIAF.
+
+### FinSA and FinIA
+Two Swiss acts in force since 2020. The Financial Services Act regulates the conduct towards clients of investment services. The Financial Institutions Act licenses portfolio managers, trustees, managers of collective assets, fund companies and securities firms.
+
+### Fintech licence (Switzerland)
+A licence under article 1b of the Swiss Banking Act. The holder may accept deposits from the public up to CHF 100 million, but may not lend them or pay interest, and the deposits aren't insured. A reform to replace it is a proposal.
+
+### First-party fraud
+Fraud by the customer personally, with a real identity, for example taking a loan with the plan never to repay it. It often hides in the credit losses, because nobody complains. Disputing one's own card payment is a related case (friendly fraud).
+
+### Float (customer funds)
+The total of customer money that lies in a wallet company's pool at a given moment because customers don't spend it at once. It may earn interest, and it is a debt to customers, not a resource of the company. See G14.8.
+
+### Form A and form K
+Two Swiss declarations at account opening. Form K names the natural persons who control an operating company. Form A names the person to whom the money belongs, if it isn't the customer.
+
+### Four-eyes principle
+No single person can both start and approve a critical action, such as a payment to a new payee, a manual correction or a release. It protects against errors and against fraud from inside. The system must enforce it, because a rule on paper is easily skipped.
+
+### Franquicia
+The usual Colombian word for a card brand such as Visa or Mastercard. The brand owner licenses the name, sets the rules and the interchange, and doesn't issue cards or lend.
+
+### Friendly fraud (first-party misuse)
+A cardholder disputes a payment that he or she did make, by mistake or on purpose. Clear merchant names on statements prevent the mistakes. Stored evidence, such as the device and earlier orders, helps against the rest.
+
+### Full-stack volume
+In the reports of Adyen, the share of volume for which it does the whole chain up to acquiring, and not only the gateway. It was 84% in 2025. The rest brings only a part of the fee.
+
+### Grey failure
+A part that is alive according to its health check and too slow or too faulty to be useful. It is often worse than a dead part, because nothing replaces it. Watching completed payments per minute finds it.
+
+### Gridlock (payment system)
+A state in which payments in a gross settlement system wait for each other. Each bank could pay if another paid first, so nothing moves although the total money would be enough. A liquidity-saving mechanism solves it by settling a matching group of payments in the same instant.
+
+### Habeas data
+The constitutional right in Colombia to know, update and correct what databases store about a person. Law 1266 of 2008 applies it to credit data and Law 1581 of 2012 to personal data in general.
+
+### Hardware security module (HSM)
+A tamper-protected device that holds keys and executes a short list of commands with them. Keys never leave it in readable form. A payment HSM knows PIN blocks, card verification values and EMV cryptograms.
+
+### Hosted payment page
+A page for entering payment data that the payment company operates under its own address. The shop sends the customer there or shows the page in a frame. Card numbers never reach the shop's servers, which keeps its PCI DSS effort small.
+
+### Hot account
+An account that so many transactions want to update at once that they mostly wait for each other's row lock. If a commit takes 5 ms, one balance row allows about 200 updates per second. Remedies are entries without a live balance, sharded balances, batches or a single writer.
+
+### IBAN and BIC
+The IBAN (ISO 13616) identifies an account: country, two check digits and the national number, with a fixed length per country. The BIC (ISO 9362) identifies an institution with 8 or 11 characters. Correct check digits show that an IBAN was typed consistently, not that the account exists or who owns it.
+
+### Imputed mortgage rate
+The rate, often 5%, that a bank uses to test whether a borrower could still pay in bad times. It has nothing to do with the rate in the contract. Swiss banks compare interest at this rate, maintenance and repayment with about one third of the gross income.
+
+### Imputed rental value (Eigenmietwert)
+A taxable income that Swiss home owners are treated as earning from living in their own home. In exchange they deduct mortgage interest and maintenance. It is abolished on 1 January 2029, together with most of these deductions.
+
+### Incremental authorisation
+A request that raises the amount of an earlier authorisation, for example at a hotel. It refers to the first one, so that the issuer keeps one hold and not two. According to Stripe it doesn't extend the validity. See G9.3.
+
+### Indirect participant
+An institution that takes part in a payment system but settles through the account of another institution, its sponsor. Its customers notice nothing. Its claim is on the sponsor and not on the central bank.
+
+### Information Office for Consumer Credit (IKO)
+The register demanded by the Swiss Consumer Credit Act. Lenders must query it before each consumer credit and report new contracts and arrears. It isn't the same as ZEK, the lenders' private register with a longer history.
+
+### Instant payment
+A payment whose message is transmitted and whose final funds are available to the payee within seconds, at practically all hours. The term says nothing about how the banks settle: each payment at once, or net in cycles.
+
+### Interchange++ (IC++)
+A price model in which the merchant pays the real interchange, the real scheme fees and a separate margin of the acquirer. The merchant sees each layer and carries the variation. With a blended price the merchant pays one rate and the acquirer carries the variation.
+
+### Interlinking (instant payments)
+Connecting national instant payment systems so that a payment starts in one and ends in the other within seconds. It consists of two domestic payments with a currency provider in between that has money in both systems.
+
+### Interoperability (payments)
+The ability to send and receive payments between customers of different institutions or payment systems, whoever serves each side. It needs common formats, a way to find the payee, and a way to settle. Large networks gain least from it, so it often needs a law or a central bank.
+
+### Issuer processor
+The company whose software answers authorisations for an issuer, manages cards and reads clearing files. It works under contract and doesn't owe the money. If it fails, cards stop, but no balance is lost.
+
+### Just-in-time funding (JIT)
+A card design in which the card itself holds no balance and each purchase is funded at the moment of its authorisation from one shared programme account. Only ledger balances move at that moment; the company's money must already be at the issuing bank. The company's own server may take the decision, within two or three seconds. (G11.5)
+
+### Key block (TR-31)
+An encrypted key together with a header that says what the key may be used for, bound by a MAC. It stops a correct key from being used for a wrong purpose, such as a PIN key for decrypting data.
+
+### Kill switch (payments)
+A prepared control that stops one kind of outgoing payment at once, without a deployment. It is divided by rail, product and customer, so that nobody hesitates to use it. Switching on again needs a second person.
+
+### Large-value payment system
+A system in which banks settle payments one by one, usually on accounts at the central bank and with immediate finality. Examples are T2, Fedwire, SIC and CUD. Clearing houses and card schemes settle their net results in it. The name describes the purpose and isn't a minimum amount.
+
+### Last mile (payments)
+The final domestic step of a cross-border payment, from the paying partner's local money to the recipient's account, wallet or cash. It has its own rail, limits and data rules, which the sender doesn't see. In Colombia, for example, the legal maximum of a low-amount deposit can stop a transfer that was correct everywhere else.
+
+### Launch gap
+The difference between a payment system that works and a company that may, can and should move other people's money. It has six kinds: licence, partners, certification, controls, capital and people. Each missing item is written as a sentence that can become true, with an owner, a proof and a mark: documented, guess or unknown. K3.6 builds the list for four products.
+
+### Ledger-based security (Registerwertrecht)
+A right, for example a bond or a share, that by agreement is entered in a securities ledger and can be used and transferred only there. Swiss law has known it since February 2021 (Code of Obligations, articles 973d to 973i). The holders, and not the issuer, must control the entries.
+
+### Legal entity identifier (LEI)
+A code of 20 characters that identifies a company or fund worldwide. It is defined in ISO 17442, and the last two characters are check digits. It names a legal entity, while a BIC names an institution in payment messages and an IBAN names an account.
+
+### Legal hold
+An order inside a company to stop the planned deletion of certain records, because a court case or an investigation needs them. It has a named reason and an owner, and it must be lifted explicitly.
+
+### Liability shift (cards)
+A scheme rule that moves the loss from fraud to the side that didn't use the better protection. A shop without a chip terminal pays for a counterfeit chip card; an online payment authenticated with 3-D Secure normally puts the loss on the issuer. It covers fraud only, not disputes about goods.
+
+### Local acquiring
+Processing a card payment through a merchant company and an acquirer in the customer's country, so that the issuer sees a domestic payment. It usually brings more approvals and lower fees. The local company must really be the seller; a false merchant location breaks the scheme's rules.
+
+### Low-amount deposit (depósito de bajo monto)
+The legal product behind most Colombian wallets: a demand deposit for natural persons that can be opened with simplified identification. In exchange, neither the balance nor the debits of a calendar month may exceed 210.5 UVT (COP 11,024,727 in 2026). State aid and low-amount loans aren't counted. It is insured like any deposit, and a person may have one per institution.
+
+### LSV+ and BDD
+The Swiss direct debits. With LSV+ the payer may object within 30 days of the notice; BDD is for companies and has no objection. Both end on 30 September 2028 and are followed by eBill Direct Debit.
+
+### Luhn algorithm
+The method for the last digit of a card number. From right to left, every second digit is doubled, all digits are added, and the check digit fills the sum up to a multiple of 10. It finds every single wrong digit and nearly all exchanges of two neighbours, except 0 and 9.
+
+### Maintenance agency and registration authority (ISO)
+An organisation appointed by ISO to keep the living part of a standard: a code list or a register. SIX maintains the currency codes of ISO 4217, and Swift registers BICs and is the registration authority of ISO 20022.
+
+### Margin number (Randziffer, Rz)
+The number of a paragraph in a FINMA circular. A complete reference has year, number and margin number, for example FINMA 2008/3, mn. 18.1.
+
+### Merchant acquirer limited purpose bank (MALPB)
+A special bank charter of the US state of Georgia for merchant acquiring and settlement only, without public deposits. It lets a payment company become a direct member of the card networks and depend less on sponsor banks. Stripe and Checkout.com each have one.
+
+### Merchant advice code (MAC)
+A code that Mastercard adds to some refused authorisations. It tells the merchant what to do next, for example ask for updated card data, wait a stated time, or never try again.
+
+### Merchant cash advance (MCA)
+A sum paid to a merchant now in exchange for a larger, fixed sum from its future sales, delivered as a share of each day (the holdback). The factor rate is the ratio of the two sums and not an interest rate. If the buyer doesn't carry the risk of low sales, a court may treat the contract as a loan.
+
+### Merchant category code (MCC)
+A four-digit code for a merchant's main activity, based on ISO 18245 and assigned by the acquirer. Schemes use it for interchange, issuers for blocks and rewards, acquirers for risk rules.
+
+### Merchant float
+Money that an acquirer has received from the card schemes and that isn't due to the merchants yet. It is held in segregated accounts and has an equal debt to merchants against it. Under a sponsor bank this money appears in the bank's books and not in the processor's.
+
+### Merchant funding
+The payment from the acquirer or payment company to the merchant, also called payout. It follows their contract and is separate from the settlement between the banks, although many people call both "settlement". See G9.5.
+
+### Merchant of record (MoR)
+The company that is the seller towards the customer in a card payment. It owes the invoice, the sales tax and the refund, and its name is on the card statement. The real producer is its supplier or principal.
+
+### Merchant service charge (MSC, MDR)
+Everything a merchant pays for a card sale, also called merchant discount rate. It consists of interchange for the issuer, scheme fees for the network and the acquirer's margin. Only the last part can really be negotiated.
+
+### Merchant underwriting
+The acquirer's decision whether to accept a merchant and on which terms. It is a credit decision, because the acquirer pays the chargebacks if the merchant closes. The main figure is the exposure: daily sales times the days between payment and delivery.
+
+### Merchant-initiated transaction (MIT)
+A card payment that the merchant starts under an earlier agreement, while the customer isn't present, for example a monthly subscription. Nobody can authenticate at that moment. So the message carries the reason and a reference to the first payment, in which the customer took part.
+
+### Merchant-presented and customer-presented QR code (MPM, CPM)
+In the merchant-presented mode the shop shows the code and the customer's app sends the order. In the customer-presented mode the phone shows a short-lived code and the shop asks for the money, as with a card. The first behaves like a push payment, the second like a pull payment.
+
+### Message type indicator (MTI)
+The four digits at the beginning of an ISO 8583 message. They give the edition, the class, the function and the sender: `0100` is an authorisation request, `0420` a reversal advice. R2 has the tables.
+
+### Method profile
+A data record that describes how a payment method behaves: when it is approved, when the money arrives, which account holds the claim until then, and how the payment can come back. It lets one ledger serve cards, bank transfers and instant payments with the same debt to the shop.
+
+### Money laundering
+Hiding or disguising where the proceeds of a crime come from, so that they can be used as if they were legal. The crime behind the money is called the predicate offence. The payments themselves look correct and all books balance, so only a comparison with the customer's profile and outside facts reveals it.
+
+### Money mule
+A person whose account receives stolen money and passes it on, knowingly or not. Typical signs are a new account, many unknown senders and an outflow within minutes.
+
+### MROS (Money Laundering Reporting Office Switzerland)
+The Swiss financial intelligence unit, part of the federal police office. Banks and payment companies send it reports about suspicious customers through the system goAML, and it passes cases to prosecutors. It supervises nobody.
+
+### Multibanking (Switzerland)
+A bank's app shows the customer's accounts at other banks. For private customers it started in November 2025 on the platform bLink, mostly for reading only. No law obliges banks to take part.
+
+### Neobank
+A bank or bank-like app without branches, built for the phone. The word isn't a legal term: some have a banking licence and lend out deposits, others are e-money companies or apps in front of a partner bank. (G20.4)
+
+### Net debit cap
+A limit on how much a bank may owe in a clearing cycle that settles net. A payment that would push the bank's net position below the limit waits for a later cycle or is refused. If the cap equals a deposit that the bank has placed, the cycle can settle even when the bank fails.
+
+### Net revenue retention (NRR)
+The recurring revenue from last year's customers today, including growth, reductions and losses, divided by their revenue a year ago. Above 100% the existing customers grow faster than others leave. Gross retention is the same without counting growth. (G20.3)
+
+### Netting
+Offsetting obligations so that only the difference is paid. Bilateral netting does it for each pair of banks, multilateral netting for all members together, and the net positions always sum to zero. It saves liquidity and creates credit between the banks until the net amounts are settled.
+
+### Network token (EMV payment token)
+A substitute card number issued by the scheme's token service, valid only for one merchant or one device. The issuer can put a new card behind it, so it survives a replacement. A PSP token, in contrast, is an id in one payment company's vault.
+
+### Nostro and vostro account
+Two names for one account that a bank holds at another bank. The owner of the money calls it nostro ("ours") and books an asset. The bank that keeps the account calls it vostro ("yours") and books a liability. The daily comparison of the own record with the other bank's statement is called nostro reconciliation.
+
+### Operating effectiveness
+The answer to the question whether a control really worked during a whole period. Design effectiveness asks only whether it could reach its objective. To test operation, the list of expected runs must come from an independent source such as the calendar, because a missing run isn't in the list of runs.
+
+### Oversight (of payment systems)
+The task, usually of a central bank, of checking that shared payment systems are safe and efficient and of asking for changes. Supervision looks at one company; oversight looks at a system and everybody who depends on it.
+
+### Own funds
+The company's own money that a payment or e-money institution must keep, as a minimum or as a share of payment volume or balances. It absorbs losses. It isn't customers' money and is never part of the safeguarded pool.
+
+### Partial approval
+The issuer approves less than the requested amount, usually with response code `10`. The merchant collects the rest in another way or reverses the approved part. Treating it as a full approval gives goods away, treating it as a refusal leaves a hold behind. See G9.3.
+
+### Participant without accounts (Bre-B)
+A member of a Colombian instant payment system that offers no deposit accounts to customers, for example a company that collects for shops. Its keys point to accounts that it holds itself at an institution, so it is the payee and the shop is its creditor until the payout.
+
+### Path dependence
+The effect that earlier decisions make some later choices cheap and others expensive. Payment systems show it strongly: Switzerland had a gross interbank rail since 1987 and only needed a better invoice form, while Colombia had several closed instant systems and needed a bridge between them. In a comparison it explains why two countries solve the same problem differently.
+
+### Payment account reference (PAR)
+One constant value for all numbers that belong to the same card account: plastic, phone, watch, stored cards. It serves to recognise a card for limits, fares or loyalty, and can't be used to pay.
+
+### Payment attempt
+One try to pay an order with one method. An order can have many attempts, but at most one may be live, which means open or paid. A second real payment is stored, booked as money to be returned, and refunded.
+
+### Payment facilitator (payfac)
+A company that signs small merchants in its own name and brings them under its contract with an acquirer. It checks them, usually receives and pays out their money, and answers first for their chargebacks. In several countries it is called an aggregator.
+
+### Payment hub
+A system between a bank's channels and core on one side and the payment systems on the other. It takes orders in one internal format, checks them, chooses the rail and keeps the state of each payment. It never changes the rail while the outcome is unknown. See G16.4.
+
+### Payment initiation service provider (PISP)
+A company that sends a transfer order to the customer's bank with the customer's consent, for example after a click in a web shop. The bank authenticates the customer, decides and executes. The provider never holds the money.
+
+### Payment instrument institution (Zahlungsmittelinstitut)
+A Swiss licence proposed in October 2025 to replace the fintech licence. It would have no limit on customers' funds, separate them in a bankruptcy and allow the issue of a stablecoin. It isn't law. It isn't the same as a payment institution in the EU.
+
+### Payment intent
+An object in a payment API that represents the merchant's intention to collect one amount for one order. It lives through several states and can contain several attempts, of which only one may be alive. The order counts as paid when its intent is paid.
+
+### Payment key (llave)
+An alias in Bre-B that stands for exactly one account: identity document, mobile number, e-mail, an alphanumeric code starting with @, or a merchant code. It is needed to receive, not to send. Changing it moves no money.
+
+### Payment orchestration
+A software layer that connects one merchant to several payment providers, chooses a route for each payment and unifies the results. The merchant keeps its own contract with each acquirer and is paid by each of them directly. It normally doesn't touch the money.
+
+### Payment reference
+A code that identifies what a payment is for, such as an invoice number with a check digit. The payee creates it, the payer sends it back, and it must arrive unchanged so that software can close the right invoice. Bre-B added it to its rules in November 2026 as *Referencia de Pago*.
+
+### Payment scheme and payment rail
+A scheme is the set of rules that payment providers have agreed on, such as SEPA Instant Credit Transfer. A rail is the system that clears and settles the payments between them, such as TIPS. One scheme can run on several rails.
+
+### Payment slip (IS, ISR)
+The printed form at the bottom of Swiss invoices before the QR-bill. The red slip (IS) carried free text, the orange one (ISR; German *ESR*, French *BVR*) a numeric reference that a program could match. Both ended on 30 September 2022.
+
+### Payment transparency (FATF Recommendation 16)
+The rule that information about payer and payee must accompany a payment through the whole chain. For crypto-assets it is called the travel rule. It was revised in June 2025, and countries are expected to apply the new version by the end of 2030.
+
+### Payment versus payment (PvP)
+A settlement mechanism for currency trades in which one currency is transferred finally if and only if the other one is, too. It removes the risk of losing the full amount, but not the risk of needing the currency elsewhere at a worse price. CLS is the best-known example.
+
+### Payout advance (anticipo)
+Own money that a payment company pays to merchants before the acquirer's funding has arrived. It is a loan, so it needs its own booking and an approved limit. Using other merchants' money instead is a misuse of customer funds.
+
+### PIN block
+A fixed format that mixes a PIN with the card number or random data before encryption, so that equal PINs give different ciphertexts. ISO 9564 defines formats 0 to 4; format 4 uses AES. It may not be stored after the authorisation, not even encrypted.
+
+### Pivot (saga)
+The step of a multi-step process after which there is no way back, usually the payment itself. Steps before it can be compensated. Steps after it must be repeatable until they succeed.
+
+### Planted error
+A mistake that a test puts into data on purpose, with the truth stored separately, in order to measure whether a control finds it. The share of planted errors found says more about a reconciliation than its match rate. Planted errors belong into copies, never into production data.
+
+### Pooled account (omnibus account)
+One bank account that holds the money of many customers of a wallet or payment company. The bank knows only the total; the company's ledger says who owns which part, so that ledger is the proof of ownership. In the United States it is often called an FBO ("for benefit of") account. See G14.8.
+
+### Pre-arbitration
+A stage of a card dispute after the merchant's defence. The parties still disagree, and one side offers the other a last chance to accept before the scheme decides in arbitration. Names and order differ by scheme and by type of dispute.
+
+### Prefunding (payments)
+Money that a participant places in a settlement account before its customers pay. It limits or removes credit risk between the participants, and it can run out: then payments are refused although the customers have money.
+
+### Prenotification
+A test entry with the value zero in a batch clearing system. It announces a future debit or credit and lets the receiving bank check account and identity number. In Colombia it is obligatory before the first direct debit.
+
+### Presentment
+The moment when a claim is laid before the paying side with the demand to pay: a cheque or its image at the drawer's bank, or a card sale at the issuer. Until then the paying bank may know nothing about a cheque.
+
+### Presentment and settlement currency
+The presentment currency is the one in which the customer pays; the settlement currency is the one in which the acquirer pays the merchant. If they are equal (like-for-like settlement), nobody converts. If not, the merchant pays a margin on sales and again on refunds.
+
+### Price Supervisor
+The Swiss authority (*Preisüberwacher*) that examines prices of companies with market power under the Price Supervision Act. It has an agreement with the acquirer Worldline on debit-card fees until 30 September 2027.
+
+### Principles for Financial Market Infrastructures (PFMI)
+The 24 principles of 2012 by the central banks' payment committee (CPMI) and the securities regulators (IOSCO) for payment, clearing and settlement systems. Among other things they ask for clear finality, settlement in central-bank money where practical, and recovery designed for two hours.
+
+### Provisioning (card token)
+Adding a card to a phone, watch or shop as a token. The issuer accepts, refuses, or first verifies the cardholder, which the industry calls the green, red and yellow path. A mistake here gives a criminal a carrier that works in every shop.
+
+### Prudential and conduct supervision
+Prudential supervision asks whether a company will still be able to pay everybody: capital, liquidity, risk management. Conduct supervision asks whether it treats customers and markets fairly: prices, information, complaints. Some countries put both in one authority, others separate them ("twin peaks").
+
+### PSE (Pagos Seguros en Línea)
+A payment button of ACH Colombia for web shops and bills. The customer chooses the own bank and authorises the payment there, and the shop gets a confirmation at once. The money follows in the cycles of the clearing house, so PSE is an interface and not an instant rail.
+
+### Push and pull payments
+In a push payment the payer orders its own bank to send money, as in a transfer. In a pull payment the payee collects the money with the payer's permission, as with cards and direct debits. The money flows in the same direction; the first message starts on the opposite side.
+
+### R-transactions (SEPA)
+The common name for the exception messages of the SEPA schemes. For direct debits they include reject, refusal, return, refund and reversal. They differ in who acts, whether settlement has already happened, and which deadline applies.
+
+### Rate guarantee (currency exchange)
+A promise to exchange at a fixed rate for some hours. It is a free option for the customer, who can let it expire if the market moves in the customer's favour. Hedging makes its cost predictable, but doesn't make it smaller.
+
+### Recognised self-regulation (minimum standard, Switzerland)
+Rules written by an industry association that the supervisor FINMA has declared a minimum standard. From then on they bind the whole sector, also companies that aren't members. Examples are the mortgage rules and the due-diligence agreement of the Swiss Bankers Association.
+
+### Recourse (payments)
+The right or procedure by which a payer can get money back after the payment, such as a direct-debit refund or a card chargeback. It creates a new payment in the other direction. Whoever collects for a merchant carries credit risk while recourse is open.
+
+### Reference architecture
+A general design with named parts and responsibilities, used to compare a real system with it. It doesn't describe a particular company, and its parts are responsibilities, not necessarily separate services.
+
+### Register of unsupervised acquirers (RANV)
+The list of companies that may act as card acquirers in Colombia without being supervised as a financial institution. The Superintendencia Financiera keeps it and checks legal form, capital and the separation of merchants' funds. Supervised institutions that acquire aren't in it.
+
+### Regulatory perimeter
+The border between activities that need a licence and activities that are free. The activity decides, not the technology or the company's name. A quick warning sign is a liability to customers on your balance sheet for money they gave you to keep or pass on.
+
+### Regulatory sandbox (Switzerland)
+A company may hold deposits of up to CHF 1 million in total without a licence. It may not do interest-margin business, and it must tell each customer before the deposit that FINMA doesn't supervise it and that no deposit insurance exists.
+
+### Regulatory test space (espacio controlado de prueba)
+The Colombian regulatory sandbox. A certificate allows a company to test an innovative financial product with relaxed rules and limits, for at most two years. It ends with a licence, a changed project or an orderly end. The supervisor's own programme, laArenera, can relax only the supervisor's instructions.
+
+### Reject and return (payments)
+A reject refuses a payment before settlement, so no money has moved between the banks. A return comes after settlement, for example because the account is closed, and is a second payment in the other direction with a reason code and the original reference.
+
+### Relative market power
+In Swiss competition law, a company has it if a particular customer or supplier has no reasonable alternative to it, even if it doesn't dominate the whole market. Abuse of the position can be forbidden. Retailers use the term in their complaint about TWINT's fees.
+
+### Relay attack (contactless)
+Transporting the live radio dialogue between a distant card and a terminal. Nothing is copied: the cryptogram is genuine, but it proves the presence of the card and not its distance. Limits, timing checks and unlocking on the phone contain it.
+
+### Remittance corridor
+A pair of sending and receiving country in one direction, such as Switzerland to Kenya. Prices, partners, laws and customers differ by corridor, and also between the two directions.
+
+### Reorganisation (blockchain)
+The replacement of the newest blocks of a chain by another valid version. A payment that was visible can disappear through it. For this reason a receiver books only after finality or after a number of confirmations.
+
+### Request to pay (RTP, SRTP)
+A structured message with which a payee asks a payer for a payment, including amount, account and reference. The payer accepts or refuses, and the payment itself is then a normal transfer. Acceptance is the payer's statement, not a guarantee by the bank. In the United States "RTP" is also the name of an instant payment network, which is something else.
+
+### Reserva bancaria
+The Colombian duty of supervised institutions to keep customers' information confidential. The open-finance decree confirms it for all data whose sharing the customer hasn't expressly authorised. The Swiss counterpart, article 47 of the Banking Act, is a criminal provision that also binds suppliers.
+
+### Responsable and encargado (Colombian data law)
+The *responsable* decides why and how personal data is processed, like the controller in Europe. The *encargado* processes it on somebody else's behalf, like the processor. One company can be both for different data sets.
+
+### Response code (card payments)
+The two characters in field 39 of an ISO 8583 response that say whether a card payment is approved and, if not, why. `00` is approved, `51` no funds. The same code can mean different things in two networks, so the key is network and code.
+
+### Retention schedule
+A table that gives each category of data a purpose, a legal basis, the event that starts the clock, and an end date. It decides what is deleted at once, what is only restricted, and when it goes. It replaces the question "do we delete the customer?".
+
+### Retracto
+The right of a Colombian consumer to withdraw from a sale at a distance without a reason, within five business days of delivery. It is a claim against the seller, not against the bank or the card scheme.
+
+### Reversal marker
+A note that a receiver stores when a reversal arrives for a request it has never seen. If the delayed original comes later, the receiver finds the marker and refuses it. Without the marker, the original would create a hold that nobody releases.
+
+### Reverse shadow
+The phase after a switch in which the new system decides and keeps feeding the old one. The old books stay correct, so the way back remains open until the feed is stopped.
+
+### Reversión del pago
+A right of consumers in Colombia (article 51 of Law 1480 of 2011) to get the money of a purchase at a distance back through the payment chain. It covers any electronic instrument and five reasons: fraud, not requested, not received, not as ordered, defective. The customer must complain to the shop and notify the issuer within five business days. It isn't the chargeback, which is a right between members of a card scheme.
+
+### Rolling reserve
+A percentage of each day's sales that an acquirer holds back and releases after a fixed time, as security for later disputes and refunds. In the acquirer's books it is a liability to the merchant, not income. See G9.5.
+
+### Safeguarding (customer funds)
+The duty of a payment or e-money company to keep customer money apart from its own, so that it can be returned if the company fails. In the ledger it is a daily check: money held in safeguarding accounts must cover everything owed to customers. A balanced ledger alone doesn't prove it.
+
+### Sanctions screening
+Comparing customers, owners and payments with lists of persons, companies, ships and places with which dealings are prohibited. It is a prohibition and not a question of risk, so it applies to every amount. Existing customers are compared again whenever a list changes.
+
+### SARLAFT and SAGRILAFT
+Two Colombian systems against money laundering. SARLAFT binds institutions that the Superintendencia Financiera supervises. SAGRILAFT binds companies above certain sizes under the Superintendencia de Sociedades, which joined it with its ethics programme in one system in July 2026.
+
+### SEBRA (Servicios Electrónicos del Banco de la República)
+The secured electronic entrance to the systems of Colombia's central bank: network, portal, users and certificates. Institutions use it to reach the CUD, CENIT and other services. It isn't a payment system, and no money moves in it.
+
+### SEDPE (sociedad especializada en depósitos y pagos electrónicos)
+A Colombian financial institution that may only take electronic deposits and make payments with them. It is supervised by the Superintendencia Financiera and its deposits are insured by Fogafín. It may not lend its customers' money.
+
+### Segmentation (anti-money laundering)
+Dividing customers, products, channels and places into groups that are similar inside and different from each other, using real data. It makes "unusual" measurable, because each operation is compared with its own group and not with one limit for everybody.
+
+### Self-assessment questionnaire (SAQ)
+A form with which smaller merchants confirm that they meet PCI DSS. Which form applies depends on the design of the checkout: SAQ A for fully outsourced pages, SAQ A-EP for own forms that send data directly to the provider, SAQ D when card data reaches the merchant's servers. The acquirer decides what it accepts.
+
+### Self-regulatory organisation (SRO, Switzerland)
+A private organisation, recognised by FINMA, that supervises whether financial intermediaries without a FINMA licence respect the Anti-Money Laundering Act. Membership isn't a licence to take deposits.
+
+### Sender-constrained token
+An access token that works only together with the key of the client for which it was issued, by mutual TLS or by a signature on each request (DPoP). A stolen token alone is useless, unlike a bearer token, which serves whoever holds it.
+
+### Settlement account (Abwicklungskonto, Switzerland)
+An exception from the Swiss definition of a deposit: a balance without interest that serves only to carry out a customer's transactions. FINMA expects the money to move on, as a rule within 60 days. Money that stays becomes a deposit.
+
+### Settlement asset
+What the participants of a payment system use to discharge their debts to each other: usually balances at the central bank, sometimes balances at a commercial bank. Customers don't see it, but it decides which institution the participants depend on while they settle. See G1.8 and G5.5.
+
+### Settlement finality
+The legally defined moment from which a completed transfer can't be undone, not even in the bankruptcy of a participant. It is fixed by law and by the rules of the settlement system, not by a database commit. Money can still come back later, but only through a new payment.
+
+### Settlement ledger
+The record of payment batches with partners: what an acquirer, scheme or bank says it will pay, for which payments, minus which fees, and which bank credit paid it. It connects one bank line with many single payments.
+
+### Settlement report
+The acquirer's list of the sales, refunds, disputes and fees that make up one payment to its customer, with a batch number. It is the bridge between the single payments in the ledger and the one amount on the bank statement. Compare it gross with gross on one side, and net with the bank credit on the other.
+
+### Shadow run (parallel run)
+A new calculation gets the same real inputs as the old one, and its results are compared and never used. Each difference is classified, and the new code takes over when no unexplained difference is left. It works for calculations, not for actions such as sending a payment.
+
+### Sight deposit account (SNB)
+The basic account of a bank at the Swiss National Bank. At the start of the clearing day its balance moves to the bank's settlement account in SIC, and in the evening it returns. The money for instant payments lies permanently on a separate settlement account.
+
+### Simulated clock
+A clock object that a test moves forward itself, instead of reading the computer's time. A weekend passes in milliseconds, and the same test always gives the same result. All components of the test must use the same clock.
+
+### Social security form (PILA)
+The *Planilla Integrada de Liquidación de Aportes*, one electronic form with which Colombian employers pay health, pension, accident insurance and family fund contributions. An information operator splits it into money and files for each fund. The control is that both totals agree.
+
+### Soft decline
+A refusal by the issuer that can be repaired. Most often it means "repeat this payment with strong authentication" (Visa code 1A, Mastercard code 65). The right answer is one new attempt with a 3-D Secure challenge.
+
+### Soft law
+Rules without legal force that are followed because ignoring them is expensive. The standards of the Basel Committee and the FATF Recommendations are examples: they bind a company only after its country has put them into national law. Lesson G19.6.
+
+### SPBVI and EASPBVI
+An SPBVI (*sistema de pago de bajo valor inmediato*) is a Colombian instant payment system for retail payments, such as Transfiya or Entrecuentas. The EASPBVI is the company that runs it. It connects participants, keeps a federated directory and clears orders, but holds no money.
+
+### SR number
+The number of a federal rule in the systematic collection of Swiss law, for example 955.0 for the Anti-Money Laundering Act. It stays the same when the text changes, so a quotation also needs a date. The texts are on Fedlex. The English versions have no legal force.
+
+### Stablecoin
+A token on a blockchain that aims at a fixed value, usually one unit of a currency. The common type is a debt of a private issuer who holds bank deposits and short bonds as a reserve. The market price can differ from the redemption value, and the issuer normally keeps the interest.
+
+### Staged wallet
+A wallet that splits a purchase into two payments: it charges the customer's card or account, and it pays the merchant itself. For the card scheme the wallet company is the merchant, so chargebacks hit it first. A pass-through wallet only presents somebody else's card, and a stored-value wallet holds a balance.
+
+### Stand-in processing
+The card scheme answers an authorisation in the issuer's name when the issuer doesn't respond in time. It uses limits that the issuer agreed to in advance and reports the result later with an advice. The issuer carries the risk of these approvals. See G9.1.
+
+### Standing order
+An instruction by a payer to its bank to pay a fixed amount to the same payee on regular dates. The payer's bank stores the plan, and only the payer can change it. It is a push payment, unlike a direct debit.
+
+### State machine (payment)
+A list of the states a payment can be in and of the allowed transitions between them. Everything that isn't in the list is ignored as a repetition or treated as a contradiction. Each transition carries its posting, and both are committed together.
+
+### Straight-through processing (STP)
+Processing of a payment from order to final state without a person touching it. The STP rate is the share of payments for which this works; the rest are manual cases. See G16.4.
+
+### Structuring
+Splitting an amount into several parts so that each stays below a limit for checks or reports. A single payment shows nothing. It becomes visible as a sum over a time window and over connected persons. In several countries it is an offence in itself.
+
+### Sub-account (marketplace)
+The file and running balance of one seller at a payment provider, opened through a platform; also called connected account. It isn't a bank account. The provider owes the seller directly, so the platform doesn't hold the seller's money.
+
+### Submission (of card sales)
+The delivery of a terminal's finished sales to the acquirer, usually once a day. It turns approved payments into claims that can be cleared. An approved sale that is never submitted is never paid.
+
+### Supervisory category (FINMA)
+One of five classes into which FINMA sorts banks, by total assets, assets under management, privileged deposits and required capital. A bank belongs to the highest category in which it reaches at least three of the four thresholds. Category 1 has the closest supervision.
+
+### Swiss Payment Standards (SPS)
+The Swiss rules for ISO 20022 messages between customers and banks, published by SIX with a yearly release. They say which fields are required in `pain.001`, `pain.002` and the `camt` reports, and how the bank recognises a domestic, SEPA or foreign payment.
+
+### System operator (EASPBV)
+In Colombia the *entidad administradora de sistema de pago de bajo valor*: the supervised company that clears and settles retail payments between institutions. Nobody else may run this activity as a payment system. Since Decree 1692 of 2020 it may process for acquirers and issuers, but it may not be one of them.
+
+### System trace audit number (STAN)
+A six-digit number that the sender gives to each ISO 8583 message (field 11). The response repeats it, so the sender finds the open request. It restarts, so it is unique only together with the time and the acquirer or terminal.
+
+### Tag, length, value (TLV)
+A way to pack fields into one text or byte string: first the number of the field, then its length, then its content. A reader can skip fields that it doesn't know. EMV chip data, ISO 8583 private fields and EMVCo payment QR codes use it (R5).
+
+### Take rate
+Revenue of a payment company divided by the payment volume. The number depends on whether revenue is taken before or after interchange and scheme fees, so "gross" or "net" must be said with it. A falling take rate can come from the mix of customers without any price change. (G20.1)
+
+### Terminal verification results (TVR)
+Five bytes in which a payment terminal records everything unusual about a chip payment, one bit per fact: expired application, PIN entered online, amount over the floor limit. The TVR states facts. The action codes of issuer and acquirer turn them into a decision.
+
+### Third-party acquiring (Wirecard)
+The name Wirecard used for sales that partner companies were said to process in its place, against a commission. The commissions were said to lie in trust accounts in Asia. No reliable confirmation of this money was found, and the company became insolvent in June 2020.
+
+### Three lines (risk management)
+A division of work for controls. The first line does the business and runs the controls, the second (risk, compliance) sets rules and checks the first, and the third (internal audit) checks both independently and reports to the board.
+
+### Time mark (marca de tiempo)
+A time with milliseconds that each party of a Bre-B order adds to the message at a defined point, under a fixed name such as `T110` (the customer has confirmed) or `T140` (the customer has been told). The marks show in whose hands the seconds were spent. The 20-second target runs from `T110` to `T140`.
+
+### Timing difference
+A difference between two records with a known reason and an expected end, for example a payout after the bank's cut-off that appears on the next statement. If the expected day passes without the entry, it becomes a real break.
+
+### Tipping off
+Telling a customer that a suspicious activity report was or will be filed about them. Many countries forbid it. Support tools, app messages and data exports must therefore hide the existence of a case.
+
+### Tokenised deposit
+An ordinary claim on a commercial bank, recorded on a shared programmable ledger. The debtor is the bank, as with every deposit. It differs from a stablecoin (private issuer) and from a central-bank digital currency (central bank).
+
+### Tolerance for disruption
+The largest failure of a critical service that a company is willing to accept in a severe but plausible case, as a time, a number of customers or an amount of damage. The board approves it. It belongs to the service, while a recovery time objective (RTO) belongs to one system. In the United Kingdom it is called impact tolerance.
+
+### Traffic Light Protocol (TLP)
+An international convention for labels on security information. The colour says how far the receiver may pass a message on, from red (only the named persons) to clear (public). Colombian supervised institutions use it in incident reports.
+
+### Training-serving skew
+A difference between how a model's input value is calculated for training and how it is calculated in live operation. The model then decides on numbers with another meaning. One shared definition, or training on logged live values, prevents it.
+
+### Transaction monitoring
+The continuous comparison of payments with rules, models and the customer's profile, in order to find behaviour that needs an explanation. It creates alerts, which are grouped into cases for a person. Its first control is completeness: every transaction in the ledger must have reached it.
+
+### Transaction risk analysis exemption (TRA)
+A European exemption from strong customer authentication for low-risk payments. A provider may use it up to 100, 250 or 500 euros, depending on its own fraud rate for remote card payments. If the acquirer's side asks for it, a loss from fraud normally stays with the merchant.
+
+### Transactor and revolver
+Two kinds of credit card customers. A transactor pays the full statement each month and uses the card as a means of payment. A revolver carries a balance and pays interest. The mix of the two decides the profit of a card portfolio. (G11.4, G11.6)
+
+### Transparency register (Switzerland)
+A federal register of the beneficial owners of companies, in force since 1 October 2026 with transition periods. Authorities and persons with duties under the Anti-Money Laundering Act can read it, the public can't. Intermediaries must report lasting differences within 30 days.
+
+### Trapped cash
+Money that a company has collected in a country and can't take out quickly, because of limits, permits or missing currency. It loses value if the local currency falls. Payment companies watch its amount and its age per country, and reduce it with local payouts where the law allows.
+
+### Travel rule
+The duty of crypto service providers to send the names of payer and payee along with a transfer. The blockchain carries only addresses, so the data travel through a separate channel. In the EU it applies since 30 December 2024.
+
+### TWINT
+Swiss mobile payment scheme and app, owned by banks together with SIX and Worldline. In the bank versions the app reaches the user's bank account; in the prepaid version the user has a credit at TWINT AG. Shops accept it through an acquirer or a payment service provider.
+
+### Two-sided market
+A market in which one company brings together two groups that need each other, such as cardholders and merchants. The number of transactions depends on how the price is divided between the groups, not only on its total. Interchange is the tool that divides the price in card networks.
+
+### Ultimate debtor
+The person or company that owes an invoice, when somebody else's account pays it. The *debtor* is always the holder of the account that is debited, and the bank fills it in. On a Swiss QR-bill only the ultimate debtor can be named. It is also how a person who pays in cash at a post counter appears in the message.
+
+### Unidad de Valor Básico (UVB)
+A Colombian unit of account for amounts in rules. The finance ministry publishes its value before 1 January of each year. For 2026 it is COP 12,110, so the maximum of 1,000 UVB per Bre-B order is COP 12,110,000. Code should store the limit in UVB and the value with its year.
+
+### Uniform salary declaration (ELM)
+The Swiss standard, published by the association Swissdec, with which payroll programs send salary data to compensation offices, insurers and tax offices. It carries information only. The salaries themselves are paid with a separate payment order to the bank.
+
+### Unique End-to-end Transaction Reference (UETR)
+One identifier for a payment through all banks of a chain, in the format of a UUID version 4. The first bank creates it, and nobody may change it. It is used for tracking and for matching a customer payment with its cover.
+
+### Usage guideline (ISO 20022)
+A narrower version of a published ISO 20022 message, written by a community such as Swift users (CBPR+), the SEPA schemes or the Swiss banks. It says which optional elements are mandatory or forbidden, how long texts may be and which codes are allowed. A connection is specified by message, version and guideline together.
+
+### UVT (Unidad de Valor Tributario)
+A Colombian unit of account that the tax office revalues every year: COP 52,374 in 2026. Limits for low-amount deposits, tax allowances and withholdings are expressed in it. It isn't the UVB, which limits Bre-B orders. Store the unit and the year, never only the peso amount.
+
+### Validation portal (SIX)
+A free website that checks Swiss payment files (`pain.001`) and QR codes against the published guidelines. It answers with a `pain.002` and a report of errors and notes. Only artificial test data may be uploaded, and a bank can still refuse a file that passed.
+
+### Verification of payee
+A check before a transfer in which the payer's provider asks the payee's provider whether the name belongs to the IBAN. Providers in the euro area have had to offer it since 9 October 2025. It protects against invoices with a swapped account number.
+
+### Version token
+A number that grows with each change of an account and is returned with every write. The client sends back the highest one it has seen, and the server never answers from a copy that is older. Customers then always see their own payments.
+
+### Vested benefits account (Freizügigkeitskonto)
+A Swiss account that keeps the money of the second pension pillar when a person leaves an employer and has no new pension fund. It is locked like the pension itself. In a bank failure it is preferential up to CHF 100,000, but not covered by deposit insurance.
+
+### Virtual account number (virtual IBAN)
+A normal-looking account number that a bank assigns to a company so that incoming payments land in one pooled account with a label. It identifies the payer or customer. It isn't an account of its own. See G14.8.
+
+### Virtual IBAN
+An account number that only leads to another account and holds no money itself. A foreign provider can offer its customers a virtual IBAN of a Swiss bank. Then the customer has no contract with the Swiss bank and no Swiss deposit insurance.
+
+### Voluntary return
+A new payment in the opposite direction, made because the payee agrees that the first one was a mistake. In Bre-B the payee's silence counts as a refusal. The first payment stays in the books.
+
+### Wait file (SIC)
+The queue of payments that the paying bank can't cover yet. They are settled by priority and order of arrival, some against a waiting payment in the other direction. What still waits at the end of the clearing day is deleted. The instant service has no such queue.
+
+### Watermark (stream processing)
+A statement of a stream processor that all events up to a certain event time are believed to have arrived. Results for older windows can then be treated as final, and events that arrive afterwards are late and need their own rule.
+
+### Web skimming
+An attack in which foreign script code on a shop's page copies the card data that customers type, or replaces the real form with a false one. Defences are few scripts, a content security policy, and an alarm when the delivered page changes.

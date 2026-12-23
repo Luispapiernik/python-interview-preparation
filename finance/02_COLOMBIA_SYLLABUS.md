@@ -42,7 +42,7 @@
 | C2.9 | Bilateral arrangements outside the systems, and why regulators worry | A | G5.5 |
 | C2.10 | One transfer over four routes: same bank, ACH, PSE, Bre-B. Minutes, messages, accounts | A | G5.9, C3.5 |
 
-**Watch:** a draft decree on low-value payments (bilateral schemes, a National Payments Council, acquiring by cooperatives) was published by URF. No issued version was found.
+**Watch:** Decree 1069 of 15 October 2025 is being phased in until 2028 (bilateral schemes, National Payments Council, duty to offer immediate transfers, minimum availability).
 
 ### C3 · Bre-B
 
@@ -65,7 +65,7 @@
 | C3.13 | Compared with PSE, Transfiya, ACH, cards, and with Pix and SIC Instant Payments | A | G6.8, G5.9 |
 | C3.14 | Who earns what: fees between systems, participants and merchants | A | G20.1 |
 
-**Watch:** the start of two more systems, Gou Payments (Grupo Aval) and Drixi (central bank), was planned for 2026 and couldn't be confirmed. The transition dates in annex 7 of the new circular must be read before writing C3.10. **Project B8 and country project B11.**
+**Watch:** the start of Drixi, the central bank's own system, was planned for 2026 and couldn't be confirmed. Gou Payments (Grupo Aval) started in May 2026. The transition dates of the circular of 20 November 2026 run through 2027 (C3.10). **Project B8 and country project B11.**
 
 ### C4 · Card payments
 
@@ -86,7 +86,7 @@
 | C4.13 | Wompi, ePayco, PayU, Mercado Pago and others: who is acquirer and who is aggregator, with the same grid for each | A | G13.11, C4.5 |
 | C4.14 | Accepting payments online in Colombia: card, PSE, Bre-B, cash vouchers in one checkout | A | G12.5, C2.5 |
 
-**Watch:** on 22 December 2026 the register of unsupervised acquirers listed twelve companies: ten active (among them Kushki, Nuvei and Worldpay), one being renewed, one cancelled. Wompi, ePayco, PayU, Mercado Pago and Bold.Co S.A.S. are not in it, so C4.13 must find out through which acquirer each one works.
+**Watch:** on 22 December 2026 the register of unsupervised acquirers listed twelve companies: ten active (among them Kushki, Nuvei and Worldpay), one being renewed, one cancelled. Wompi, ePayco, PayU, Mercado Pago and Bold.Co S.A.S. are not in it. C4.13 shows what is public about the acquirers behind them.
 
 **Bold rule.** These two lessons use only what Bold publishes. Nothing you know from working there goes into a public repository: no internal names, volumes, diagrams, vendors or incidents.
 
@@ -102,7 +102,7 @@
 | C5.6 | Wallets on a SEDPE licence and other non-bank wallets | A | G18.10 |
 | C5.7 | Where the money is: one QR sale in a closed wallet, in Bre-B and on a card rail | F | G2.5, C4.7 |
 
-**Watch:** Nequi's separation was announced for 1 September 2026; press and Nequi's help pages agree on the plan, completion wasn't confirmed.
+**Watch:** Nequi has been a financing company of its own since 1 September 2026; its terms and limits are still changing.
 
 ### C6 · Banking and financial products
 
@@ -123,7 +123,7 @@
 | Id | Lesson | Level | Builds on |
 |---|---|---|---|
 | C7.1 | The hierarchy: law, financial statute, Decree 2555 of 2010, circulars, central-bank resolutions | F | G4.1, C1.1 |
-| C7.2 | Payment regulation: Decrees 1692 of 2020 and 1297 of 2022, and the pending draft | F | C1.8 |
+| C7.2 | Payment regulation: Decrees 1692 of 2020, 1297 of 2022 and 1069 of 2025 | F | C1.8 |
 | C7.3 | SARLAFT: the anti-money-laundering system of supervised entities, and who falls under SAGRILAFT instead | F | G18.2 |
 | C7.4 | Digital customer identification in practice | A | G18.1 |
 | C7.5 | Consumer protection: financial consumer, statute of the consumer, ombudsman, complaints | A | G18.6 |

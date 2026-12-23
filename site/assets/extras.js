@@ -979,7 +979,7 @@
   }
   function ivFiltered() {
     var tr = IV.cfg.tracks, any = Object.keys(tr).some(function (k) { return tr[k]; });
-    return ivPool().filter(function (p) { return IV.cfg.kinds[p.kind] && (!any || tr[p.track]); });
+    return ivPool().filter(function (p) { return IV.cfg.kinds[p.kind] && (any ? tr[p.track] : String(p.track).indexOf("fin") !== 0);   /* finance only when chosen */ });
   }
   function ivStart() {
     var items = ivFiltered(), seen = (S.interview.seen = S.interview.seen || {}), R = Math.random;

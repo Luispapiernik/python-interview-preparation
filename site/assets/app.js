@@ -35,7 +35,12 @@
   function docsOf(tid) { var t = trackById(tid); return t ? t.docs.map(function (i) { return C.docs[i]; }) : []; }
   function trackById(id) { for (var i = 0; i < C.tracks.length; i++) if (C.tracks[i].id === id) return C.tracks[i]; return null; }
   function allDocIds() { var a = []; C.tracks.forEach(function (t) { a = a.concat(t.docs); }); return a; }
-  function readCount() { return allDocIds().filter(function (i) { return S.read[i]; }).length; }
+  /* the finance curriculum is long and has its own goal: it gets its own counter, so the interview percentage stays honest */
+  function isFinance(id) { var d = C.docs[id]; return !!d && String(d.track).indexOf("fin-") === 0; }
+  function programIds() { return allDocIds().filter(function (i) { return !isFinance(i); }); }
+  function financeIds() { return allDocIds().filter(isFinance); }
+  function readOf(ids) { return ids.filter(function (i) { return S.read[i]; }).length; }
+  function readCount() { return readOf(programIds()); }
   function docPathId(p) {
     p = String(p).replace(/^\.\//, "");
     for (var k in C.docs) if (C.docs[k].path === p) return k;
@@ -122,15 +127,38 @@
   }
 
   /* ------------------------------------------------------------------ search */
-  var IDX = [];
-  (function build() {
-    for (var id in C.docs) {
-      var d = C.docs[id];
-      d.sections.forEach(function (s, i) {
+  /* Documents and the search text live in their own files (assets/docs/<id>.js, assets/search.js) and are
+     loaded with script tags, so this also works when index.html is opened from disk. */
+  var IDX = [], waiting = {}, searchState = "";
+  function loadScript(src, fail) {
+    var el = document.createElement("script"); el.src = src; el.async = true;
+    el.onerror = function () { el.remove(); fail(); };
+    document.head.appendChild(el);
+  }
+  window.DOC_LOADED = function (x) {
+    var d = C.docs[x.id]; if (d) { d.html = x.html; d.sections = x.sections; }
+    (waiting[x.id] || []).forEach(function (fn) { fn(true); }); delete waiting[x.id];
+  };
+  function loadDoc(id, cb) {
+    if (!C.docs[id] || C.docs[id].html !== undefined) return cb(true);
+    if (waiting[id]) { waiting[id].push(cb); return; }
+    waiting[id] = [cb];
+    loadScript("assets/docs/" + id + ".js", function () { var w = waiting[id] || []; delete waiting[id]; w.forEach(function (fn) { fn(false); }); });
+  }
+  window.SEARCH_LOADED = function (all) {
+    for (var id in all) {
+      var d = C.docs[id]; if (!d) continue;
+      all[id].forEach(function (s) {
         IDX.push({ doc: id, t: d.title, h: s.t, a: s.a, x: s.x, track: d.track, low: (d.title + " " + s.t + " " + s.x).toLowerCase() });
       });
     }
-  })();
+    searchState = "ready"; if ($("#pal") && $("#pal").classList.contains("on")) runPal();
+  };
+  function loadSearch() {
+    if (searchState === "loading" || searchState === "ready") return;
+    searchState = "loading";
+    loadScript("assets/search.js", function () { searchState = "failed"; runPal(); });
+  }
   function search(q, limit) {
     q = q.trim().toLowerCase(); if (q.length < 2) return [];
     var terms = q.split(/\s+/), out = [];
@@ -164,12 +192,17 @@
   /* ------------------------------------------------------------------ palette */
   var palSel = 0, palRes = [];
   function openPal(pref) {
-    var o = $("#pal"); o.classList.add("on");
+    var o = $("#pal"); o.classList.add("on"); loadSearch();
     var inp = $("#palq"); inp.value = pref || ""; inp.focus(); inp.select(); runPal();
   }
   function closePal() { $("#pal").classList.remove("on"); }
   function runPal() {
     var q = $("#palq").value, box = $("#palres");
+    if (searchState !== "ready") {
+      palRes = [];
+      box.innerHTML = '<div style="padding:22px;color:var(--fg-3);font-size:13px">' + (searchState === "failed" ? "The search index could not be loaded. Check your connection and open the search again." : "Loading the search index…") + "</div>";
+      return;
+    }
     if (q.trim().length < 2) {
       palRes = [];
       box.innerHTML = '<div style="padding:22px;color:var(--fg-3);font-size:13px">Type at least 2 characters — searches every heading of all ' +
@@ -240,7 +273,7 @@
     HUB.nav.forEach(function (n) { items.push([n.href, n.icon, n.label, typeof n.count === "function" ? n.count() : (n.count || "")]); });
     items.concat([["#/cards", "cards", "Flashcards", fmt(C.cards.length)], ["#/exams", "clipboard", "Exams", C.exams.length],
     ["#/diagrams", "shape", "Diagrams", DG.length], ["#/code", "code", "Source code", C.code.length],
-    ["#/progress", "chart", "Progress", pct(readCount(), allDocIds().length) + "%"]]).forEach(function (i) {
+    ["#/progress", "chart", "Progress", pct(readCount(), programIds().length) + "%"]]).forEach(function (i) {
       h += '<a class="nav-item" href="' + i[0] + '" data-nav="' + i[0] + '">' + icon(i[1]) + "<span>" + i[2] + '</span><span class="cnt">' + i[3] + "</span></a>";
     });
     h += "</div>";
@@ -251,10 +284,21 @@
       h += '<div class="trk' + (S.open[t.id] ? " open" : "") + '" data-trk="' + t.id + '">' +
         '<button class="trk-head" data-toggle="' + t.id + '"><span class="trk-dot" style="background:' + t.color + '"></span><span>' + esc(t.title) + '</span>' +
         '<span class="cnt">' + done + "/" + t.docs.length + '</span><span class="trk-chev">▶</span></button><div class="trk-body">';
+      var here = parseHash().parts, group = "";
       t.docs.forEach(function (id) {
         var d = C.docs[id];
+        if ((d.group || "") !== group) {
+          if (group) h += "</details>";
+          group = d.group || "";
+          if (group) {
+            var mine = t.docs.filter(function (x) { return C.docs[x].group === group; });
+            h += '<details class="trk-group"' + (here[0] === "doc" && mine.indexOf(here[1]) >= 0 ? " open" : "") + "><summary><span>" + esc(group) + '</span><span class="cnt">' +
+              mine.filter(function (x) { return S.read[x]; }).length + "/" + mine.length + "</span></summary>";
+          }
+        }
         h += '<a class="trk-doc' + (S.read[id] ? " done" : "") + '" href="#/doc/' + id + '" data-doc="' + id + '"><span class="tick">✓</span><span>' + esc(d.title.replace(/^Day \d+ — /, "")) + "</span></a>";
       });
+      if (group) h += "</details>";
       h += "</div></div>";
     });
     $("#nav").innerHTML = h;
@@ -266,7 +310,7 @@
     $$("#nav .trk-doc").forEach(function (a) {
       var on = hash.indexOf("#/doc/" + a.getAttribute("data-doc")) === 0;
       a.classList.toggle("active", on);
-      if (on) { var trk = a.closest(".trk"); if (trk && !trk.classList.contains("open")) { trk.classList.add("open"); S.open[trk.getAttribute("data-trk")] = 1; save(); } }
+      if (on) { var grp = a.closest(".trk-group"); if (grp) grp.open = true; var trk = a.closest(".trk"); if (trk && !trk.classList.contains("open")) { trk.classList.add("open"); S.open[trk.getAttribute("data-trk")] = 1; save(); } }
     });
   }
 
@@ -282,7 +326,7 @@
   };
 
   V.dashboard = function () {
-    var totalDocs = allDocIds().length, rd = readCount();
+    var totalDocs = programIds().length, rd = readCount(), finAll = financeIds(), finRead = readOf(finAll);
     var due = queueCount();
     var examsDone = Object.keys(S.exams).filter(function (k) { return S.exams[k] && S.exams[k].done; }).length;
     var last = S.lastDoc && C.docs[S.lastDoc];
@@ -300,7 +344,7 @@
       (due ? '<a class="btn" href="#/review">Review queue: ' + due + " due</a>" : '<a class="btn" href="#/cards">Study flashcards</a>') + "</div></div>";
 
     h += '<div class="grid g4" style="margin-bottom:8px">' +
-      stat(rd + "/" + totalDocs, "Documents read", pct(rd, totalDocs) + "% of the material") +
+      stat(rd + "/" + totalDocs, "Interview documents read", pct(rd, totalDocs) + "% · finance " + finRead + "/" + finAll.length) +
       stat(fmt(C.meta.words), "Words of prep", "≈ " + Math.round(C.meta.words / 190 / 60) + " h of reading") +
       stat(examsDone + "/" + C.exams.length, "Exams completed", examBanner()) +
       stat(fmt(cardsLearned()) + "/" + fmt(C.cards.length), "Cards learned", due + " items in the review queue") +
@@ -366,8 +410,11 @@
       '<div class="bar" style="margin-top:16px;max-width:420px"><i style="width:' + pct(done, t.docs.length) + "%;background:" + t.color + '"></i></div>' +
       '<div style="margin-top:8px;font-size:12.5px;color:var(--fg-3)">' + done + " of " + t.docs.length + " read · " + fmt(t.words) + " words · ≈" + Math.round(t.words / 190) + " min</div></div>";
     h += '<div class="grid g2">';
+    var group = "", perDoc = {};
+    C.cards.forEach(function (c) { perDoc[c.doc] = (perDoc[c.doc] || 0) + 1; });
     t.docs.forEach(function (id2, i) {
-      var d = C.docs[id2], cards = C.cards.filter(function (c) { return c.doc === id2; }).length;
+      var d = C.docs[id2], cards = perDoc[id2] || 0;
+      if (d.group && d.group !== group) { group = d.group; h += '</div><div class="sec-title" style="margin-top:24px">' + esc(group) + '</div><div class="grid g2">'; }
       h += '<a class="card" href="#/doc/' + id2 + '"' + (S.read[id2] ? ' style="border-left:3px solid var(--good)"' : "") + ">" +
         '<h3>' + (S.read[id2] ? '<span style="color:var(--good)">✓ </span>' : "") + esc(d.title) + "</h3><p>" + esc(d.subtitle) + "</p>" +
         '<div class="foot"><span class="tag">' + d.minutes + " min</span><span>" + fmt(d.words) + " words</span>" +
@@ -512,7 +559,10 @@
   function cardState(id) { return S.cards[id] || (S.cards[id] = { box: 0, seen: 0, due: 0 }); }
   function dueCards() {
     var now = Date.now();
-    return C.cards.filter(function (c) { var s = S.cards[c.id]; return !s || !s.due || s.due <= now; });
+    return C.cards.filter(function (c) {
+      if (deck.filter.track === "all" && String(c.track).indexOf("fin") === 0) return false;
+      var s = S.cards[c.id]; return !s || !s.due || s.due <= now;
+    });
   }
   function cardsLearned() { var n = 0; for (var k in S.cards) if (S.cards[k].box >= 3) n++; return n; }
   /* review queue: only cards you've SEEN and that are due again (lapsed/scheduled) — new cards are a choice, not a debt */
@@ -569,7 +619,8 @@
     var f = deck.filter;
     deck.list = C.cards.filter(function (c) {
       if (f.doc && c.doc !== f.doc) return false;
-      if (f.track !== "all" && c.track !== f.track) return false;
+      var fin = String(c.track).indexOf("fin") === 0;
+      if (f.track === "all" ? (fin && !f.doc) : f.track === "fin-all" ? !fin : c.track !== f.track) return false;
       if (f.kind !== "all" && c.kind !== f.kind) return false;
       if (f.due) { var s = S.cards[c.id]; if (s && s.due && s.due > Date.now()) return false; }
       return true;
@@ -586,7 +637,8 @@
   };
   function renderFilters() {
     var f = deck.filter, h = "";
-    h += '<button class="fbtn' + (f.track === "all" && !f.doc ? " on" : "") + '" data-cf="track" data-v="all">All tracks</button>';
+    h += '<button class="fbtn' + (f.track === "all" && !f.doc ? " on" : "") + '" data-cf="track" data-v="all">Interview program</button>';
+    h += '<button class="fbtn' + (f.track === "fin-all" ? " on" : "") + '" data-cf="track" data-v="fin-all">All of finance</button>';
     C.tracks.forEach(function (t) {
       if (t.code) return;
       var n = C.cards.filter(function (c) { return c.track === t.id; }).length;
@@ -779,7 +831,7 @@
 
   /* ---------------------------------------------------------------- progress */
   V.progress = function () {
-    var totalDocs = allDocIds().length, rd = readCount();
+    var totalDocs = programIds().length, rd = readCount(), finAll = financeIds(), finRead = readOf(finAll);
     var boxes = [0, 0, 0, 0, 0, 0];
     C.cards.forEach(function (c) { var s = S.cards[c.id]; boxes[s ? Math.min(5, s.box) : 0]++; });
     /* count only day-marks that still exist in the current calendar (stale keys from renamed weeks don't inflate) */
@@ -788,7 +840,7 @@
     for (var dk in S.days) if (validDayKeys[dk]) doneCalDays++;
     var h = '<div class="hero fade" style="padding:22px 24px"><h1 style="font-size:25px">Progress</h1><p>Everything tracked locally in this browser. Nothing leaves your machine. Export regularly — and the export now includes your notes and review-queue state.</p></div>';
     h += '<div class="grid g3" style="margin-bottom:20px">' +
-      '<div class="card" style="text-align:center">' + ring(rd, totalDocs, 120, "documents") + '<h3 style="margin-top:10px">Reading</h3><p>' + rd + " of " + totalDocs + " files</p></div>" +
+      '<div class="card" style="text-align:center">' + ring(rd, totalDocs, 120, "documents") + '<h3 style="margin-top:10px">Reading</h3><p>' + rd + " of " + totalDocs + " interview files · finance curriculum " + finRead + " of " + finAll.length + "</p></div>" +
       '<div class="card" style="text-align:center">' + ring(cardsLearned(), C.cards.length, 120, "cards", "var(--accent-2)") + '<h3 style="margin-top:10px">Recall</h3><p>' + cardsLearned() + " cards in box 3+ · " + queueCount() + " items in the review queue</p></div>" +
       '<div class="card" style="text-align:center">' + ring(doneCalDays, totalCalDays, 120, "days", "var(--good)") + '<h3 style="margin-top:10px">Calendar</h3><p>' + doneCalDays + " days marked done</p></div></div>";
 
@@ -917,6 +969,17 @@
     else if (p[0] === "track") { html = V.track(p[1]); cr.push({ t: (trackById(p[1]) || {}).title || p[1] }); }
     else if (p[0] === "doc") {
       var d = C.docs[p[1]];
+      if (d && d.html === undefined) {
+        var at = location.hash;
+        v.innerHTML = '<div class="empty"><div class="spin" style="margin:0 auto 12px"></div>Loading…</div>'; crumb([{ t: "Dashboard", href: "#/" }, { t: d.title }]); syncNavActive();
+        document.body.classList.remove("nav-open");
+        loadDoc(p[1], function (ok) {
+          if (location.hash !== at) return;
+          if (ok) route();
+          else v.innerHTML = '<div class="empty">This document could not be loaded. Check your connection, then <a href="' + esc(at) + '" onclick="location.reload();return false">try again</a>.</div>';
+        });
+        return;
+      }
       html = V.doc(p[1]);
       if (d) { var t = trackById(d.track); cr.push({ t: t.title, href: "#/track/" + t.id }); cr.push({ t: d.title }); }
     }
@@ -1280,7 +1343,7 @@
       '<div class="overlay" id="pal"><div class="palette" onclick="event.stopPropagation()">' +
       '<input id="palq" placeholder="Search ' + C.meta.docs + ' documents — concepts, code, exam questions…" autocomplete="off" spellcheck="false"/>' +
       '<div class="pal-res" id="palres"></div>' +
-      '<div class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> navigate</span><span><kbd>↵</kbd> open</span><span><kbd>esc</kbd> close</span><span style="margin-left:auto">searching ' + fmt(IDX.length) + " sections</span></div></div></div>" +
+      '<div class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> navigate</span><span><kbd>↵</kbd> open</span><span><kbd>esc</kbd> close</span><span style="margin-left:auto">searching ' + fmt(C.meta.sections) + " sections</span></div></div></div>" +
       '<div class="overlay" id="zoom" style="align-items:center"></div>' +
       '<div class="toast" id="toast"></div>' +
       '<div id="trail"></div><div id="gltip"></div>';

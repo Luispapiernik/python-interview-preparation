@@ -52,7 +52,7 @@ Not an instant payment and not a wallet: an **invoice format** that starts an or
 | S3.7 | How a business uses it: ERP, partial payments, missing references | A | G9.10 |
 | S3.8 | Compared with instant QR payments such as Bre-B or Pix: same picture, different machine | F | G6.10 |
 
-**Watch:** a guideline version 2.4 from November 2026 is reported by one software vendor; confirm with SIX. **Country project B12.**
+**Watch:** guideline 2.4 is valid since 14 November 2026; version 2.3 may be used until November 2027. **Country project B12.**
 
 ### S4 · TWINT
 

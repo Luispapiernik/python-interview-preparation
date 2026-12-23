@@ -37,8 +37,20 @@ TRACKS = [
          dir="practice", extra=["practice/harness/README.md"]),
     dict(id="domain", title="Domain · Payments & Swiss Finance", subtitle="Card payments, ISO 20022, regulation, CV stack refresh", color="#0891b2", icon="database",
          dir="domain"),
-    dict(id="finance", title="Finance & Payments · Curriculum", subtitle="Global, Colombia, Switzerland — architecture and syllabi", color="#0d9488", icon="compass",
+    dict(id="finance", title="Finance · Plan & Syllabi", subtitle="Architecture, syllabi, engineering track, sources", color="#0d9488", icon="compass",
          dir="finance"),
+    dict(id="fin-global", title="Finance 1 · Global", subtitle="Money, accounting, payments, cards, financial engineering, rules and business", color="#0f766e", icon="database",
+         dir="finance/global", tree=True),
+    dict(id="fin-colombia", title="Finance 2 · Colombia", subtitle="Institutions, rails, Bre-B, cards, wallets, products, regulation", color="#ca8a04", icon="database",
+         dir="finance/colombia", tree=True),
+    dict(id="fin-switzerland", title="Finance 3 · Switzerland", subtitle="Institutions, SIC, QR-bill, TWINT, cards, products, regulation", color="#b91c1c", icon="database",
+         dir="finance/switzerland", tree=True),
+    dict(id="fin-compare", title="Finance 4 · Comparison", subtitle="Global, Colombia and Switzerland side by side, and the design studios", color="#7c3aed", icon="layers",
+         dir="finance/compare", tree=True),
+    dict(id="fin-build", title="Finance · Build Projects", subtitle="Fourteen projects, from a ledger to a launchable product", color="#ea580c", icon="hammer",
+         dir="finance/build"),
+    dict(id="fin-reference", title="Finance · Reference Shelf", subtitle="Fields, codes, formats, rules: to look up while building", color="#475569", icon="bookmark",
+         dir="finance/reference"),
     dict(id="foundations", title="Foundations · From Scratch", subtitle="The prerequisite layer — machines to Python", color="#0ea5e9", icon="book",
          dir="foundations"),
     dict(id="week1", title="Week 1 · Databases", subtitle="The P0 gap — ACID, CAP, EXPLAIN", color="#3b82f6", icon="database",
@@ -179,7 +191,7 @@ def doc_id(relpath):
 
 def title_of(md_text, fallback):
     m = re.search(r"^#\s+(.+)$", md_text, flags=re.M)
-    return m.group(1).strip() if m else fallback
+    return re.sub(r"\*([^*]+)\*", r"\1", m.group(1).strip() if m else fallback)
 
 def subtitle_of(md_text):
     body = re.sub(r"^#\s+.+$", "", md_text, count=1, flags=re.M).lstrip()
@@ -351,16 +363,46 @@ NO_LINK = ["flame graph", "lock-in", "failure injection", "fault injection", "fa
            "orchestration layer", "gateways and orchestration", "aggregators and orchestration"]
 
 
+# Sections whose terms are linked only in finance documents: "position", "break" or "float" mean something else
+# in the rest of the program. Their aliases are the whole heading and acronyms in brackets, never single halves.
+FINANCE_SECTIONS = {"Money, banking and accounting", "Payment systems and financial engineering"}
+FINANCE_DOCS = ("finance/", "domain/", "exams/EXAM_finance")
+FINANCE_AMBIGUOUS = {"circular", "break", "float", "acceptance", "confirmation", "compensation", "pivot", "submission",
+                     "advice", "segmentation", "provisioning", "aggregator", "settlement account", "agent float",
+                     "our", "sha", "ben", "mac", "rtp", "core", "three lines", "cohort", "watermark", "version token",
+                     "failover", "prefunding", "recourse", "interoperability", "interlinking", "last mile",
+                     "kill switch", "buyer protection", "own funds", "affiliate licence", "agent", "transfer",
+                     "form a and form k", "position", "tie-out", "closed network", "presentment currency"}
+
+
+def finance_aliases(heading):
+    base = re.sub(r"\s*\(.*?\)", "", heading).strip()
+    out = {base}
+    for paren in re.findall(r"\((.*?)\)", heading):
+        for part in re.split(r"\s*,\s*", paren):
+            if re.match(r"^[A-Z][A-Z0-9/&+-]{1,9}$", part) or part == "NIM":
+                out.add(part)
+    return {a for a in out if a.lower() not in FINANCE_AMBIGUOUS}
+
+
 def parse_glossary():
-    """GLOSSARY.md -> entries [{id, term, aliases, html}] and an alias->id map."""
+    """GLOSSARY.md -> entries [{id, term, aliases, html}], an alias->id map, and one with the finance terms too."""
     path = os.path.join(ROOT, "GLOSSARY.md")
     if not os.path.exists(path):
-        return [], {}
+        return [], {}, {}
     src = open(path).read()
-    entries, alias_map = [], {}
+    entries, alias_map, finance_map = [], {}, {}
+    sections = [(m.start(), m.group(1).strip()) for m in re.finditer(r"^##\s+(.+?)\s*$", src, flags=re.M)]
     for m in re.finditer(r"^###\s+(.+?)\s*$\n(.*?)(?=^###\s|^##\s|\Z)", src, flags=re.M | re.S):
         heading, body = m.group(1).strip(), m.group(2).strip()
         slug = slug_head(heading)
+        section = next((t for pos, t in reversed(sections) if pos < m.start()), "")
+        if section in FINANCE_SECTIONS:
+            aliases = finance_aliases(heading)
+            entries.append(dict(id=slug, term=heading, aliases=sorted(aliases), html=decorate(render(body))))
+            for a in aliases:
+                finance_map.setdefault(a, slug)
+            continue
         # derive aliases from the heading
         aliases = set()
         base = heading
@@ -382,7 +424,7 @@ def parse_glossary():
                             html=decorate(render(body))))
         for a in aliases:
             alias_map.setdefault(a, slug)
-    return entries, alias_map
+    return entries, alias_map, {**finance_map, **alias_map}
 
 
 def build_autolinker(alias_map):
@@ -590,6 +632,42 @@ def parse_quiz_bank():
 # --------------------------------------------------------------------------
 # main walk
 # --------------------------------------------------------------------------
+def natural(name):
+    """G5 before G14, G5.2 before G5.10"""
+    return [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", name)]
+
+
+LESSON_FILE = re.compile(r"finance/(?:global|colombia|switzerland|compare|build|reference)/(?:[^/]+/)?([GCSKBR]\d+(?:\.\d+)?)_[^/]+\.md$")
+LESSON_ID = re.compile(r"(?<![\w/.\-#])([GCSKBR]\d{1,2}(?:\.\d{1,2})?)(?![\w]|\.\d)")
+
+
+def module_titles():
+    """finance syllabi -> {"G5": "Anatomy of a payment", ...}"""
+    out = {}
+    d = os.path.join(ROOT, "finance")
+    for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+        if f.endswith("SYLLABUS.md"):
+            for m in re.finditer(r"^### ([GCSK]\d+) · (.+?)\s*$", open(os.path.join(d, f)).read(), flags=re.M):
+                out[m.group(1)] = m.group(2)
+    return out
+
+
+def link_lessons(html, targets, self_id):
+    """lesson ids in running text (G5.4, C3.5, B7, R2) -> links to the lesson"""
+    out, depth = [], 0
+    for tok in re.split(r"(<[^>]+>)", html):
+        if tok.startswith("<"):
+            if re.match(r"<(a|code|pre|h1|h2|h3|h4|script|style|svg)\b", tok, re.I):
+                depth += 1
+            elif re.match(r"</(a|code|pre|h1|h2|h3|h4|script|style|svg)>", tok, re.I):
+                depth = max(0, depth - 1)
+        elif not depth:
+            tok = LESSON_ID.sub(lambda m: '<a href="#/doc/%s">%s</a>' % (targets[m.group(1)], m.group(1))
+                                if m.group(1) in targets and targets[m.group(1)] != self_id else m.group(0), tok)
+        out.append(tok)
+    return "".join(out)
+
+
 def collect_files():
     """returns [(relpath, trackid)] in a deterministic order"""
     assigned = {}
@@ -598,9 +676,15 @@ def collect_files():
         picked = []
         if t.get("dir"):
             d = os.path.join(ROOT, t["dir"])
-            for f in sorted(os.listdir(d)):
-                if f.endswith(".md"):
-                    picked.append(os.path.join(t["dir"], f))
+            if t.get("tree"):                      # lessons live in one folder per module
+                for sub in sorted(os.listdir(d), key=natural) if os.path.isdir(d) else []:
+                    if os.path.isdir(os.path.join(d, sub)):
+                        picked += [os.path.join(t["dir"], sub, f)
+                                   for f in sorted(os.listdir(os.path.join(d, sub)), key=natural) if f.endswith(".md")]
+            elif os.path.isdir(d):
+                for f in sorted(os.listdir(d), key=natural):
+                    if f.endswith(".md"):
+                        picked.append(os.path.join(t["dir"], f))
         for f in t.get("files", []) + t.get("extra", []):
             if os.path.exists(os.path.join(ROOT, f)):
                 picked.append(f)
@@ -722,8 +806,9 @@ def main():
     os.makedirs(ASSETS, exist_ok=True)
     os.makedirs(os.path.join(ASSETS, "img"), exist_ok=True)
 
-    glossary_entries, alias_map = parse_glossary()
+    glossary_entries, alias_map, finance_map = parse_glossary()
     autolink = build_autolinker(alias_map)
+    autolink_finance = build_autolinker(finance_map)
 
     files = collect_files()
     bank = parse_quiz_bank()
@@ -737,6 +822,8 @@ def main():
 
     docs = {}
     doc_ids_seen = set(doc_id(p) for p, _ in files)
+    lesson_docs = {m.group(1): doc_id(p) for p, _ in files for m in [LESSON_FILE.search(p)] if m}
+    modules = module_titles()
     order_by_track = {t["id"]: [] for t in TRACKS}
     exams = []
     cards = []
@@ -768,9 +855,14 @@ def main():
         heads = [dict(id=m.group(2), level=int(m.group(1)),
                       text=re.sub(r"<[^>]+>", "", m.group(3)))
                  for m in re.finditer(r'<h([234]) id="([^"]+)">(.*?)</h\1>', h, flags=re.S)]
+        if rel.startswith("finance/"):
+            h = link_lessons(h, lesson_docs, did)
+        elif rel.startswith("exams/EXAM_finance"):   # there, "B1" is a question: only the reading hints are ids
+            h = re.sub(r"<(p|li)>\s*<strong>Read again.*?</\1>",
+                       lambda m: link_lessons(m.group(0), lesson_docs, did), h, flags=re.S)
         # glossary auto-linking: first mention of each term per section (not in the glossary itself)
         if did != "glossary":
-            h = autolink(h)
+            h = autolink_finance(h) if rel.startswith(FINANCE_DOCS) else autolink(h)
         # search sections
         secs = []
         chunks = re.split(r"^##\s+(.+)$", text_src, flags=re.M)
@@ -790,6 +882,10 @@ def main():
             tables=len(re.findall(r"^\|.*\|$", src, flags=re.M)),
             bytes=len(src.encode()),
         )
+        lesson = LESSON_FILE.search(rel)
+        if lesson and "." in lesson.group(1):
+            mod = lesson.group(1).split(".")[0]
+            d["group"] = "%s · %s" % (mod, modules.get(mod, ""))
         docs[did] = d
         order_by_track[track].append(did)
         cards += extract_cards(src, d)
@@ -861,6 +957,7 @@ def main():
                   docs=len(docs), words=total_words,
                   cards=len(cards), exams=len(exams), quizzes=len(quizzes),
                   codeFiles=len(codefiles),
+                  sections=sum(len(d["sections"]) for d in docs.values()),
                   sourceBytes=sum(d["bytes"] for d in docs.values())),
         tracks=tracks, docs=docs, exams=exams, cards=cards, quizzes=quizzes,
         code=codefiles, images=imgs, glossary=glossary_entries,
@@ -868,6 +965,25 @@ def main():
         practice=parse_practice(docs),
         ready=parse_ready(docs),
     )
+
+    # The page text is loaded when a document is opened, the search text on the first search:
+    # content.js carries only what every page needs.
+    dump = lambda x: json.dumps(x, ensure_ascii=False, separators=(",", ":"))
+    pages = os.path.join(ASSETS, "docs")
+    os.makedirs(pages, exist_ok=True)
+    wanted = {d["id"] + ".js" for d in docs.values()}
+    for old in os.listdir(pages):
+        if old.endswith(".js") and old not in wanted:
+            try:
+                os.remove(os.path.join(pages, old))
+            except OSError:
+                pass                                # some mounted folders don't allow deleting
+    for d in docs.values():
+        with open(os.path.join(pages, d["id"] + ".js"), "w") as f:
+            f.write("window.DOC_LOADED(%s);\n" % dump(dict(id=d["id"], html=d["html"], sections=d["sections"])))
+    with open(os.path.join(ASSETS, "search.js"), "w") as f:
+        f.write("window.SEARCH_LOADED(%s);\n" % dump({d["id"]: d["sections"] for d in docs.values()}))
+    data["docs"] = {k: {a: b for a, b in d.items() if a not in ("html", "sections")} for k, d in docs.items()}
 
     with open(os.path.join(ASSETS, "content.js"), "w") as f:
         f.write("window.CONTENT = ")
@@ -890,7 +1006,9 @@ def main():
     print("quizzes     : %d questions" % len(quizzes))
     print("code files  : %d" % len(codefiles))
     print("images      : %d" % len(imgs))
-    print("content.js  : %.1f MB" % (os.path.getsize(os.path.join(ASSETS, "content.js")) / 1e6))
+    print("content.js  : %.1f MB (search %.1f MB, pages %.1f MB)" % (
+        os.path.getsize(os.path.join(ASSETS, "content.js")) / 1e6, os.path.getsize(os.path.join(ASSETS, "search.js")) / 1e6,
+        sum(os.path.getsize(os.path.join(pages, x)) for x in wanted) / 1e6))
     print("scorecard   : %d rows" % len(data["scorecard"]))
     print("calendar    : %s" % [c["title"] for c in data["calendar"]])
     print("ready bar   : %d items (%d automatic)" % (len(data["ready"]), sum(1 for r in data["ready"] if r["auto"])))
