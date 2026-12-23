@@ -95,7 +95,7 @@ The fee of 1.20 splits into 0.36 for the issuer, 0.12 for the scheme and 0.72 fo
 **Model answer.**
 
 - (a) "Swift carried an *instruction about* the dollars. The dollars moved when balances changed in the books of the bank or central bank where the accounts are kept. Swift holds no accounts for customers' money and settles nothing."
-- (b) "UPI is instant for the *customer*. The banks settle net, in several cycles per day, on their accounts at the Reserve Bank of India. Until the cycle, the payee's bank has given credit."
+- (b) "UPI is instant for the *customer*. The banks settle net, in cycles, on their accounts at the Reserve Bank of India. Until the cycle, the payee's bank has given credit."
 - (c) "The check digits show only that the number was typed consistently. They don't show that the account exists, that it is open or who owns it. For the owner you need a name check at the payee's bank."
 
 **Marking:** 1 pt each: half for the correction, half for the reason.
@@ -108,7 +108,7 @@ The fee of 1.20 splits into 0.36 for the issuer, 0.12 for the scheme and 0.72 fo
 
 ### B1 — Sender and recipient in one bank
 
-**Model answer.** "Ana's balance falls once, from 500 to 400, at the moment when the bank accepts the order. Beat's balance rises from 50 to 150 in the same instant, because it is the second line of the same event." Books of Bank A:
+**Model answer.** "Ana's balance falls once, from 500 to 400, at the moment when the bank accepts the order for execution. If the bank examines the order first, a hold already lowers the available balance, without an entry. Beat's balance rises from 50 to 150 in the same instant, because it is the second line of the same event." Books of Bank A:
 
 | Account | Debit | Credit |
 |---|---|---|
@@ -399,7 +399,7 @@ Books of Acme Pay, the repair with the company's own money, on the same day:
 
 **4.** "The comparison of ledger and statement finds only what one side has booked and the other hasn't, here the 40. The 520 are booked correctly everywhere: as a claim on the acquirer and as a debt to customers. All records agree, and the money still isn't there. So the cover needs its own check."
 
-**Marking:** 1.5 pts: owed, held and cover. 2 pts: both causes (1) and both postings (1). 1.5 pts: each mistake with its danger. 1 pt: part 4. Without the withdrawals in transit or the unknown money, take 0.5 off part 1.
+**Marking:** 1.5 pts: owed, held and cover. 2 pts: both causes (1) and both postings (1). 1.5 pts: each mistake with its danger. 1 pt: part 4. Without the withdrawals in transit or the unknown money, take 0.5 off part 1. If you say that a law allows a delay for card top-ups and show the 520 separately, that is right too.
 
 **Read again:** G14.8 (sections 3, 4, 6 and 7), G14.2 (sections 5 and 6).
 
@@ -610,7 +610,7 @@ Books of Bank B:
 
 | | What will go wrong | What I demand |
 |---|---|---|
-| (a) | A message about money isn't money. It can be early, wrong or repeated, and the money may never come. Then we have paid out other people's money | Book on the statement of the account. If the product must be faster, book a claim named "expected incoming payments", with a limit, because that is a loan. Each message id counts once |
+| (a) | A message about money isn't money. It can be early, wrong or repeated, and the money may never come. Then we have paid out other people's money | Book on the statement of the account, or on a booking notice of the bank that keeps it. If the product must be faster, book a claim named "expected incoming payments", with a limit, because that is a loan. Each message id counts once |
 | (b) | No answer isn't a no. The first payout may have been executed, and the supplier is paid twice. A payout can't be called back by right | A state "unknown". The amount stays in transit. Ask for the status, or repeat the same payment with the same identifier. The second provider only after a definite no |
 | (c) | Nobody can say what a balance means, and what merchants owe us hides what we owe to other merchants | A closed chart of accounts: one meaning per account and posting rules per event. A suspense account with an owner and an age per item in place of `misc`. Report credit and debit balances of merchants separately |
 | (d) | Each rail has its own cut-offs, holidays and cycles. On Friday evening or before Easter, the date is wrong, and the liquidity plan too | One calendar per rail as data, with cut-off times. The settlement date comes from the cycle of the rail, and the real date from the statement |

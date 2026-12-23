@@ -72,7 +72,7 @@ Money, which debts change:
  Bank B owes Beat              rises by 5,000
 ```
 
-**3. The postings of the payment.** Books of Bank A:
+**3. The postings of the payment.** (Simplified: all three ledgers post at once. In practice a bank first reserves the amount without an entry, and hours can pass between the steps.) Books of Bank A:
 
 | Account | Debit | Credit |
 |---|---|---|
@@ -133,7 +133,7 @@ Books of Bank B:
 
 **Model answer.** "First, financial conditions change, within days to months. Market rates between banks follow the policy rate, then loans and mortgages become more expensive and savings pay more. Bonds, shares and houses come under pressure, and the currency tends to strengthen, which makes imports cheaper. Next comes the real economy, over many months: less borrowing and investment, more saving, lower sales, less hiring and slower wage growth. Prices react last. The peak effect on inflation is estimated at about one to two years. Café Luna then has slower growth of wages and purchase prices and customers who spend less, so its prices rise more slowly.
 
-3% isn't tight if people expect 4.5% inflation. The real rate is about 3 − 4.5 = −1.5%. A borrower pays back less in real terms than they received. A central bank that raises its rate by less than inflation has risen is in fact loosening."
+3% isn't tight if people expect 4.5% inflation. The real rate is about 3 − 4.5 = −1.5%. A borrower pays back less in real terms than they received. A central bank that raises its rate by less than the rise in expected inflation is in fact loosening."
 
 **Marking:**
 
@@ -607,18 +607,18 @@ The FATF addresses states. States put its recommendations into national law with
 **2.**
 
 ```text
- Reserve                 270,000 x 10%            = 27,000
- Without cover           270,000 - 27,000         = 243,000
- Loss if it fails        243,000 x 80%            = 194,400
- Expected loss per year  194,400 x 2%             =   3,888
+ Chargebacks             270,000 x 80%            = 216,000
+ Reserve                 270,000 x 10%            =  27,000
+ Loss if it fails        216,000 - 27,000         = 189,000
+ Expected loss per year  189,000 x 2%             =   3,780
  Margin per year         6,000 x 365 x 0.3%       =   6,570
 ```
 
-**3.** "The expected loss is an average over many merchants. This one agency costs either nothing or 194,400, and that is almost thirty years of its margin (194,400 ÷ 6,570 = 29.6). The expected loss belongs in the price. The rare large loss needs capital, a higher reserve or a later payout."
+**3.** "The expected loss is an average over many merchants. This one agency costs either nothing or 189,000, and that is almost 29 years of its margin (189,000 ÷ 6,570 = 28.8). The expected loss belongs in the price. The rare large loss needs capital, a higher reserve or a later payout."
 
 **4.** "It is liquidity risk. The question is: would the problem disappear if everybody waited a week? If yes, it is liquidity. If the money is still gone after a week, it is credit."
 
-**Marking:** 1 pt: 270,000 and credit risk. 1.5 pts: loss, expected loss and margin, half a point each. 0.75 pts: average against single case. 0.75 pts: liquidity and the question.
+**Marking:** 1 pt: 270,000 and credit risk. 1.5 pts: loss, expected loss and margin, half a point each. If you took the 80% of the amount *after* the reserve (194,400), you lose the half point for the loss: the chargebacks come from all undelivered sales, and the reserve then pays the first 27,000 in full. 0.75 pts: average against single case. 0.75 pts: liquidity and the question.
 
 **Read again:** G4.3 (sections 3 and 4).
 

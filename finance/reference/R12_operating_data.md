@@ -132,6 +132,8 @@ ISO 4217, state of December 2026. The number is written with three digits, also 
 | MXV, BOV, USN | 979, 984, 997 | Fund codes: Mexico, Bolivia, US dollar next day | 2 |
 | XDR | 960 | Special drawing right of the IMF | – |
 | XAD | 396 | Arab accounting dinar, since May 2025 | 2 |
+| XUA | 965 | Unit of account of the African Development Bank | – |
+| XSU | 994 | *Sucre*, regional clearing unit in Latin America | – |
 | XAU, XAG, XPT, XPD | 959, 961, 962, 964 | Gold, silver, platinum, palladium, in ounces | – |
 | XTS | 963 | For tests | – |
 | XXX | 999 | No currency | – |
@@ -178,6 +180,7 @@ Local time of the system. "Customer" is the last moment for customer payments at
 | System | Currency | Open | Customer | Between banks | Closed |
 |---|---|---|---|---|---|
 | **SIC**, RTGS service | CHF | From about 18:45 of the day before; at weekends from Sunday 18:00 | 17:00 (clearing stop 1) | 18:00 (stop 2); 18:15 only for loans of the SNB (stop 3) | About half an hour from 18:15; Saturday 12:00 to Sunday 18:00 |
+| **euroSIC**, until the end of 2027 | EUR | – | 16:30 (stop 1) | 17:30 (stop 2); 18:15 (stop 3) | Own calendar: open on some Swiss holidays, such as Ascension |
 | **T2** | EUR | New business day 18:45; settlement for other systems from 19:30; payments from 02:30 | 17:00 | 18:00 | Weekend window Saturday 02:30 to Monday 02:30; optional window 03:00 to 05:00 |
 | **CUD** | COP | 7:00 | – | 20:00. Extension by 60-minute steps on request, for a fee | Nights, weekends, holidays |
 | **Fedwire** | USD | 21:00 of the evening before | 18:45 | 19:00 | 19:00 to 21:00, weekends |
@@ -190,7 +193,7 @@ The SIC clearing day "Monday" starts on Friday evening, the others on the evenin
 | System | Cycles | Remarks |
 |---|---|---|
 | **ACH Colombia**, transfers | 7:00, 9:00, 11:00, 12:30, 14:30, 16:00, 18:00 on business days | Seven cycles instead of five, press of November 2026. The banks' limits are earlier |
-| **CENIT**, Colombia | Five cycles on business days, the first opens at 7:30 | Manual of February 2025; take the other times from section 3.1 of that manual |
+| **CENIT**, Colombia | Five cycles on business days. Open to close: 7:30–10:30, 11:00–13:00, 13:30–15:00, 15:30–17:15, 17:45–18:45 | Manual of February 2025, 3.1. Files count until just before the close. Output files arrive before the next cycle opens, for the last one until 19:15 |
 | **Same Day ACH**, USA (Federal Reserve) | Files until 10:30, 14:45, 16:45; settlement 13:00, 17:00, 18:00 | Eastern Time (G6.4) |
 | **Bacs**, United Kingdom | Input 7:00 to 22:30 on day 1, credit on day 3 | Three working days |
 | **SEPA credit transfer** | Several per day, set by each clearing house | Payee's bank credited at the latest on the next business day |
@@ -202,7 +205,7 @@ All of them run every day at every hour. What sleeps is the refilling of liquidi
 | System | Money can be added |
 |---|---|
 | **Bre-B**, account in the MOL | By hand 7:00 to 20:00 on CUD days. Automatic levelling at 6:00 and 20:10 on CUD days; later if the CUD is extended, at most 23:30. Between them, up to nine refills set in advance (C3.6) |
-| **SIC IP service** | While the RTGS service is open. A facility of the SNB at any hour is planned for the end of 2027 |
+| **SIC IP service** | While the RTGS service is open. The *Payment System Support Facility* of the SNB, open at any hour, is planned for the end of 2027 |
 | **TIPS** | While T2 is open |
 | **FedNow** | From the master account; liquidity transfers between participants |
 
@@ -225,16 +228,19 @@ All of them run every day at every hour. What sleeps is the refilling of liquidi
 
 | Units for limits in Colombia | 2025 | 2026 | 2027 |
 |---|---|---|---|
-| UVB, *Unidad de Valor Básico* (finance ministry) | 11,552 | 12,110 | Not found on 23 December 2026 |
+| UVB, *Unidad de Valor Básico* (finance ministry) | 11,552 | 12,110 | Not found on 23 December 2026. The value of 2026 was signed on 31 December 2025 |
 | UVT, *Unidad de Valor Tributario* (tax authority) | – | 52,374 | 55,673, draft of November 2026 |
 
 ### 4.2 Time per payment
 
 | System | Limit | Counted |
 |---|---|---|
-| Bre-B | 20 seconds, for at least 99.5% of the orders | Annex 5 of DSP-465 defines the steps (C3.7) |
+| Bre-B, target | 20 seconds, for at least 99.5% of the orders | From the payer's confirmation to the message to the payer (annex 5 of DSP-465, C3.7) |
+| Bre-B, time-out | 45 seconds | From the payer's confirmation to the first confirmation of the settlement mechanism |
+| Bre-B, key lookup | Target 5 seconds for 99.5%, time-out 10 seconds | From the payer's request to the answer of the directory |
 | SIC IP service | 10 seconds "in principle", then cancelled | From entry to settlement |
-| SEPA instant | 10 seconds, by law | From receipt of the order to the payee |
+| SEPA instant, law | 10 seconds | From receipt of the order to the payee |
+| SEPA instant, scheme | Target 5 seconds; time-out 7 seconds at the payee's side; answer at the payer's bank within 9 seconds | From the time stamp of the payer's bank. After 10 seconds without an answer this bank must free the payer's money, although a late "yes" is still possible (G6.7, G15.2) |
 | FedNow | 20 seconds, up to 5 of them for the receiving bank | From the time stamp of the message |
 
 A time-out means *unknown*, not *failed* (G15.2).
@@ -262,7 +268,7 @@ Details and sources: G10.3 §4.
 | **CUD**, ACH Colombia, CENIT | 19 national holidays | Six stay on their date; two in Holy Week; eleven are kept on a Monday |
 | Bre-B, SIC IP, SEPA instant, FedNow, RTP, Pix, UPI | None | – |
 
-SIC services settle on 24 and 31 December. Holidays of single cantons and towns close offices, not SIC (S8.2).
+SIC services settle on 24 and 31 December. The Swiss instant service has no closing day for customers, but its **clearing day** still moves: payments of 25 to 27 December 2026 belong to Monday, 28 December. SIX publishes the days as [open data](https://api.six-group.com/api/epcd/clearingday/v1/calendar.csv), about four months ahead, with the three clearing stops. Holidays of single cantons and towns close offices, not SIC (S8.2).
 
 ### 5.2 Weekdays on which at least one system is closed, 2027
 
@@ -658,11 +664,12 @@ from 07 Nov: 12:00 UTC = 13:00 | 12:00 | 07:00 | 07:00 | 09:00 | 17:30
 
 ## Sources
 
-- **Currencies**: [SIX, maintenance agency for ISO 4217](https://www.six-group.com/en/products-services/financial-information/market-reference-data/data-standards.html), whose file didn't open. Codes and numbers were compared with an older machine-readable copy of the standard and updated with [amendment 180](https://www.six-group.com/dam/download/financial-information/data-center/iso-currrency/amendments/dl-currency-iso-amendment-180.pdf) (BGN), [amendment 179](https://www.six-group.com/dam/download/financial-information/data-center/iso-currrency/amendments/dl-currency-iso-amendment-179.pdf) (XAD) and [an open-source library checked against the list of 17 September 2026](https://github.com/alcohol/iso4217/pull/56) (XCG, VED). That library counts 154 currencies, this page 155; the difference isn't explained. Decimals, names, and the dates and rates in 2.2 other than BGN are general knowledge.
+- **Currencies**: [SIX, ISO 4217 list one](https://www.six-group.com/dam/download/financial-information/data-center/iso-currrency/lists/list-one.xml), published on 17 September 2026, read directly from Afghanistan to Vanuatu: codes, numbers and decimals in section 2 agree. The end of the file (Venezuela to Zimbabwe, metals, test codes) wasn't in the copy read; those rows were compared with an older machine-readable copy and with [an open-source library](https://github.com/alcohol/iso4217/pull/56). [Amendment 180](https://www.six-group.com/dam/download/financial-information/data-center/iso-currrency/amendments/dl-currency-iso-amendment-180.pdf) (BGN), read for G19.4; [amendment 179](https://www.six-group.com/dam/download/financial-information/data-center/iso-currrency/amendments/dl-currency-iso-amendment-179.pdf) (XAD), search summary. The dates and rates in 2.2 other than BGN are general knowledge.
 - **Providers**: [Stripe, currencies](https://docs.stripe.com/currencies) and [Adyen, currency codes](https://docs.adyen.com/development-resources/currency-codes). Search summaries.
-- **SIC**: [SNB, disclosure report 2024](https://www.snb.ch/public/asset/en/www-snb-ch/publications/sicsystem-disclosure/sicsystem-disclosure-all/sicsystem_disclosure_2024/publications0_en/sicsystem_disclosure_2024.en.pdf): hours, clearing stops, limit, time, planned facility. Read directly. The opening "about 18:45" follows from its half hour after 18:15. [SIX, clearing days 2027](https://www.six-group.com/dam/download/banking-services/interbank-clearing/en/payment_services/sic/banking-holidays.pdf), [end of euroSIC](https://www.six-group.com/en/products-services/banking-services/interbank-clearing/eurosic/info-hub-discontinuation-eurosic.html), [end of LSV+ and BDD](https://www.six-group.com/en/products-services/banking-services/billing-and-payments/direct-debits/lsv-decommissioning.html): search summaries. [SIX, instant payments](https://www.six-group.com/en/products-services/banking-services/billing-and-payments/instant-payments.html): end of 2026. Read directly.
+- **SIC**: [SNB, disclosure report 2024](https://www.snb.ch/public/asset/en/www-snb-ch/publications/sicsystem-disclosure/sicsystem-disclosure-all/sicsystem_disclosure_2024/publications0_en/sicsystem_disclosure_2024.en.pdf): hours, clearing stops, limit, time, planned facility. Read directly. The opening "about 18:45" follows from its half hour after 18:15. [SIX, calendar of clearing days as open data](https://api.six-group.com/api/epcd/clearingday/v1/calendar.csv), read directly: the days from 23 December 2026 to early May 2027 and the stops of SIC and euroSIC. [SIX, clearing days 2027](https://www.six-group.com/dam/download/banking-services/interbank-clearing/en/payment_services/sic/banking-holidays.pdf), [end of euroSIC](https://www.six-group.com/en/products-services/banking-services/interbank-clearing/eurosic/info-hub-discontinuation-eurosic.html), [end of LSV+ and BDD](https://www.six-group.com/en/products-services/banking-services/billing-and-payments/direct-debits/lsv-decommissioning.html): search summaries. [SIX, instant payments](https://www.six-group.com/en/products-services/banking-services/billing-and-payments/instant-payments.html): end of 2026. Read directly.
+- **SEPA instant**: [EPC, SCT Inst rulebook 2025, version 1.2](https://www.europeanpaymentscouncil.eu/sites/default/files/kb/file/2026-09/EPC004-16%202025%20SCT%20Instant%20Rulebook%20v1.2.pdf), chapter 4, relevant steps read directly.
 - **T2**: [ECB, consultation on operating hours, June 2025](https://www.ecb.europa.eu/press/payments-news/ecb.pubconpm202506.en.pdf), [functional specifications R2026.NOV](https://www.ecb.europa.eu/paym/target/t2/prouse/shared/pdf/T2-User-Detailed-Functional-Specifications-R2026.NOV-Real-time-Gross-Settlement-System-RTGS.pdf), [weekend window, May 2026](https://www.ecb.europa.eu/press/intro/news/html/ecb.mipnews260528.en.html). Search summaries. Closing days: G15.5.
-- **Colombia**: [Banco de la República, DSP-158 (CUD)](https://www.banrep.gov.co/sites/default/files/reglamentacion/dsp_158.pdf) and [CUD hours](https://www.banrep.gov.co/es/sistemas-pago/cud/tarifas-horario-operacion): search summaries. [DSP-471 of 24 November 2026 (MOL)](https://d1b4gd4m8561gs.cloudfront.net/sites/default/files/reglamentacion/archivos/compendio-dsp-471.pdf) and [DSP-465](https://www.banrep.gov.co/sites/default/files/reglamentacion/archivos/junta-directiva-boletin-29-2026.pdf): read directly. [CENIT manual](https://www.banrep.gov.co/sites/default/files/reglamentacion/archivos/manual_dsp_cenit.pdf) and [press on ACH Colombia's cycles](https://gerenciaynegocios.com/ach-colombia-amplia-la-operacion-de-las-transferencias-de-altos-montos-ahora-seran-siete-ciclos-al-dia/): search summaries. [UVB still open in November 2026, ICFES](https://www.icfes.gov.co/wp-content/uploads/2026/12/231126__Resolucion_Tarifas_Icfes_2027_261123_193025.pdf) and [draft of the UVT 2027](https://actualicese.com/la-dian-propone-fijar-la-uvt-de-2027-en-55-673-un-incremento-del-630-frente-a-2026/): search summaries; the UVT of 2026 is general knowledge and fits the 6.30% in that article.
+- **Colombia**: [Banco de la República, DSP-158 (CUD)](https://www.banrep.gov.co/sites/default/files/reglamentacion/dsp_158.pdf) and [CUD hours](https://www.banrep.gov.co/es/sistemas-pago/cud/tarifas-horario-operacion): search summaries. [DSP-471 of 24 November 2026 (MOL)](https://d1b4gd4m8561gs.cloudfront.net/sites/default/files/reglamentacion/archivos/compendio-dsp-471.pdf) and [DSP-465](https://www.banrep.gov.co/sites/default/files/reglamentacion/archivos/junta-directiva-boletin-29-2026.pdf): read directly; the time-outs from [annex 5 of DSP-465](https://www.banrep.gov.co/sites/default/files/reglamentacion/archivos/junta-directiva-boletin-8-2026.pdf), version of 5 March 2026, read directly. [CENIT manual](https://www.banrep.gov.co/sites/default/files/reglamentacion/archivos/manual_dsp_cenit.pdf), section 3.1, read directly. [Press on ACH Colombia's cycles](https://gerenciaynegocios.com/ach-colombia-amplia-la-operacion-de-las-transferencias-de-altos-montos-ahora-seran-siete-ciclos-al-dia/): search summary. [UVB of 2026, Resolution 3488](https://cijuf.org.co/node/28793), read directly. [UVB still open in November 2026, ICFES](https://www.icfes.gov.co/wp-content/uploads/2026/12/231126__Resolucion_Tarifas_Icfes_2027_261123_193025.pdf) and [draft of the UVT 2027](https://actualicese.com/la-dian-propone-fijar-la-uvt-de-2027-en-55-673-un-incremento-del-630-frente-a-2026/): search summaries; the UVT of 2026 is general knowledge and fits the 6.30% in that article.
 - **Holiday of 9 July**: [Ministerio del Interior](https://www.mininterior.gov.co/noticias/gobierno-sanciona-ley-que-convierte-el-9-de-julio-en-nuevo-festivo-nacional/) and [Rama Judicial, Law 2578 of 2026](https://sidn.ramajudicial.gov.co/SIDN/DOCTRINA/TEXTOS_COMPLETOS/infografias/Leyes/2026/Ley_2578_2026.html). Search summaries. The press mentions a case before the constitutional court; no decision was found.
 - **USA**: [Federal Reserve, Fedwire hours](https://www.frbservices.org/resources/financial-services/wires/fedwire-funds-service-national-settlement-service-operating-hours/), search summary; limits of FedNow, RTP and Same Day ACH: G6.4 and G6.8. **United Kingdom**: [Bank of England, CHAPS](https://www.bankofengland.co.uk/payments/chaps), [earlier opening](https://www.bankofengland.co.uk/paper/2026/ps/extending-rtgs-and-chaps-settlement-hours-early-morning-extension), [working paper with the Faster Payments limit](https://www.bankofengland.co.uk/-/media/boe/files/working-paper/2026/substitution-between-rtgs-and-instant-payment-schemes.pdf). Search summaries.
 - **India**: [Press Information Bureau](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2310586&reg=48&lang=1), search summary. **Brazil**: secondary sources only.

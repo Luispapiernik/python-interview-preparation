@@ -80,9 +80,9 @@ Each bank and the central bank has its own database, built with the package of B
 
 | Books | Accounts |
 |---|---|
-| Each bank | `deposit:<customer>`, `transfer:in-transit`, `clearing:interbank`, `suspense:receipts`, `bank:central-bank`, and new: `bank:central-bank:instant` (asset), `bank:clearing-deposit` (asset) |
-| Central bank | `reserve:<bank>`, and new: `reserve:<bank>:instant`, `guarantee:<bank>` (both liabilities), `assets:other` as the opposite account for the opening |
-| Rails | No ledger. They keep payments, queues, files, cycles and reservations |
+| Each bank | `deposit:<customer>`, `transfer:in-transit`, `clearing:interbank`, `suspense:receipts`, `bank:central-bank`, and from R1 §2.2 also `bank:central-bank:instant`, `bank:clearing-deposit` (assets) and `repo:central-bank` (liability) |
+| Central bank | `reserve:<bank>`, `reserve:<bank>:instant`, `guarantee:<bank>` (liabilities), `assets:other` as the opposite account for the opening |
+| Rails | No ledger. They keep payments, queues, files, cycles and reservations, and ask the central bank to book (section 5.1) |
 
 ### 4.2 Rail tables
 
@@ -179,7 +179,20 @@ class Network(Protocol):
 
 class Rail(Protocol):
     def receive(self, sender: str, xml: bytes) -> None: ... # answers are always new messages
+
+
+class CentralBank(Protocol):                                # called by rails and tests, not over Network
+    def balance(self, account: str) -> int: ...
+    def settle(self, key: str, moves: dict[str, int]) -> bool: ...  # debit > 0; False: no cover
+
+
+class Bank(Protocol):
+    def receive(self, sender: str, xml: bytes) -> None: ...
+    def order(self, rail: str, payer: str, payee_bank: str, payee_account: str,
+              amount_minor: int, end_to_end_id: str) -> str: ...    # UETR; error if the rail is closed
 ```
+
+`settle` books all moves or none, and a known key returns the first result without booking again. Its time is part of the rail's 50 ms.
 
 Two actions at the same instant run in the order in which they were planned.
 
@@ -205,7 +218,7 @@ Two actions at the same instant run in the order in which they were planned.
 | Message | From, to | Must contain |
 |---|---|---|
 | `pacs.008` | Bank → rail → bank | `MsgId`, `NbOfTxs`, `CtrlSum`; per payment `EndToEndId`, `TxId`, `UETR`, amount with currency, settlement date, both parties, accounts and banks |
-| `pacs.002` | Rail → bank; on the instant rail also bank → rail | `OrgnlUETR`, `TxSts` = `ACSP` (yes from the payee's bank), `ACSC` (settled) or `RJCT` with a reason |
+| `pacs.002` | Rail → bank; on the instant rail also bank → rail | `OrgnlUETR`, `TxSts` = `ACSP` (yes from the payee's bank), `PDNG` (still in the RTGS queue), `ACSC` (settled) or `RJCT` with a reason. For an ACH file: `GrpSts` = `ACTC` (accepted) or `RJCT` |
 | `pacs.028` | Bank → rail | `OrgnlUETR` |
 | `pacs.004` | Bank → rail → bank | Own `RtrId`, all original references, amount, reason |
 | Cycle report | ACH → each bank, central bank | JSON, below |
@@ -338,7 +351,7 @@ RTGS is faster than instant here. It asks nobody. Test C shows the price of that
 
 **E. A bank without money**
 
-1. *ACH without protection.* D has 20 on its reserve account. The cycle is `failed`, no reserve account has moved, no customer is credited, and the clearing accounts still show +10, 0, +40, −50. At 11:20 the central bank lends D 30, and the operator repeats the settlement at 11:25: `settled`, D has 0, and customers are credited at 11:55.
+1. *ACH without protection.* D has 20 on its reserve account. The cycle is `failed`, no reserve account has moved, no customer is credited, and the clearing accounts still show +10, 0, +40, −50. At 11:20 the central bank lends D 30, and the operator repeats the settlement at 11:25: `settled`, D has 0, and customers are credited at 11:55. For the loan, the central bank debits `assets:other` and credits `reserve:bank-d`; Bank D books R1 A20.
 2. *ACH with deposits.* All reserve accounts hold 100. A, B and C have also deposited 100 each, D 30. The rule, applied in order of arrival: a payment enters the cycle only if the payer's net position after it is not below −deposit. Exactly one payment, D→B 40, moves to the next cycle. Positions: A +10, B −40, C +40, D −10. At 10:30 D is closed. The cycle settles at 11:00 with D's deposit, and D→B 40 is rejected and given back.
 3. *Instant over a weekend.* Bank A starts on Friday 15 January, 18:00, with 3,000,000.00 on its instant account. Payments of 1,000.00: number *k* goes out at k/130 hours, number *j* comes in at j/60 hours, both from 0, incoming first if the times are equal. Until Monday 08:00 there is no refill. Of 8,060 outgoing payments, 1,340 are refused, the first one on **Sunday at 12:51:41**. With 100 per hour going out, none is refused.
 
@@ -351,6 +364,8 @@ The cycle with deposits at settlement, books of the central bank, CHF million:
 | `reserve:bank-a` | | 10 |
 | `reserve:bank-c` | | 40 |
 
+In its own books, Bank D closes the cycle with a debit of 10 on `clearing:interbank` and a credit of 10 on `bank:clearing-deposit`.
+
 **F. The lying network.** 2,000 instant payments in one simulated hour between random banks, amounts from 0.01 to 60.00, each bank starts with 500.00 on its instant account, and its customers have enough money. Per message: 10% lost, 10% doubled, 10% delayed by up to 20 seconds. Every twentieth payee account is closed. Banks repeat their status question every 5 seconds until they get an answer. Run until no action is left, with five seeds. Then:
 
 1. For each payment, payer's bank, rail and payee's bank agree: settled and credited, or rejected and given back. None is `unknown`.
@@ -358,7 +373,7 @@ The cycle with deposits at settlement, books of the central bank, CHF million:
 3. The sum of all reserves is 2,000.00, and no account was ever below zero.
 4. The same seed gives the same result, byte by byte.
 
-**G. After every test:** five trial balances that sum to zero, and the mirror between each bank and the central bank for both accounts.
+**G. After every test:** five trial balances that sum to zero, and the mirror between each bank and the central bank: `bank:central-bank` with `reserve:<bank>`, the same for the instant account, and `bank:clearing-deposit` with `guarantee:<bank>`.
 
 ## 9. Operations
 

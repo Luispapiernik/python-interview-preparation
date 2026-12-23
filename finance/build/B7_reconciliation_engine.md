@@ -84,7 +84,7 @@ Comparison 1, `acquirer`: each movement of `receivable:acquirer` against each re
 
 ### 4.1 Tables
 
-`landing`, `canonical` and `quarantine` are those of G17.5 §6. The canonical record needs these fields: source, file, line, event, kind, our reference, partner's reference, batch, name, gross, fee, currency, time, business date, mapping version. B10 will feed other providers into the same shape.
+`landing`, `canonical` and `quarantine` are those of G17.5 §6, printed there for SQLite. The canonical record needs these fields: source, file, line, event, kind, our reference, partner's reference, batch, name, gross, fee, currency, time, business date, mapping version. B10 will feed other providers into the same shape.
 
 `recon_records`, `recon_matches` and `recon_match_items` are those of G15.6 §6, with the constraint `one_active_match`. Changed or new:
 
@@ -97,7 +97,7 @@ CREATE TABLE recon_runs (
   rules_version  int         NOT NULL,
   input_hash     text        NOT NULL,
   difference     bigint      NOT NULL,                 -- sum of ours - sum of theirs
-  explained      bigint      NOT NULL,
+  explained      bigint      NOT NULL,                 -- open ours - open theirs + accepted differences
   finished_at    timestamptz NOT NULL,
   PRIMARY KEY (recon, as_of, rules_version),
   CHECK (difference = explained)                       -- a run without proof can't be stored
@@ -137,6 +137,8 @@ The strange index has a reason: a line can be matched correctly by its gross amo
 | `unknown_receipt` | theirs | Money in, no reason | operations | 2 days |
 | `unknown_debit` | theirs | **Money out**, no reason | risk | **Same day** |
 
+If several classes fit one of their lines, the first in this order counts: `duplicate`, `amount_differs`, `unbooked_dispute`, `bank_fee`, then the one that is left for the source (`missing_in_ledger`, `unknown_receipt` or `unknown_debit`). `fee_differs` is separate. The kinds `chargeback` and `account_fee` are set by the translation, the second from the text `account fee`.
+
 A class can change (`timing` becomes `missing_at_partner`). `opened_on` doesn't.
 
 ### 4.3 Postings
@@ -151,7 +153,7 @@ Report ACQ-0041 of the fixture in section 8, when the bank has credited 343.87. 
 | `expense:acquirer-fees` | 6.13 | |
 | `receivable:acquirer` | | 295.00 |
 
-And the two lines that aren't ours, 30.00 and 25.00, one entry each, here together:
+The fee of 6.13 contains 0.36 and 0.30 for the two lines that aren't ours. The acquirer has kept them, and gives them back if it takes the lines back. Those two lines, 30.00 and 25.00, are one transaction each, with the keys `bank-credit:349/1:4` and `bank-credit:349/1:7`, since both came with statement line 349/1. Here together:
 
 | Account | Debit | Credit |
 |---|---|---|
@@ -175,8 +177,10 @@ Batch ACQ-0042 arrives 3.00 short, within the tolerance:
 | `unknown_debit`, `bank_fee` | E6: debit `suspense:payments`, credit bank; for the fee, E7 follows |
 | Payout found on the statement | P2 |
 | Amount corrected, difference given up | E1 and E2, E5 with approval |
+| A person finds the payout behind an unknown debit | E11, kind `bank_debit_assigned`: debit `payout:in-transit`, credit `suspense:payments` |
+| The unknown debit was a second execution | As E8, but out of suspense: debit `receivable:recall`, credit `suspense:payments` |
 
-Two rules are missing in R1. `settlement` must be allowed to debit `expense:bank-fees`. And a new kind `bank_debit_assigned` debits `payout:in-transit` and credits `suspense:payments`, for the day when a person finds the payout behind an unknown debit. Add both to your catalogue. The costs of Acme (6.13, 1.62, 3.00, 12.00, 15.00) are paid out of the customer account at first, so W13 or the next margin sweep has to respect them.
+For the last line, widen the rule `duplicate_execution`: in R1 it credits only the bank, because there the duplicate is known at once. Acme then puts the same amount of its own money into the customer account (W13), since the missing money belonged to customers. The costs of Acme (6.13, 1.62, 3.00, 12.00, 15.00) are paid out of the customer account at first, so W13 or the next margin sweep has to respect them.
 
 ## 5. Interfaces
 
@@ -189,10 +193,13 @@ statement,line,booked_on,amount_minor,reference,name,text
 349,OPENING,2026-12-15,500000,,,
 349,1,2026-12-15,34387,ACQ-0041,,
 349,2,2026-12-15,-35000,RUN-9,,
+349,3,2026-12-15,-50000,PAY-3,Carla,
+349,4,2026-12-15,-7500,,Ivo,
+349,5,2026-12-15,-1200,,,account fee
 349,CLOSING,2026-12-15,440687,,,
 ```
 
-(Shortened: with lines 3 to 5 of the fixture, the balances agree.) Our sign is already applied: plus means that we have more.
+Our sign is already applied: plus means that we have more.
 
 ### 5.2 The matcher
 
@@ -271,10 +278,12 @@ Three details decide the project:
 | Command | Does |
 |---|---|
 | `recon load <source> <file>` | Lands, checks, translates. Exit code 1 and an alert if a control total is wrong |
-| `recon run --as-of 2026-12-16` | Both comparisons. Refuses to run if an expected file is missing |
+| `recon run --as-of 2026-12-16` | Both comparisons, for the day that has ended. Refuses to run if an expected file is missing |
 | `recon breaks --owner risk` | The work list, oldest first |
 | `recon confirm`, `recon undo`, `recon close <break> --reason … --evidence …` | Decisions, with the person's name |
 | `recon score <truth file>` | Section 8, T10. Test systems only |
+
+**What a run as of day D sees:** reports and statements dated up to D, payouts ordered and batches reported up to D, but our card operations only if they were captured *before* D. A sale of day D can't be in a report yet, so it would only fill the list.
 
 Events: `batch.reconciled`, `batch.part_matched`, `break.open`, `break.written_off` (R13).
 
@@ -386,7 +395,7 @@ V04 was `timing` on Tuesday and matched on Wednesday: no person ever saw it. PAY
 </details>
 
 - **T7, owners and ages.** Every open row has an owner and a due date. On 24 December, V02 is 9 calendar days old, also after its class changed and after a match was made and undone.
-- **T8, decisions.** A person confirms PAY-6 with 350/3: the posting `bank_debit_assigned`, both breaks `matched`. The bank admits that 350/2 repeats PAY-3: the break gets a claim against the payee's bank, and PAY-4 stays open and is sent again *with the same reference*.
+- **T8, decisions.** A person confirms PAY-6 with 350/3: the posting `bank_debit_assigned`, both breaks `matched`. The bank admits that 350/2 repeats PAY-3: its 500.00 move from suspense to `receivable:recall`, the break is `solved`, and PAY-4 stays open and is sent again *with the same reference*.
 - **T9, books.** After the postings of 4.3, `bank:customer-funds` equals 4,074.25 on Wednesday, and `receivable:acquirer` 100.00 = 80.00 + 20.00.
 - **T10, the generator.** Seeds, 20 business days each. Write the truth (which records belong to the same event) to a separate file that the engine can't read.
 

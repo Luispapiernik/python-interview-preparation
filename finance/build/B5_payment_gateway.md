@@ -93,9 +93,34 @@ The line between the two zones is the most valuable decision in the design. Only
 
 ### 4.1 Tables
 
-Take `payment_intents` and `attempts` with their constraints from G12.2 section 2, `events` and `deliveries` from G12.3 section 9, the ledger from B1. Add:
+Take `payment_intents` and `attempts` with their constraints from G12.2 section 2, `events` and `deliveries` from G12.3 section 9, the ledger from B1. The two lessons refer to `merchants` and `endpoints` without showing them; here they are, with the other additions:
 
 ```sql
+CREATE TABLE merchants (id bigint PRIMARY KEY, code text NOT NULL UNIQUE, name text NOT NULL);  -- 'cafe-luna'
+CREATE TABLE api_keys (
+  key_hash    text   PRIMARY KEY,                         -- never the key itself
+  merchant_id bigint NOT NULL REFERENCES merchants (id),
+  kind        text   NOT NULL CHECK (kind IN ('secret', 'public')),
+  revoked_at  timestamptz
+);
+CREATE TABLE endpoints (
+  id          bigint PRIMARY KEY,
+  merchant_id bigint NOT NULL REFERENCES merchants (id),
+  url         text   NOT NULL,
+  secret      text   NOT NULL,                            -- encrypted; needed to sign
+  old_secret  text,                                       -- valid during a change
+  old_until   timestamptz
+);
+CREATE TABLE batches (
+  name        text PRIMARY KEY,
+  body        text NOT NULL,                              -- stored before it is sent
+  accepted_at timestamptz
+);
+ALTER TABLE payment_intents
+  ADD COLUMN client_secret_hash text  NOT NULL,
+  ADD COLUMN last_error         jsonb,
+  ADD COLUMN batch_name         text  REFERENCES batches (name);     -- claimed in this file
+
 ALTER TABLE attempts
   ADD COLUMN reference           text NOT NULL UNIQUE,    -- 'att_…', our name at the acquirer
   ADD COLUMN started_at          timestamptz NOT NULL,
@@ -120,7 +145,8 @@ CREATE TABLE refunds (
   intent_id    text   NOT NULL REFERENCES payment_intents (id),
   amount_minor bigint NOT NULL CHECK (amount_minor > 0),
   status       text   NOT NULL CHECK (status IN
-                 ('pending', 'sent', 'unknown', 'succeeded', 'failed'))
+                 ('pending', 'sent', 'unknown', 'succeeded', 'failed')),
+  batch_name   text   REFERENCES batches (name)
 );
 
 CREATE TABLE idempotency_keys (
@@ -143,7 +169,7 @@ The vault has its own database: `payment_methods` (`id`, encrypted card number, 
 1. State, ledger entries, event and stored answer are **one** database transaction.
 2. No transaction is open during a call to another system.
 3. Each change of state is a guarded update: `… WHERE id = … AND status = …`. Zero rows means that somebody else was faster: read again, don't write.
-4. `status` of the intent and of its attempt change together, by the mapping of G12.2 section 3.
+4. `status` of the intent and of its attempt change together, by the mapping of G12.2 section 3. The one exception: after a cancellation the intent is `canceled`, whatever the attempt says.
 
 ### 4.3 Postings
 
@@ -152,7 +178,7 @@ The vault has its own database: `payment_methods` (`id`, encrypted card number, 
 | Confirmed, declined, unknown, reversed, cancelled | None | Section 15 |
 | Captured, each capture | `card_sale` · `sale:<capture id>`. R1 has one capture per payment and uses the payment id | M1 |
 | Refund created, the fee is kept | `refund` · `refund:<refund id>` | M7 |
-| Refund refused by the acquirer | `reversal` · `refund:<refund id>:failed` | Mirror of M7 |
+| Refund refused by the acquirer | `refund_failed` · `refund:<refund id>:failed` | M13 |
 
 Order 501, books of Acme Pay. Capture of 80.00, merchant fee 1.50%:
 
@@ -223,21 +249,22 @@ class Acquirer(Protocol):
                   currency: str) -> Result: ...           # a timeout is Result("unknown"), no exception
     def status(self, reference: str) -> Result: ...
     def reverse(self, reference: str) -> bool: ...        # True: confirmed
-    def present(self, batch: dict[str, object]) -> bool: ...  # True: accepted, now or before
+    def present(self, batch: dict[str, object]) -> list[str] | None: ...
+    # references of refused records, [] = all accepted, now or before; None: no answer, send it again
 ```
 
 Give B4's acquirer an HTTP face with the paths of `lab/00_THE_LAB.md` §2.4, plus two:
 
 | Request | Behaviour |
 |---|---|
-| `POST /authorizations` | Stores `reference` with a new B4 key, sends the `0100`, waits up to 20 s. The same reference again: the stored answer, no second message |
-| `POST /reversals` | Starts the `0420`. An unknown reference is stored as reversed, and a later authorisation with it is refused with `05` |
+| `POST /authorizations` `{"reference": "att_9", "pan": …, "expiry": "2812", "amount_minor": 10000, "currency": "CHF"}` | Stores `reference` with a new B4 key, sends the `0100`, waits up to 20 s. The same reference again: the stored answer, no second message |
+| `POST /reversals` `{"reference": "att_9"}` | Starts the `0420`. An unknown reference is stored as reversed, and a later authorisation with it is refused with `05` |
 | `GET /authorizations/{reference}` | `approved`, `declined`, `in_progress` or `not_found`. B4's `reversal_pending` and `reversed` are `declined` |
-| `POST /batches` | The daily file of B4, section 5.4, with `reference` in place of `key`. A known batch name is confirmed again and not claimed again |
+| `POST /batches` | The daily file of B4, section 5.4, with `reference` in place of `key`. The answer lists refused records: `{"batch": …, "refused": [{"reference": "re_1", "reason": …}]}`. A known batch name gets the first answer again and isn't claimed again |
 
 The `0100` of an online sale has entry mode `810`, condition `59` and no field 55; in B4's dialect it has 77 bytes. The issuer skips the chip check for it.
 
-**Refunds need one addition to B4:** a record `"kind": "refund"` in the daily file, booked with I5 and Q5 of R1.
+**Refunds need one addition to B4:** a record `"kind": "refund"` in the daily file, booked with I5 and Q5 of R1. The batch job collects captured intents and `pending` refunds without a `batch_name`, stores file and names in one transaction, and only then sends. After a crash it sends the stored text again, so new captures can't slip into an old name. A refund is `sent` with the file, `succeeded` if the answer doesn't list it, and `failed` if it does. A sale that is listed stays in the receivable, on a work list with an owner. With refunds in the file, `total_minor` is sales minus refunds.
 
 ### 5.4 Magic cards
 
@@ -278,7 +305,7 @@ Envelope of R13 section 4.2, headers of G12.3. The signature follows Standard We
 | `open` | Confirmed | `processing`, or `requires_action` |
 | `open` | Cancelled, or 24 hours over | `canceled` |
 | `requires_action` | Payer says yes | `processing` |
-| `requires_action` | Payer says no, 15 minutes over, or cancelled | `open`; `canceled` if cancelled |
+| `requires_action` | Payer says no, 15 minutes over, or cancelled. The attempt is `declined` each time: no request was sent yet | `open`; `canceled` if cancelled |
 | `processing` | Approved | `authorized` |
 | `processing` | Declined, or reversal confirmed | `open`, with `last_error` |
 | `authorized` | Capture, not final and something is left | `authorized` |

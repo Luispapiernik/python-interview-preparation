@@ -2,7 +2,7 @@
 
 > Who publishes which standard or law, which version is current, where the text is, and from which date it applies. The lessons of G4, G10, G17, G18 and G19 explain the content.
 
-**Level:** reference · **Version:** 1, 22 December 2026 · **Used by:** G3, G4, G10, G12, G17, G18, G19, all projects
+**Level:** reference · **Version:** 1, 23 December 2026 · **Used by:** G3, G4, G10, G12, G17, G18, G19, all projects
 
 ---
 
@@ -107,12 +107,12 @@ Text: [document library](https://www.pcisecuritystandards.org/document_library/)
 | Rulebook | Publisher | Version | From | Mark |
 |---|---|---|---|---|
 | SCT, SEPA credit transfer | European Payments Council (EPC) | 2025, version 1.2 | Autumn 2026 | S, L G19.3 |
-| SCT Inst, instant | EPC | [2025, version 1.2](https://www.europeanpaymentscouncil.eu/sites/default/files/kb/file/2026-09/EPC004-16%202025%20SCT%20Instant%20Rulebook%20v1.2.pdf) | Autumn 2026 | S |
+| SCT Inst, instant | EPC | [2025, version 1.2](https://www.europeanpaymentscouncil.eu/sites/default/files/kb/file/2026-09/EPC004-16%202025%20SCT%20Instant%20Rulebook%20v1.2.pdf) | Autumn 2026 | R (part) |
 | SDD Core, direct debit | EPC | [2025, version 1.2](https://www.europeanpaymentscouncil.eu/document-library/rulebooks/2025-sepa-direct-debit-core-rulebook-version-1-2) | 30 September 2026 | S, L G6.5 |
 | Request to pay (SRTP) | EPC | [4.0](https://www.europeanpaymentscouncil.eu/what-we-do/other-schemes/sepa-request-pay) | October 2025 | S, L G6.9 |
 | Verification of payee (VOP) | EPC | [Page](https://www.europeanpaymentscouncil.eu/what-we-do/other-schemes/verification-payee), version not checked | October 2025 | S |
-| Next regular edition of the EPC rulebooks | EPC | | Third quarter of 2028 at the earliest | S, L G19.3 |
-| Nacha Operating Rules | Nacha | New book each year; sold | Same Day ACH limit of USD 10 million from 17 September 2027 | S, L G19.3 |
+| Next regular edition of the EPC rulebooks | EPC | | Third quarter of 2028 at the earliest. The end of free-text addresses in SEPA, planned for November 2026, was postponed ([EPC, 10 September 2026](https://www.europeanpaymentscouncil.eu/news-insights/news/epc-delays-address-format-migration-timeline)) | S; address R, L G19.3 |
+| Nacha Operating Rules | Nacha | New book each year; sold | Same Day ACH limit of USD 10 million from [17 September 2027](https://www.nacha.org/rules/increasing-same-day-ach-dollar-limit-10-million-0) | R (limit), L G19.3 |
 | CBPR+, ISO 20022 across borders | Swift | Yearly release | MT for payments between banks ended on 22 November 2025. The payment changes of November 2026, among them the end of free-text addresses, were [deferred](https://www.swift.com/insights/news/swift-accepts-community-request-extend-structured-address-migration-iso-20022-payment-messages) | R |
 
 National systems have their own rulebooks: R8 for Bre-B, R9 for SIC.
@@ -127,7 +127,7 @@ National systems have their own rulebooks: R8 for Bre-B, R9 for SIC.
 | **FATF Recommendations** | FATF | Last change June 2026 (Recommendation 6, humanitarian exceptions) | Money laundering, terrorism, proliferation | S | [Page](https://www.fatf-gafi.org/en/publications/Fatfrecommendations/Fatf-recommendations.html) |
 | Recommendation 16, payment transparency | FATF | Agreed June 2025; countries ready by the end of 2030. Draft guidance of June 2026, no final text found | Payer and payee data | S | [Update](https://www.fatf-gafi.org/en/publications/Fatfrecommendations/update-Recommendation-16-payment-transparency-june-2025.html) |
 | Lists of countries | FATF | 30 October 2026. "Call for action": North Korea, Iran, Myanmar. The other list changes at each meeting | Extra checks | S | [Lists](https://www.fatf-gafi.org/en/countries/black-and-grey-lists.html) |
-| Cross-border payments: targets and progress | FSB | Report for 2026 | Cost, speed, access, transparency | S | [PDF](https://www.fsb.org/uploads/P161126.pdf) |
+| Cross-border payments: targets and progress | FSB | Report for 2026, 16 November 2026 | Cost, speed, access, transparency | R (part) | [PDF](https://www.fsb.org/uploads/P161126.pdf) |
 | Questionnaire and guidance for correspondent banks | Wolfsberg Group, a group of banks | | Due diligence between banks | S | [Resources](https://wolfsberg-group.org/resources) |
 
 FATF meets several times a year. A country list belongs in a table with dates, never in code (G18.2).
@@ -140,7 +140,7 @@ FATF meets several times a year. A country list belongs in a table with dates, n
 |---|---|---|---|---|---|
 | **PSD2** | Directive (EU) 2015/2366 | Payment services, licences, liability, access to accounts | Applies until the new law does | S | [EUR-Lex](https://eur-lex.europa.eu/eli/dir/2015/2366/oj) |
 | RTS on strong authentication | Delegated Regulation (EU) 2018/389 | Two factors, exemptions, interfaces | Applies | S | [EUR-Lex](https://eur-lex.europa.eu/eli/reg_del/2018/389/oj) |
-| **PSR and PSD3** | Numbers not found | Successors of PSD2 and the e-money directive | **Adopted, not in application.** Parliament approved on 15 December 2026. Publication in the Official Journal not confirmed; one law firm expects January 2027 | T | [Parliament](https://www.europarl.europa.eu/news/en/press-room/20261210IPR49330/new-eu-payment-rules-for-better-protection-against-fraud-and-hidden-fees) |
+| **PSR and PSD3** | Numbers not found | Successors of PSD2 and the e-money directive | **Adopted, not in application.** Parliament approved on 15 December 2026. Publication in the Official Journal not confirmed; one law firm expects January 2027 | R (law firm), S | [Stibbe](https://www.stibbe.com/publications-and-insights/what-changes-now-that-the-european-parliament-has-adopted-psd3-and-the), [Parliament](https://www.europarl.europa.eu/news/en/press-room/20261210IPR49330/new-eu-payment-rules-for-better-protection-against-fraud-and-hidden-fees) |
 | E-money directive | 2009/110/EC | E-money, redemption, issuers | Applies until the new law does | S | [EUR-Lex](https://eur-lex.europa.eu/eli/dir/2009/110/oj/eng) |
 | **Instant Payments Regulation** | (EU) 2024/886 | Duty to offer instant transfers in euro, check of the payee's name, price | Euro area: receiving since January 2025, sending and name check since 9 October 2025. Later dates for countries outside the euro and for non-banks | S; dates in part N | [EUR-Lex](https://eur-lex.europa.eu/eli/reg/2024/886/oj) |
 | SEPA regulation | (EU) No 260/2012 | Technical rules for euro transfers and direct debits | Applies | N | |
@@ -148,9 +148,9 @@ FATF meets several times a year. A country list belongs in a table with dates, n
 | Cross-border payments | (EU) 2021/1230 | Equal prices for euro payments, display of currency mark-ups | Applies | S | [EUR-Lex](https://eur-lex.europa.eu/eli/reg/2021/1230/oj/eng) |
 | Settlement finality | 98/26/EC | Orders in a system survive an insolvency | Applies | S | [EUR-Lex](https://eur-lex.europa.eu/eli/dir/1998/26/oj/eng) |
 | Consumer credit | (EU) 2023/2225 | Loans, ability to repay | Applies since 20 November 2026; the directive of 2008 is repealed | S | [EUR-Lex](https://eur-lex.europa.eu/legal-content/EN/ALL/?uri=CELEX:32023L2225) |
-| Deposit protection, reform | (EU) 2026/804 | Covers client funds of payment institutions at banks | From 11 May 2028 | L G16.7 | [EUR-Lex](https://eur-lex.europa.eu/eli/dir/2026/804/oj/eng/pdf) |
+| Deposit protection, reform | (EU) 2026/804 | Covers client funds of payment institutions at banks | From 11 May 2028 | R (part), L G16.7 | [EUR-Lex](https://eur-lex.europa.eu/eli/dir/2026/804/oj/eng/pdf) |
 
-What the reports say about the new payment law: entry into force on the twentieth day after publication; the PSR applies 21 months later, the articles on the name check 27 months later (T). With publication in January 2027 that would mean the last quarter of 2028. This date is *inferred*. G18.13 has the content.
+What the reports say about the new payment law: entry into force 20 days after publication; the PSR applies 21 months later, and countries have the same time to put PSD3 into national law. The name check for all transfers applies after 27 months. Existing payment and e-money institutions may continue for up to 27 months and must show in that time that they fulfil the new rules. With publication in January 2027 the PSR would apply in the last quarter of 2028; Stibbe writes "late 2028 or early 2029". This date is *inferred*. G18.13 has the content.
 
 ### Money laundering
 
@@ -171,7 +171,7 @@ What the reports say about the new payment law: entry into force on the twentiet
 | Incident reports under DORA | Delegated Regulation (EU) 2025/301 | Time limits in article 5 | L G12.13 | [EUR-Lex](https://eur-lex.europa.eu/eli/reg_del/2025/301/oj/eng) |
 | **GDPR**, personal data | (EU) 2016/679 | Applies since 25 May 2018 | N | |
 | **MiCA**, crypto-assets | (EU) 2023/1114 | Tokens with a reference value since 30 June 2024, the rest since 30 December 2024. National transition ended on **1 July 2026** | S | [EUR-Lex](https://eur-lex.europa.eu/eli/reg/2023/1114/oj/eng), [ESMA](https://www.esma.europa.eu/esmas-activities/digital-finance-and-innovation/markets-crypto-assets-regulation-mica) |
-| **FiDA**, access to financial data | Proposal of 2023 | Still in negotiation in 2026; no adoption found | S | [Council paper](https://data.consilium.europa.eu/doc/document/WK-5041-2026-INIT/en/pdf) |
+| **FiDA**, access to financial data | Proposal of 2023 | **Not law.** The Commission announced on 4 November 2026, in its work programme for 2027, that it plans to withdraw the proposal. The withdrawal itself isn't final | S, L G18.13 | [Work programme](https://commission.europa.eu/strategy-and-policy/strategy-documents/commission-work-programme/commission-work-programme-2027_en), older [Council paper](https://data.consilium.europa.eu/doc/document/WK-5041-2026-INIT/en/pdf) |
 
 **Who to ask:** [EBA questions and answers](https://www.eba.europa.eu/single-rule-book-qa) for single points, and the [EBA register](https://www.eba.europa.eu/risk-and-data-analysis/data/registers/payment-institutions-register) for licensed payment and e-money institutions.
 
@@ -181,7 +181,7 @@ What the reports say about the new payment law: entry into force on the twentiet
 |---|---|---|---|---|
 | Payment Services Regulations 2017 | National version of PSD2 | Apply | N | legislation.gov.uk |
 | Electronic Money Regulations 2011 | E-money institutions | Apply | N | legislation.gov.uk |
-| FCA rules on safeguarding, PS25/12 | Daily reconciliation, monthly reports, audits | Since 7 May 2026 | S, L G16.7 | [FCA](https://www.fca.org.uk/publications/policy-statements/ps25-12-changes-safeguarding-regime-payments-and-e-money-firms) |
+| FCA rules on safeguarding, PS25/12 | Daily reconciliation, monthly reports, audits | Since 7 May 2026 | R, L G14.8 | [FCA](https://www.fca.org.uk/publications/policy-statements/ps25-12-changes-safeguarding-regime-payments-and-e-money-firms) |
 | Reimbursement of deceived payers | Transfers by Faster Payments and CHAPS | In force; details in the lesson | L G6.13 | [PSR](https://www.psr.org.uk/information-for-consumers/app-fraud-reimbursement-protections/) |
 
 ⚠️ "PSR" has three meanings: the EU regulation in section 8, the UK regulations of 2017, and the UK's Payment Systems Regulator.
@@ -210,7 +210,7 @@ What the reports say about the new payment law: entry into force on the twentiet
 | 17 September 2027 | Nacha: Same Day ACH up to USD 10 million | 6 |
 | 11 May 2028 | EU: deposit protection reaches client funds | 8 |
 | Third quarter of 2028, at the earliest | New EPC rulebooks | 6 |
-| Last quarter of 2028, inferred | EU: PSR applies | 8 |
+| Late 2028 or early 2029, inferred | EU: PSR applies | 8 |
 | End of 2030 | FATF: changes of Recommendation 16 in place | 7 |
 
 ## 12. A table for your own project
@@ -228,8 +228,8 @@ Versions change while a project runs. Keep one row per standard that your system
 
 ## Sources
 
-- Every version has its publisher's page in its section. For PSD3 and the PSR: [Stibbe](https://www.stibbe.com/publications-and-insights/what-changes-now-that-parliament-has-adopted-psd3-and-the-psr) and [Forvis Mazars](https://www.forvismazars.com/lu/en/insights/our-publications2/articles/psd3-and-psr-eu-payments-framework), search results only.
-- Read directly: the PFMI (part), the maintenance process of ISO 20022, Swift's news of 27 August 2026. Everything marked S rests on search results.
+- Every version has its publisher's page in its section. For PSD3 and the PSR: [Stibbe](https://www.stibbe.com/publications-and-insights/what-changes-now-that-the-european-parliament-has-adopted-psd3-and-the), 15 December 2026, read directly, and [Forvis Mazars](https://www.forvismazars.com/lu/en/insights/our-publications2/articles/psd3-and-psr-eu-payments-framework), search result.
+- Read directly: the PFMI (part), the maintenance process of ISO 20022, Swift's news of 27 August 2026, the EPC's news of 10 September 2026, Nacha's rule on the Same Day ACH limit, the FCA's page on PS25/12, the FSB's report for 2026 (part), Directive (EU) 2026/804 (part). Everything marked S rests on search results: open the page before you quote a version.
 - The dates of the Instant Payments Regulation for receiving, the GDPR's date, the SEPA regulation and the UK and US rules marked N are general knowledge.
 
-Checked on 22 December 2026.
+Checked on 22 and 23 December 2026.

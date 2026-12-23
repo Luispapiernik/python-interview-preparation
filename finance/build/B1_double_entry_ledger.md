@@ -84,9 +84,13 @@ Three public examples show the range:
 | `account_balances` | G14.4 §3 | One row for each `wallet:*` and `merchant:*` account; `held_minor` stays 0 until B2 |
 | `periods`, `corrections` | G14.5 §7 | None |
 | `posting_context` | G14.9 §7 | A transaction without context can't commit |
-| `posting_rules` | G14.2 §6, as data | `kind`, `side`, `account_pattern`; loaded from R1 §17 |
+| `balance_snapshots` | G14.9 §7 | With both limits, for part E of the tests |
+| `posting_kinds` | New | `kind`, `is_decision`: see the balance rule below |
+| `posting_rules` | G14.2 §6, as data | `kind`, `side`, `account_pattern`; loaded from R1 §17. `reversal` has no rule: only `correct` may book it, as an exact mirror |
 | `journal_exports` | New | See below |
 | `outbox` | `lab/01_PROOFS.md` | Event `ledger_transaction.posted` |
+
+`ledger_app` gets `SELECT` and `INSERT` on the new tables, and no write on `periods`, `posting_kinds` and `posting_rules`. Closing a period runs through a function with the owner's rights (`SECURITY DEFINER`).
 
 ```sql
 -- the application can't choose the booking time or the seal: the database sets them
@@ -99,7 +103,7 @@ ALTER ROLE ledger_app SET transaction_timeout = '5s';
 
 CREATE TABLE journal_exports (
   number     bigint PRIMARY KEY CHECK (number >= 1),
-  from_xid   xid8   NOT NULL,                  -- first transaction number inside
+  from_xid   xid8   NOT NULL,                  -- first transaction number inside; '0' in file 1
   until_xid  xid8   NOT NULL,                  -- first transaction number NOT inside
   hash       text   NOT NULL CHECK (length(hash) = 64),
   created_at timestamptz NOT NULL DEFAULT now(),
@@ -107,9 +111,13 @@ CREATE TABLE journal_exports (
 );
 ```
 
+G14.9 prints its tables for SQLite. Here, ids are `uuid` or `bigint` and times `timestamptz`.
+
 The test loader connects as the owner of the tables. Only this role can write a past `created_at`, which the golden data needs. The loader also writes a context for each transaction and the two rows in `corrections`, and it builds `account_balances` from the entries at the end.
 
-**Balance rule for guarded accounts.** For `wallet:*` and `merchant:*`, a posting may not push the balance beyond zero (debits larger than credits) if its kind is a *decision*: `wallet_transfer`, `wallet_payment`, `withdrawal_sent`, `payout_sent`. All other kinds record facts and are booked even if the account becomes overdrawn (G14.3 §5). Store this flag with the posting rule.
+**Periods.** G14.5 refuses a posting for which no period exists. So the loader first creates `2026-12` (30 November 23:00 UTC to 31 December 23:00 UTC) and `2027-01` (to 31 January 23:00 UTC). For the tests that use the real clock, it also creates the current month.
+
+**Balance rule for guarded accounts.** For `wallet:*` and `merchant:*`, a posting may not push the balance beyond zero (debits larger than credits) if its kind is a *decision*: `wallet_transfer`, `wallet_payment`, `withdrawal_sent`, `payout_sent`. All other kinds record facts and are booked even if the account becomes overdrawn (G14.3 §5). `posting_kinds.is_decision` stores the difference.
 
 ### 4.2 The golden data
 
@@ -218,18 +226,23 @@ class Ledger[Conn](Protocol):
     def post(self, conn: Conn, kind: str, key: str, entries: Sequence[Entry],
              context: Context, effective_at: datetime | None = None) -> Posted: ...
     def correct(self, conn: Conn, original: UUID, replacement: Sequence[Entry] | None,
-                reason: str, requested_by: str, approved_by: str) -> list[Posted]: ...
+                reason: str, requested_by: str, approved_by: str,
+                effective_at: datetime | None = None) -> list[Posted]: ...
     def balance(self, conn: Conn, account: str, effective_before: datetime | None = None,
                 known_before: datetime | None = None) -> int: ...
     def close_period(self, conn: Conn, name: str, actor: str) -> None: ...
 ```
+
+- `effective_at` is the current time if it's missing.
+- `balance` shows the normal side as positive, like G14.1: a healthy wallet has a positive balance. The trial balance keeps the signs of §4.3. Without `effective_before` and `known_before`, you get everything booked until now.
+- `correct` books the reversal and, if there is a replacement, also that one, in one database transaction.
 
 ### 5.2 HTTP
 
 | Request | Success | Refusals |
 |---|---|---|
 | `POST /v1/accounts` | `201`; `200` if it exists with the same data | `422 not_in_chart` |
-| `POST /v1/transactions` | `201` booked; `200` repeated, same body as the first time | `422` `unbalanced`, `rule_violation`, `key_reused`; `409` `insufficient_funds`, `period_closed` |
+| `POST /v1/transactions` | `201` booked, `{"transaction_id": …}`; `200` repeated, same body as the first time | `422` `unbalanced`, `rule_violation`, `key_reused`; `409` `insufficient_funds`, `period_closed`, `no_period` |
 | `POST /v1/transactions/{id}/corrections` | `201` with one or two ids | `409 already_reversed`; `422 same_person` |
 | `GET /v1/accounts/{code}/balance?effective_before=&known_before=` | `200` | `404`; `422 too_recent` |
 | `GET /v1/accounts/{code}/entries?after=&limit=` | `200`, ordered by entry id | `404` |
@@ -242,6 +255,7 @@ class Ledger[Conn](Protocol):
   "kind": "card_sale",
   "effective_at": "2026-12-30T17:00:00Z",
   "source": "acquirer-report ACQ-90, line 4",
+  "rule_version": "prices-v12",
   "entries": [
     {"account": "receivable:acquirer", "amount_minor": 10000, "currency": "CHF"},
     {"account": "merchant:cafe-luna", "amount_minor": -9850, "currency": "CHF"},
@@ -249,6 +263,8 @@ class Ledger[Conn](Protocol):
   ]
 }
 ```
+
+The actor of the context isn't in the body: it's the owner of the token. `POST /v1/accounts` takes `{"code": …, "currency": …}`; name and type come from the chart. A correction takes `{"reason": …, "requested_by": …, "effective_at": …, "replacement": [entries] or null}`, and the owner of the token is the person who approves.
 
 A refusal uses Problem Details, as in the lab, and changes nothing:
 
@@ -261,11 +277,11 @@ A refusal uses Problem Details, as in the lab, and changes nothing:
 
 ### 5.3 Event
 
-`ledger_transaction.posted`, in the envelope of R13 §4.2, with `subject` = transaction id and `data` = key, kind, effective time and entries. The outbox row is written in the same commit.
+`ledger_transaction.posted` (R13 §4.3), in the envelope of R13 §4.2, with `subject` = transaction id and `data` = key, kind, effective time and entries. The outbox row is written in the same commit.
 
 ### 5.4 The journal file
 
-One file per export, for an independent party. UTF-8, one record per line, `\n` at each end, times in UTC with six decimals. Transactions are ordered by `written_by` and `created_at`, entries by id.
+One file per export, for an independent party. UTF-8, one record per line, `\n` at each end, times in UTC with six decimals. Transactions are ordered by `written_by`, and inside one database transaction by the id of their first entry (`created_at` is equal there). Entries are ordered by id.
 
 ```text
 H|LEDGER-JOURNAL|1|2|1b6e8ad6cf830d7b764290ab561302084854a12b339db5397e4c30f51ba9002a
@@ -284,6 +300,7 @@ Z|987671d84fa7147c334c75abb8f609610d3902cf9ba8ea23acc6953581549171
 - `T`: key, kind, effective time, booking time. `E`: account, amount, currency.
 - `S`: number of transactions and entries. `C`: sum of the debits, one line per currency.
 - `Z`: SHA-256 over all bytes before this line, as hexadecimal text.
+- An export without transactions still writes a file, with `S|0|0` and no `C`. Otherwise a missing file and a quiet night look the same.
 
 This is file 2 of the golden data. File 1 contains only `capital:1` and has the hash that you see in the `H` line. So you can test your writer byte by byte.
 
@@ -333,7 +350,7 @@ Run against PostgreSQL 17 from `practice/harness/docker-compose.yml`, not SQLite
 2. The balance of `merchant:cafe-luna` for "effective before 2026-12-31 23:00 UTC" is 93.30 (known 1 January 00:10) and 142.55 (known end of January), shown with the normal side positive.
 3. Close December after line `batch:1` of the golden data. The lines before it, with `sale:2`, were accepted. A new sale with an effective time of 31 December 20:40 UTC is now refused with `period_closed`, and the two corrections, dated January, are accepted.
 4. After the golden data, a payout of 49.26 is refused and one of 49.25 is accepted.
-5. Reversing the fee a second time gives `already_reversed`. The same name as requester and approver gives `same_person`.
+5. Reversing the fee a second time gives `already_reversed`. The same name as requester and approver gives `same_person`. The corrections and payouts of tests 3 to 5 carry an `effective_at` in January 2027, so the result doesn't depend on today's date.
 6. The two journal files have the hashes of §5.4.
 
 **B. Refusals.** The ten attacks of G14.1 §6, each through Python *and* as direct SQL. For each: an error, and unchanged counts of `transactions`, `entries` and `outbox`.
@@ -350,12 +367,12 @@ Run against PostgreSQL 17 from `practice/harness/docker-compose.yml`, not SQLite
 1. The sum of all entries is 0, and so is the sum of each transaction.
 2. No wallet is beyond zero.
 3. `drift()` from G14.4 is empty.
-4. Number of transactions = number of different keys that got a success. No more, no fewer.
+4. Number of transactions = 200 top-ups + number of different keys that got a success. No more, no fewer.
 5. Wallets + merchants + fee income = 20,000.00, the amount that was loaded.
 
 **E. The past stays the past.** During test D, every second ask for the balance of a random account with `known_before` = 11 seconds ago, and store question and answer. After the test, repeat all questions. Every answer is identical. Then compare 500 random pairs of times: snapshot plus rest equals the full sum.
 
-**F. Exports.** Export every two seconds during test D. Each transaction is in exactly one file, the hash chain verifies, and the entries of all files together give today's balances.
+**F. Exports.** Export every two seconds during test D, and once after its end. Each transaction is in exactly one file, the hash chain verifies, and the entries of all files together give today's balances.
 
 ## 9. Operations
 

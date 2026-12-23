@@ -88,14 +88,14 @@ Each party has its own database. **No program reads another party's tables**; on
 
 ### 4.1 The key of a message
 
-`field 32 | field 41 | field 11 | field 7`, for example `123456|POS98765|000123|1214110107`. Every answer, advice and reversal must lead to this key. In a `0420` the values of 32, 11 and 7 come from field 90, *not* from the fields 7 and 11 of the reversal itself. Field 90 doesn't contain the terminal, so take it from field 41. The year is missing in field 7: store the date of receipt beside the key.
+`field 32 | field 41 | field 11 | field 7`, for example `123456|POS98765|000123|1214110107`. Every answer, advice and reversal must lead to this key. In a `0420` the values of 32, 11 and 7 come from field 90, *not* from the fields 7 and 11 of the reversal itself. Field 90 doesn't contain the terminal, so take it from field 41. It pads the acquirer with zeros (`00000123456`); the key uses the number without them, as in field 32. The year is missing in field 7: store the date of receipt beside the key.
 
 ### 4.2 Tables
 
 | Party | Table | Columns beside the key | Constraint that matters |
 |---|---|---|---|
 | Terminal | `terminal_journal` | `bill_id`, `amount_minor`, `status`, `sent_at` | One live attempt per bill, below |
-| Acquirer | `card_attempts` (G9.7) | `status`, `response_code`, `answer`, `sent_at` | States of R13 `card_attempt` only |
+| Acquirer | `card_attempts` (G9.7, changed) | `status`, `response_code`, `answer`, `sent_at`, `amount_minor` | States of R13 `card_attempt` only. The primary key is the message key, and `payment_id` and `attempt_no` disappear: the acquirer doesn't know the café's bill |
 | Scheme | `stand_in` | `card_token`, `amount_minor`, `response_code` | Sum per card ≤ limit, checked in the same transaction |
 | Terminal, acquirer, scheme | `outgoing` | `mti`, `body`, `tries`, `next_try_at`, `confirmed_at` | Primary key (`message_key`, `mti`) |
 | Issuer | `authorisations`, `holds` (G14.3), ledger | below | A hold for each approved key |
@@ -181,7 +181,7 @@ Use A, B, C, E, F, I and J of R2 section 7 byte for byte. This project adds the 
 |---|---|---|
 | Terminal, acquirer, scheme wait | 30 s, 20 s, 10 s | Shorter towards the issuer (G9.7) |
 | Pause before repeating an advice | 10 s, then doubled, at most 60 s, plus jitter; no end | An advice is never given up |
-| Stand-in, per payment and per card | CHF 50.00 and CHF 80.00 until the issuer answers again | As in G9.1 |
+| Stand-in, per payment and per card | CHF 50.00 and CHF 80.00 until the issuer answers again | As in G9.1. A sale leaves the sum when the issuer has confirmed its advice: from then on, the issuer counts it |
 
 | `39` | Given by | When |
 |---|---|---|
@@ -260,6 +260,8 @@ The acquirer refuses the whole file if `count`, `total_minor` or the batch name 
 | `approved` | Stored answer | Nothing, one hold is enough | Release the hold → `declined` | Release → `reversed` |
 | `declined` | Stored answer | Hold → `approved` | Nothing | → `reversed` |
 | `reversed` | `05`, no hold | **No hold**, stays `reversed` | Nothing | Nothing |
+
+A sale in `cleared` can't be voided: the terminal refuses, and money back is a refund. If a `0420` for a `cleared` sale still reaches the acquirer, it confirms, changes nothing and puts the sale on the list of differences.
 
 Every `0120` gets a `0130` and every `0420` a `0430`, in all states.
 

@@ -132,7 +132,7 @@ Then explain how (b) reaches a café that has never spoken to the body that wrot
 **D3. (4 pts)** Acme Pay pays a travel agency on the day after each sale. The agency sells CHF 6,000 every day, and its customers travel 45 days after they pay.
 
 1. How large is Acme Pay's exposure? Which risk is it?
-2. Acme Pay holds back a reserve of 10% of the exposure. If the agency fails, 80% of the rest comes back as chargebacks. The chance of failure is 2% a year, and Acme Pay's margin is 0.3% of sales. Calculate the loss in case of failure, the expected loss per year and the margin per year.
+2. Acme Pay holds back a reserve of 10% of the exposure. If the agency fails, 80% of the undelivered sales come back as chargebacks, and the reserve pays the first part. The chance of failure is 2% a year, and Acme Pay's margin is 0.3% of sales. Calculate the loss in case of failure, the expected loss per year and the margin per year.
 3. The margin is higher than the expected loss. Why does the risk team still hesitate?
 4. On a long weekend, Acme Pay can't pay its merchants, although the card scheme will send enough money on Tuesday. Which risk is this, and which question separates it from the first one?
 

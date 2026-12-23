@@ -100,9 +100,31 @@ Notice Thursday. The dispute reaches the books at once and the bank account late
 
 ### 4.1 Tables
 
-Take `merchant_checks`, `merchant_decisions` and `merchant_capabilities` from G12.4 §8, `merchant_terms` and `reserve_item` from G8.6 §8, `clearing_records` from G9.4 §6, `settlement_batches` and `settlement_items` from G14.7 §6. New here:
+Take `merchants` from B5, `merchant_checks`, `merchant_decisions` and `merchant_capabilities` from G12.4 §8, `merchant_terms` and `reserve_item` from G8.6 §8, `settlement_batches` and `settlement_items` from G14.7 §6. (G14.7 prints them for SQLite, so translate the types. G8.6 calls the merchant table `merchant`.) The examples below use readable names in place of ids. New here:
 
 ```sql
+ALTER TABLE merchants
+  ADD COLUMN status          text NOT NULL DEFAULT 'applied',   -- machine `merchant` of R13
+  ADD COLUMN registration_no text UNIQUE,         -- from the company register
+  ADD COLUMN acquirer_no     text UNIQUE;         -- 'LUNA01', from step 3 of the activation
+
+ALTER TABLE merchant_terms                        -- G8.6 has delay and reserve, here come the prices
+  ADD COLUMN fee_bp            int     NOT NULL,  -- 150 = 1.50%
+  ADD COLUMN fee_fixed_minor   bigint  NOT NULL DEFAULT 0,
+  ADD COLUMN refund_returns_fee boolean NOT NULL DEFAULT false,
+  ADD COLUMN dispute_fee_minor bigint  NOT NULL,
+  ADD COLUMN minimum_minor     bigint  NOT NULL DEFAULT 0;      -- smallest payout
+
+CREATE TABLE clearing_records (                   -- what we send; G9.4 shows the receiver's table
+  operation       text   PRIMARY KEY,             -- 'V1/c1', 'V1/r1'
+  file_number     bigint NOT NULL,
+  transaction_id  uuid   NOT NULL UNIQUE REFERENCES transactions (id),
+  amount_minor    bigint NOT NULL CHECK (amount_minor > 0),
+  status          text   NOT NULL CHECK (status IN ('sent', 'accepted', 'rejected')),
+  arn             text   UNIQUE,                  -- the scheme's number, comes with the answer
+  reason          text
+);
+
 CREATE TABLE fee_lines (                          -- one per calculation, never changed
   id              uuid   PRIMARY KEY,
   merchant_id     bigint NOT NULL REFERENCES merchants (id),
@@ -168,9 +190,10 @@ B5 books on one account, `merchant:<id>`. From now on each merchant has three: `
 | Sale captured | `card_sale`, `sale:<capture id>` | M1 | acquirer → pending, fee income |
 | Reserve held | `reserve_held`, `reserve:<id>` | M9 | pending → reserve |
 | Due date reached | `funds_available`, `available:<id>` | M6 | pending → available |
-| Refund; if the acquirer refuses it, the mirror | `refund`, `refund:<id>` | M7, M8 | available, perhaps fee income → acquirer |
+| Refund | `refund`, `refund:<id>` | M7, M8 | available, perhaps fee income → acquirer |
+| Refund refused by the acquirer | `refund_failed`, `refund:<id>:failed` | M13 | acquirer → available, perhaps fee income |
 | Batch credited | `settlement`, `batch:<id>` | M2 | bank, acquirer's fee → acquirer |
-| Reserve released | `reserve_released`, `reserve-release:<item>` | M9 | reserve → available |
+| Reserve released, one per item, so per merchant and sales day (G8.6 §8) | `reserve_released`, `reserve-release:<merchant>:<sales date>` | M9 | reserve → available |
 | Payout ordered, executed, rejected, returned | `payout_…`, `payout:<id>…` | P1 to P4 | available → in transit → bank, and back |
 | Dispute opened | `chargeback`, `dispute_fee_cost`, `dispute_fee` | D1 to D3 | three entries |
 | Dispute won | `chargeback_won` | D4 | acquirer → available |
@@ -249,8 +272,8 @@ It replaces the simple daily batch of B5. One line per operation, sent at 23:00 
 
 ```text
 H|ACME|000041|2026-12-14|CHF
-S|V1/c1|LUNA01|5814|10000|K11111|2026-12-14
-S|V2/c1|LUNA01|5814|25000|K22222|2026-12-14
+S|V1/c1|LUNA01|5812|10000|K11111|2026-12-14
+S|V2/c1|LUNA01|5812|25000|K22222|2026-12-14
 S|V3/c1|NORD01|5712|200000|K33333|2026-12-14
 T|3|235000|0
 ```
@@ -267,7 +290,7 @@ ACQ-0041,V3/c1,sale,200000,2400,197600,2026-12-15
 ACQ-0041,TOTAL,3,235000,2820,232180,2026-12-15
 ```
 
-`kind` is `sale`, `refund`, `chargeback` or `chargeback_won`. The fee is a cost if positive, and `net = gross − fee`. Of the bank statement you only need amount, date and the text `ACQ-0041`. A batch whose net isn't above zero isn't closed: its lines wait for the next one. B7 uses the same format.
+`kind` is `sale`, `refund`, `chargeback` or `chargeback_won`. The fee is a cost if positive, and `net = gross − fee`. In the line `TOTAL`, the column `kind` holds the number of lines. Of the bank statement you only need amount, date and the text `ACQ-0041`. A batch whose net isn't above zero isn't closed: its lines wait for the next one. B7 uses the same format.
 
 ### 5.4 Python ports and events
 
@@ -292,6 +315,19 @@ class Acquirer(Protocol):
 class Calendar(Protocol):
     def add_business_days(self, day: date, count: int) -> date: ...
 ```
+
+Answers don't come back through these calls. The simulator delivers files and messages to one function of yours, `on_message(name: str, content: bytes)`: the answer to a clearing file, the settlement report, answers and lines of the bank, and two messages about disputes:
+
+```json
+{"case": "CB1", "reference": "V3/c1", "amount_minor": 50000, "reason": "not_received",
+ "answer_by": "2027-01-07"}
+```
+
+```json
+{"case": "CB1", "outcome": "won"}
+```
+
+Our buffer is 7 calendar days, so the merchant's `answer_by` is 31 December.
 
 | Direction | Events (envelope of R13 section 4.2) |
 |---|---|

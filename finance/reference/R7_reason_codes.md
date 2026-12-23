@@ -2,7 +2,7 @@
 
 > Codes for declined card payments, disputes, and returned or rejected transfers and debits, each with the next step for a program.
 
-**Level:** reference · **Version:** 1, 22 December 2026 · **Used by:** G5.3, G6.2 to G6.14, G9.1, G9.7 to G9.9, G12.7, G12.8, G16.4, G17.2, C3.7, B5, B6, B7, B10
+**Level:** reference · **Version:** 1, 23 December 2026 · **Used by:** G5.3, G6.2 to G6.14, G9.1, G9.7 to G9.9, G12.7, G12.8, G16.4, G17.2, C3.7, B5, B6, B7, B10
 
 ---
 
@@ -409,7 +409,7 @@ Codes for a return (*devolução*) in `pacs.004`:
 | `MD06` | Asked for by the payee: an ordinary refund |
 | `BE08` | Operating fault, special return mechanism |
 | `FR01` | Well-founded suspicion of fraud, special return mechanism |
-| `SL02` | Pix cash services; the sources differ on the exact use |
+| `SL02` | Pix cash services; the sources differ on the exact use, and the central bank's guide doesn't mention it |
 
 `MD06` is a warning about rule 1 of section 1: in SEPA it is a refund that the *payer* takes back from a direct debit.
 
@@ -418,11 +418,14 @@ Codes for a return (*devolução*) in `pacs.004`:
 | Question | State |
 |---|---|
 | Who may reject, and when? | The systems and their participants, only before the acceptance (DSP-465, 5.2.1) |
-| Reasons in the circular | Risk controls of the system; technical and operating checks (annex 5, section 2) |
+| Time limits | 45 seconds until the first confirmation of the settlement mechanism; 10 seconds for looking up a key. A time-out is reported to the payer at once (annex 5) |
 | Reasons at the settlement mechanism | Not enough money in the settlement account, and those defined in the circular (DSP-471) |
-| Official code list | Annex 5. **Not read:** the available text ends in annex 3 |
+| Official code list | One standard list for systems and participants. Annex 5, 2.1 refers to DSP-471 for it, and DSP-471 to a technical specification that the central bank gives only to the operators. **Not public** |
+| Other codes | A system may add its own codes for events outside the list and must report them to the central bank (annex 5, 2.1.2) |
+| Text for the customer | At least: the operation couldn't be processed. A code may be shown only with a short description. If the payer's or payee's side is out of service, the message says so (annex 5, 2.2) |
+| Fault after the acceptance | Not a rejection: tell the customer that the payment is processed and how long completion will take (annex 5, 2.2.6) |
 
-Until you have annex 5, use own names and map the official codes to them later. The names are ours; the cases are those of C3.7.
+Use own names and map the official codes to them when you have access to the specification. The names are ours; the cases are those of C3.7.
 
 | Own reason | Who has the problem | Class | Text for the payer |
 |---|---|---|---|
@@ -438,22 +441,59 @@ Until you have annex 5, use own names and map the official codes to them later. 
 
 ### 5.6 Colombia: CENIT and ACH Colombia
 
-These batch systems use the form of the American codes, a letter R and two digits, but not all of the meanings. The central bank publishes the list of CENIT and warns that its descriptions were changed. The numbers below are those quoted in C2.4 from the list of November 2023. The list has more; take the current one from the operator or your bank.
+These batch systems use the form of the American codes, a letter R and two digits, but not all of the meanings. The table shows the central bank's list for CENIT of 28 November 2023. **D** = debit entry, **C** = credit entry, **P** = also for the *prenota*, the test entry without money. ⚠️ marks a meaning that differs from section 6.1.
 
-| No. | CENIT | United States (section 6.1) | Class |
+| No. | Meaning in CENIT | For | Class |
 |---|---|---|---|
-| 01 | No funds | The same | `retry_later` |
-| 02 | Account closed | The same | `never`; new account |
-| 04 | Account number invalid | The same | `fix_data` |
-| 16 | Account inactive or blocked | Frozen, or sanctions instruction | `other_method` |
-| 17 | ⚠️ Identity number doesn't match the account | Record can't be processed, or questionable entry | `fix_data` |
-| 23 | Payee refuses the credit | The same | Contact the payee |
+| 01 | No funds. Also usable by the operator | D | `retry_later` |
+| 02 | Account closed, by the customer or by the bank | D C P | `never`; new account |
+| 03 | ⚠️ Number reserved for a branch, but not yet given to a customer | D C P | `fix_data` |
+| 04 | Account number invalid, or the account doesn't exist | D C P | `fix_data` |
+| 06 | Returned at the request of the sender. Full amount only; after the credit only if the money is still there | D C | Match with the request |
+| 07 | Customer has revoked the authorisation for good | D | `never` |
+| 08 | Customer has stopped this one debit | D | Contact the customer |
+| 09 | Balance exists, but isn't available | D | `retry_later` |
+| 10 | ⚠️ No *prenota*, or no agreement with the customer found | D | `fix_data`: authorisation first |
+| 12 | ⚠️ Customer says that this originator isn't authorised | D | `never` |
+| 13 | ⚠️ Customer rejects this debit: amount, date, duplicate, cancelled authorisation | D | Contact the customer |
+| 14 | Representative of the customer has died or lost the power | D P | Manual work |
+| 15 | Account holder has died | D P | Manual work |
+| 16 | Account inactive, or blocked; also when a limit is exceeded, or by a court order | D C P | `other_method` |
+| 17 | ⚠️ Identity number doesn't match the account | D C P | `fix_data` |
+| 20 | Special account that can't receive this entry; also an account on a sanctions list | D C P | `never` with this account; compliance |
+| 23 | Payee refuses the credit: wrong amount, unknown sender. Claim up to 15 days after the payment | C | Contact the payee |
+| 29 | A company says that the originator isn't authorised | D P | `never`; contact the company |
+| 31 | ⚠️ Test entry of a debit without the mandatory additional information | P | `fix_data` |
+| 32 | ⚠️ Credit without the mandatory additional information | C | `fix_data` |
+| 33 | ⚠️ Limit of an electronic deposit exceeded | D C | `fix_data`: smaller amount |
+| 34 | ⚠️ Cancelled by the sending institution before settlement | D C P | Look for the reason at home |
+| 35 | ⚠️ Kind of account wrong, for example savings instead of current | D C P | `fix_data` |
 
-That ACH Colombia uses the same meanings is *inferred* (C2.4).
+| Return of a return | Meaning |
+|---|---|
+| 60 | Asked for by the receiving institution |
+| 61, 67, 68, 69 | Sent to the wrong institution; duplicate; too late; several errors |
+| 62 to 66 | Changed or wrong: sequence number, amount, identity number, transaction code, originator |
+| 70 to 74 | Changed or wrong: account number, optional data, kind of service, batch description; 74: returned with 32 although the information was there |
+
+That ACH Colombia uses the same meanings is *inferred* (C2.4). Ask the operator or your bank for its list.
 
 ### 5.7 Switzerland
 
-SIC and the instant service use ISO 20022 messages. Which codes they allow stands in the Swiss implementation guidelines of SIX, which weren't read for this table. Take the list from there and not from section 5.2.
+SIC and the instant service use ISO 20022 messages. The guidelines for the traffic between banks weren't read for this table. For **orders of customers**, the Swiss Payment Standards 2026 name in `pain.001` the code that comes back in `pain.002`. The check behind each code is in our words; `CH` codes belong to the external list, too.
+
+| Code | Reported for |
+|---|---|
+| `FF01` | File doesn't pass the schema: the whole message is refused |
+| `DU01`, `DU02`, `DU05` | Duplicate: message id within at least 90 days, payment block, instruction |
+| `AM18`, `AM10` | Number of payments wrong or above 99,999; control sum wrong. The whole message is refused |
+| `DT01`, `DT06`, `CH03`, `CH04` | Date invalid; date changed to the next business day; date too far ahead; too far back |
+| `AM01`, `AM02`, `AM03`, `CURR`, `CH20` | Amount zero, too large, currency not allowed or wrong, number of decimals |
+| `AC01`, `BE09`, `RC01` | Account number, its country code, bank identifier |
+| `CH07` | Element present at block level **and** at payment level |
+| `CH16`, `CH17`, `CH21` | Content of an element wrong; element not allowed here; mandatory element missing |
+
+The meanings of the `DT`, `AM` and `CH` codes are partly general knowledge; the guideline shows the code beside the element.
 
 ## 6. United States and United Kingdom
 
@@ -699,12 +739,13 @@ Tests:
 - **SEPA codes:** [Mambu Payments, SEPA reason codes](https://docs.mambupayments.com/reference/sepa-reason-codes), page of October 2026, read directly; hints on `MS03`, `SL01` and `MD01` from the [Irish banking federation's guide of 2017](https://bpfi.ie/wp-content/uploads/2020/07/SDD-Reason-Codes-Nov-2017-Final-Clean.pdf), read directly. The official documents are the EPC's guides for [direct debits](https://www.europeanpaymentscouncil.eu/document-library/guidance-documents/guidance-reason-codes-sepa-direct-debit-r-transactions), [transfers](https://www.europeanpaymentscouncil.eu/document-library/guidance-documents/guidance-reason-codes-sepa-credit-transfer-r-transactions-0) and [instant transfers](https://www.europeanpaymentscouncil.eu/document-library/guidance-documents/guidance-reason-codes-sepa-instant-credit-transfer-r). They didn't open.
 - **`TM01` and time-outs:** [ECB, TIPS consultative group, July 2023](https://ECB.eu/paym/target/target-professional-use-documents-links/tips/shared/pdf/tipsmeetdoc/ecb.tipsmeetdoc230705_Use-of-the-TM01-reason-code_TIPSConsultativeGroup.en.pdf), search summary.
 - **External code lists:** [ISO 20022](https://www.iso20022.org/catalogue-messages/additional-content-messages/external-code-sets), search summary. Element names: general knowledge.
-- **Pix:** [Banco Central do Brasil, guide to the special return mechanism](https://www.bcb.gov.br/content/estabilidadefinanceira/pix/Guia_MED.pdf) and bank documents, search summary.
-- **Bre-B:** Banco de la República, [DSP-465 of 20 November 2026](https://www.banrep.gov.co/sites/default/files/reglamentacion/archivos/junta-directiva-boletin-29-2026.pdf) and [DSP-471](https://d1b4gd4m8561gs.cloudfront.net/sites/default/files/reglamentacion/archivos/compendio-dsp-471.pdf), relevant parts read directly. The available text of DSP-465 ends in annex 3.
-- **CENIT:** [return codes, annex of November 2023](https://banrep.gov.co/sites/default/files/reglamentacion/archivos/ceos-dsp-152-asunto-1-anexo-2-anexo-a-2023-11-28.pdf), taken over from C2.4. The document didn't open for this table.
+- **Pix:** [Banco Central do Brasil, guide to the special return mechanism](https://www.bcb.gov.br/content/estabilidadefinanceira/pix/Guia_MED.pdf), version 4.4, read directly for `MD06`, `BE08` and `FR01`; `SL02` from bank documents, search summary. A return of money that was itself a fraudulent return goes as a new `pacs.008`.
+- **Bre-B:** Banco de la República, [DSP-465 of 20 November 2026](https://www.banrep.gov.co/sites/default/files/reglamentacion/archivos/junta-directiva-boletin-29-2026.pdf) and [DSP-471](https://d1b4gd4m8561gs.cloudfront.net/sites/default/files/reglamentacion/archivos/compendio-dsp-471.pdf), relevant parts read directly. [Annex 5 of DSP-465, version of 5 March 2026](https://www.banrep.gov.co/sites/default/files/reglamentacion/archivos/junta-directiva-boletin-8-2026.pdf), read directly; the November version of this annex wasn't available.
+- **CENIT:** [return codes, annex A of the operating manual, 28 November 2023](https://banrep.gov.co/sites/default/files/reglamentacion/archivos/ceos-dsp-152-asunto-1-anexo-2-anexo-a-2023-11-28.pdf), read directly and complete. The list itself warns that its codes look like the American ones and differ in meaning.
+- **Switzerland:** SIX, [credit transfer guideline, Swiss Payment Standards 2026, version 2.3](https://www.six-group.com/dam/download/banking-services/standardization/sps/ig-credit-transfer-sps-2026-en.pdf), read directly for the codes.
 - **ACH:** [Modern Treasury](https://www.moderntreasury.com/learn/ach-return-code-reference), page of 15 December 2026, read directly; it cites the Nacha Operating Rules 2026, which aren't free. Codes for a notification of change: general knowledge.
 - **Cheques:** [Q2 Helix](https://docs.helix.q2.com/docs/check-return-codes), read directly; name of the standard: search summary.
 - **Bacs:** general knowledge.
 - The class in every table is a proposal of this document.
 
-Checked on 22 December 2026.
+Checked on 22 and 23 December 2026.

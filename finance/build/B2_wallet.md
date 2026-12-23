@@ -127,7 +127,9 @@ CREATE TABLE statement_lines (                         -- written by the import 
   line_id        text   NOT NULL,                      -- the bank's id
   booking_date   date   NOT NULL,
   amount_minor   bigint NOT NULL CHECK (amount_minor <> 0),
+  kind           text   NOT NULL CHECK (kind IN ('credit', 'order', 'return', 'fee', 'own')),
   reference      text   NOT NULL,
+  reason         text,                                 -- of a return: 'AC04'
   transaction_id uuid   REFERENCES transactions (id),  -- what we booked for it
   PRIMARY KEY (account, line_id)
 );
@@ -149,7 +151,7 @@ Codes and accounts are those of R1.
 | Acquirer pays to the own account | M2 | `batch:<id>` |
 | Bank takes its fee from the pool | P5, then W13 | `bank-fee:<line id>`, `funding:<line id>` |
 
-Two rules in the catalogue must be widened: `settlement` may also debit `bank:operating`, and `bank_fee` may also credit `bank:customer-funds`. Do it as a reviewed change of data, as in B1.
+R1 §17 allows what this wallet needs: `settlement` may debit `bank:operating`, and `bank_fee` may credit `bank:customer-funds`. If you loaded an older copy of the rules in B1, widen these two as a reviewed change of data.
 
 The merchant fee is **1% of the amount, rounded half up to a whole Rappen**. For 74.50 this is 0.745, so 0.75.
 
@@ -193,7 +195,7 @@ The merchant fee is **1% of the amount, rounded half up to a whole Rappen**. For
 
 ### 5.1 Wallet API
 
-Every `POST` needs `Idempotency-Key`. Amounts are strings in francs, as in the lab.
+Every `POST` needs `Idempotency-Key`. Amounts are strings in francs, as in the lab. For the tests, `POST /admin/wallets` creates an open wallet with its `top_up_ref` and day limit, and `POST /admin/receipts/{line id}/assign` with `{"wallet": "ana"}` books W4.
 
 | Request | Success | Refusals |
 |---|---|---|
@@ -212,6 +214,8 @@ Every `POST` needs `Idempotency-Key`. Amounts are strings in francs, as in the l
             "expires_at": "2027-01-19T10:00:00Z"}]}
 ```
 
+**Day limit:** transfers, holds and withdrawals that a wallet orders on one calendar day in Zürich may not add up to more than `day_limit_minor`. Refused orders don't count; a later release or rejection doesn't give anything back. Set 1,000.00 for the test week, and a limit that never matters in parts B and C.
+
 Only a hold whose capture has not happened can be captured, and only once. A capture after the expiry is refused here. That differs from G14.3, where a card scheme obliges the bank to pay: this wallet makes its own rules, and the merchant agrees to them.
 
 ### 5.2 Bank simulator
@@ -223,9 +227,13 @@ It has **its own database** and never imports your ledger. Otherwise your test c
 | `POST /orders` `{"reference": "WD-1", "account": "customer-funds", "amount_minor": 10000, "iban": …}` | `executed`, `accepted` (executed on the next bank day) or `rejected` with a code. The same reference again: the first answer, no second payment |
 | `GET /orders/{reference}` | State, or `404 not_received`: nothing with this reference *so far* |
 | `POST /orders/{reference}/cancel` | `cancelled` if it wasn't executed. The bank remembers this even for a reference it has never seen, and refuses it from then on. Otherwise `409 executed` |
+| `GET /lines/{account}?after={line id}` | Lines booked so far, also during the day, in the form of the `L` lines below |
 | `GET /statements/{account}/{date}` | Statement as below; `404` until the day is closed |
 | `POST /admin/credits`, `/admin/fees`, `/admin/returns` | Creates money from outside, a fee, a return with a reason |
+| `POST /admin/close-day` | Closes the day of both accounts. At the start of the next bank day, the bank executes the orders it has `accepted` |
 | `POST /admin/faults` | `lose_request`, `lose_answer`, `reject`, `next_day`, `delay_ms`, `missing_statement` |
+
+Sweeps and refills are orders too. Their payee is `"to_account": "operating"` or `"customer-funds"` in place of `iban`, and the bank books a line on both accounts.
 
 ⚠️ `404` isn't a "no". Your order can still be on its way. Two reactions are safe: send the *same* reference again, because the bank executes a reference once, or cancel it and wait for `cancelled`. Giving the money back or using a new reference after a `404` can pay twice.
 
@@ -233,11 +241,23 @@ It has **its own database** and never imports your ledger. Otherwise your test c
 
 ```text
 H|STATEMENT|1|customer-funds|2027-01-13|69425
-L|A-0007|2027-01-13|-10000|WD-1
+L|A-0007|2027-01-13|-10000|order|WD-1|
 T|1|59425
 ```
 
-`H`: account, day, opening balance. `L`: line id, booking date, amount, reference. `T`: number of lines, closing balance. Refuse the file if opening + lines ≠ closing, if the opening differs from the last closing, or if the number is wrong.
+`H`: account, day, opening balance. `L`: line id, booking date, amount, kind, reference, reason. `T`: number of lines, closing balance.
+
+| Kind of line | Reference |
+|---|---|
+| `credit` | What the payer wrote, or the acquirer's batch id |
+| `order` | Reference of your order |
+| `return` | Reference of the order that comes back, with the reason |
+| `fee` | Empty |
+| `own` | Reference of the sweep or refill |
+
+The kind comes from the bank, never from the text. A payer can write `WD-1` into the reference of a transfer, and that must not become a return.
+
+Refuse the file if opening + lines ≠ closing, if the opening differs from the last closing, or if the number is wrong.
 
 ### 5.4 Balance file for an independent party
 
@@ -263,6 +283,7 @@ The machine `payout` of R13 §3.5, for withdrawals:
 ```
 
 - Each step is a guarded update together with its posting. Two triggers for the same step: one changes a row, the other changes none.
+- R13 allows `unknown` → `created` only if the bank guarantees that it never got the reference. This bank guarantees something else that is enough: it executes a reference once. So the step is safe only with the *same* reference.
 - From `unknown` there is no way out by time alone. After 60 seconds, ask. After one hour, alert.
 - The statement is the strongest witness. A line with the reference `WD-1` moves the withdrawal to `executed`, even if no answer ever came.
 
@@ -307,6 +328,7 @@ Expected every evening, after the closing job:
 | Fri | 210.50 | 340.00 | 73.75 | 0.00 | 0.00 | **624.25** | **624.25** | 0.00 | 4,993.35 |
 
 - The transfer of 171.00 is refused, because 170.00 are available, although the balance is 250.00.
+- With a day limit of 100.00, a second transfer of 60.00 on the same day is refused with `day_limit`.
 - Final states: `WD-1` returned, `WD-2` rejected, `WD-3` and `WD-4` executed.
 - Control for Friday: own account = 5,000.00 + 0.75 − 2.40 − 5.00 = 4,993.35. `receivable:acquirer` and `withdrawal:in-transit` are zero.
 
@@ -321,7 +343,7 @@ Expected every evening, after the closing job:
 
 **C. Random month.** Six wallets, 30 bank days, 60 random actions per day from a fixed seed: credits (10% with an unknown reference), transfers, card top-ups with prefunding, holds, captures, bank fees, withdrawals with a random fault. After **each action**: no wallet's available balance is below zero. **Each evening**: owed = pool in the ledger = pool on the statement; no withdrawal is `unknown`; `drift()` is empty. Run it with at least five seeds.
 
-**D. The check can fail.** Four sabotages, each on a fresh copy: book a card top-up without prefunding; let the bank omit one line, with matching totals in the file; add 9.00 to a wallet with a raw posting against `income:float-interest`, past the posting rules; remove the statement. The closing job must report a shortfall of the right size, a difference on the right account, or a missing statement. It never says "covered".
+**D. The check can fail.** Four sabotages, each on a fresh copy: book a card top-up without prefunding; let the bank omit the line of an executed withdrawal, with matching totals in the file; add 9.00 to a wallet with a raw posting against `income:float-interest`, past the posting rules; remove the statement. The closing job must report a shortfall of the right size, a difference on the right account, or a missing statement. It never says "covered".
 
 **E. Crash.** Kill the service 20 times at random points during test C. After the restart, the month ends with the same balances as a run with the same seed without crashes.
 
@@ -329,10 +351,10 @@ Expected every evening, after the closing job:
 
 **The daily closing job**, in this order:
 
-1. Import lines of the day; match withdrawals, credits, returns, fees.
-2. Resolve every `unknown` with a query.
+1. Import the lines of the day so far, for both accounts; match withdrawals, credits, returns, fees.
+2. Resolve every `unknown` with a query, and send again what the bank doesn't know.
 3. Compute own money inside the pool *from the entries* on `income:merchant-fees` since the last sweep, and order the sweep. Order refills only for bank fees that were recognised. An unexplained gap is never refilled by a program, because that would hide it.
-4. Fetch the final statement, import it.
+4. When the bank has closed the day, fetch the final statement and import it.
 5. Compare: ledger with statement, statement with owed. Store the result with the statement's hash.
 6. Write the balance file and send it out.
 

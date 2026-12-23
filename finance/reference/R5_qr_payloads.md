@@ -2,7 +2,7 @@
 
 > The text inside payment QR codes, field by field: EMVCo merchant-presented, the Colombian fields used with Bre-B, the Swiss QR Code, with tested code and samples.
 
-**Level:** reference · **Version:** 1, 22 December 2026 · **Used by:** G6.10, C3.8, S3.2, S3.3, B8, B12
+**Level:** reference · **Version:** 1, 23 December 2026 · **Used by:** G6.10, C3.8, S3.2, S3.3, B8, B12
 
 ---
 
@@ -72,7 +72,7 @@ M = mandatory, C = conditional, O = optional. "Text" means the printable charact
 | 80–99 | Free for schemes and countries | Template | 1–99 | O | `00` says whose fields they are |
 | 63 | Checksum | Text | 4 | M | Section 2.1 |
 
-A bulletin of May 2022 adds the merchant's country of origin. Its tag isn't confirmed here.
+⚠️ Colombia writes tag 57 as a fraction, `0.10` for 10% (section 4.2). A bulletin of May 2022 adds the merchant's country of origin. Its tag isn't confirmed here.
 
 ### 2.3 Merchant account information
 
@@ -140,55 +140,79 @@ R4 explains the chip tags. ⚠️ Tags `57` and `5A` hold a card number or a tok
 
 | Rule | Source |
 |---|---|
-| Codes for monetary operations of supervised entities follow the latest version of the EMVCo specification, merchant- or consumer-presented | *Circular Básica Jurídica* of the *Superintendencia Financiera* (SFC), changed by *Circular Externa* 005 of 22 March 2023 |
+| Codes for monetary operations of supervised entities follow the latest version of the EMVCo specification, merchant- or consumer-presented. Older codes had to be migrated within two years of the circular, so by 22 March 2025; the migration plan was due on 1 January 2024 | *Circular Básica Jurídica* of the *Superintendencia Financiera* (SFC), changed by *Circular Externa* 005 of 22 March 2023 |
 | Bre-B codes follow the technical standards of that circular | DSP-465 of 20 November 2026, 3.4.6 a |
 | Participants must generate, read and use static and dynamic codes | DSP-465, 3.4.6 and 3.4.7 |
 | The customer chooses which key goes into the code | DSP-465, 3.4.6 b |
 | The payment reference must fit in, where it applies | DSP-465, 3.4.7 c |
 | Codes of individuals who aren't merchants: the customer may add only the amount and the reference | DSP-465, 3.4.7 |
 
-The part of DSP-465 that was read, up to annex 3, has no field table. The fields come from an **industry document** of the operators of low-value payment systems (*EASPBV*), *Campos QR Code EMVCo*, published by ACH Colombia, Redeban and Mastercard's Colombian operator.
+The part of DSP-465 that was read, up to annex 3, has no field table. Its annex 5 defines times and error handling, not the fields either. The fields come from an **industry document** of the operators of low-value payment systems (*EASPBV*), *Campos QR Code EMVCo*, published by ACH Colombia, Redeban and Mastercard's Colombian operator.
 
-| Version | Valid from |
+| Version | Published |
 |---|---|
-| 1.2020 | 1 April 2021 |
-| 1.3 | 15 January 2025 |
-| 1.4 | 2025 |
-| **1.5** | **6 February 2026** |
+| 1, 2020 | 1 January 2021 |
+| 1.1 | 1 September 2021 |
+| 1.2 | 1 October 2023 |
+| 1.3 | 10 January 2025 |
+| 1.4 | 4 September 2025 |
+| **1.5** | 15 January 2026, changed again on 6 February 2026. **Valid from 6 February 2026** |
 
-### 4.2 Industry fields
+### 4.2 Industry fields, version 1.5
 
-⚠️ This table comes from search extracts of versions 1.4 and 1.5, not from the opened document. A dash means that nothing reliable was found. **Download version 1.5 before you build**, above all for lengths, mandatory fields and identifiers.
+**M** = the document marks the field as mandatory. Template fields have `00` with the owner's identifier and `01` with the value, unless the table says more. The identifier has the form `CO.COM.<network>.<field>`, for example `CO.COM.RBM.LLA` at Redeban and `CO.COM.CRB.LLA` at Credibanco. The document gives no lengths for the content of its templates; the EMVCo limit of 99 characters per field applies.
 
-| Tag | Content | Details found | Version |
+| Tag | Content | Last part of `00` | Details | |
+|---|---|---|---|---|
+| 26 | Key for immediate payments (*llave*) | `LLA` | One sub-field per type of key: `01` identity document, `02` mobile number, `03` e-mail, `04` alphanumeric key, `05` merchant code. Must be filled for payments between persons in Bre-B | |
+| 49 | Network of the acquirer | `RED` | `01` = code of the network, next table | M |
+| 50 | Merchant code at the acquirer | `CU` | | |
+| 51 | Merchant code at the aggregator | `CA` | Derived from the company name of the merchant | |
+| 80 | Channel that asked for the code | `CANAL` | `IM` manual, `POS`, `APP`, `ECOMM`, `MPOS`, `ATM`, `CB` correspondent, `OFC` branch | M |
+| 81 | How VAT (*IVA*) is given | `CIVA` | `01` by the wallet, `02` calculated by the merchant, `03` percentage that the wallet applies. `03` with a zero in tag 82: no VAT | M |
+| 82, 83 | VAT as amount or percentage; its base | `IVA`, `BASE` | | M |
+| 84, 85 | The same for the consumption tax (*INC*) | `CINC`, `INC` | Values as in 81 | M |
+| 86–89 | Reserved for other taxes | | | |
+| 90 | Transaction id | `TRXID` | Created by the network in a dynamic code. For Bre-B the central bank's rules for the MOL decide: 1 to 35 characters in all | M |
+| 91 | Security hash | `SEC` | `01` = SHA-256. The document doesn't say what goes into the hash | M |
+| 92–94 | Bill collection and top-ups | | Service code; reference or phone number; kind of product | |
+| 95, 96 | Source and target account of a transfer | | 3 characters institution, 19 account | |
+| 97 | Holder of the target account | | Type and number of the document | |
+| 98 | Kind of account | | `01` savings, `02` current, `03` wallet | |
+| 99 | Discount | `DESC` | `01` indicator, `02` amount, `03` VAT on it, `04` percentage, `05` value, `06` source: `01` read the sub-fields, `02` ask the merchant | |
+
+| Network | `01` in tag 49 | Network | `01` in tag 49 |
 |---|---|---|---|
-| 26 | Key for immediate payments (*llave*) | `00` = `CO.COM.RBM.LLA` or `CO.COM.CRB.LLA`; `03` e-mail, `04` alphanumeric key, `05` merchant code. `01` and `02` not confirmed; the two key types left are document and mobile number (R6 §8) | 1.4 |
-| 49 | Network of the acquirer | `00` = `CO.COM.RBM.RED` or `CO.COM.CRB.RED`; `01` network, four characters | 1.5 |
-| 50 | Merchant code at the acquirer | `00` = `CO.COM.RBM.CU` or `CO.COM.CRB.CU` | 1.4 |
-| 51 | Merchant code at the aggregator | – | 1.5 |
-| 80 | Channel that asked for the code | `00` = `CO.COM.RBM.CANAL` or `CO.COM.CRB.CANAL`. The values differ between documents: `POS`, `APP`, `ECOMM`, or codes of three digits | 1.5 |
-| 81 | How VAT (*IVA*) is given | `01` by the wallet, `02` calculated by the merchant, `03` percentage that the wallet applies | 1.5 |
-| 82 | VAT, amount or percentage | `00` ends in `.IVA` | 1.5 |
-| 83 | Base for VAT | `00` ends in `.BASE` | 1.5 |
-| 84 | How consumption tax (*INC*) is given | Values as in 81 | 1.5 |
-| 85 | Consumption tax, amount or percentage | `00` ends in `.INC` | 1.4 |
-| 90 | Transaction id | `00` ends in `.TRXID`; `000000` in a static code. In Bre-B the id follows the central bank's rules | 1.4, 1.5 |
-| 91 | Security hash | `00` ends in `.SEC`; SHA-256. What goes into the hash: – | 1.5 |
-| 92–94 | Bill collection and top-ups: service code, reference or phone number, product | Optional | 1.4, 1.5 |
-| 95, 96 | Source and target account of a transfer | 3 digits institution, 19 digits account | before 1.5 |
-| 98 | Kind of account | `01` savings, `02` current, `03` wallet | before 1.5 |
-| 99 | Discount | `00` to `06`: identifier, indicator, amounts, percentage | before 1.5 |
+| ACH Colombia | `ACH` | Servibanca | `SVB` |
+| Banco de la República | `BRC` | Visa | `VCSS` |
+| Credibanco | `CRB` | Visionamos | `VISI` |
+| Mastercard | `MCCA` | GOU Payments | `GOU` |
+| Redeban | `RBM` | | |
 
-`RBM` stands for Redeban and `CRB` for Credibanco. Version 1.4 adds a reading order:
+EMVCo fields for which the document is stricter or more precise:
+
+| Tag | Rule in Colombia |
+|---|---|
+| 01, 61 | Mandatory. EMVCo leaves both optional |
+| 01 with 54 | `11` without 54: static, the payer types the amount. `11` with 54: static **with a fixed amount**, which the payer can't change. `12`: dynamic |
+| 54 | Total with taxes and tip, a point and two decimals: `1245.00`. The reading app doesn't recalculate it, unless tag 55 is `01` |
+| 57 | Tip as a fraction: `0.10` for 10% |
+| 62, sub-field 07 | Terminal, mandatory |
+| 62, sub-field 08 | Purpose, mandatory: `00` purchase, `02` cancellation, `03` transfer, `04` withdrawal, `05` bill collection, `06` top-up, `07` deposit |
+| 62, sub-fields 10, 11 | Tax number of the merchant, and channel in three digits (medium, place, kind of till). Required for codes that lead to card payments |
+
+Reading order:
 
 ```text
  field 26 present and filled ──▶ use it as the key
  field 26 missing or empty   ──▶ use the merchant code in field 50
 ```
 
+⚠️ Reading a code of another network needs an agreement between the two operators on authorisation, clearing and settlement. A common format alone doesn't move money.
+
 ### 4.3 Model of a static Bre-B sticker
 
-Shape only: Café Luna in Bogotá with the invented merchant code of C3.8. The fields for network, taxes and hash are missing, so a real app may refuse it.
+Shape only: Café Luna in Bogotá with the invented merchant code of C3.8. The mandatory fields for postcode, network, taxes, terminal, purpose and hash are missing, so a real app may refuse it.
 
 ```text
 00020101021126320014CO.COM.RBM.LLA051000456789015204581453031705802CO5909CAFE LUNA6006BO
@@ -206,7 +230,7 @@ GOTA80270016CO.COM.RBM.CANAL0103POS90300016CO.COM.RBM.TRXID01060000006304A38B
 | 69 | 59 | 09 | `CAFE LUNA` | Name |
 | 82 | 60 | 06 | `BOGOTA` | City |
 | 92 | 80 | 27 | `0016CO.COM.RBM.CANAL` `0103POS` | Channel |
-| 123 | 90 | 30 | `0016CO.COM.RBM.TRXID` `0106000000` | No transaction id: static |
+| 123 | 90 | 30 | `0016CO.COM.RBM.TRXID` `0106000000` | Six zeros instead of an id: static (custom seen with version 1.4) |
 | 157 | 63 | 04 | `A38B` | Checksum |
 
 For a dynamic code: field 01 = `12`, field 54 with the amount, field 90 with a real id, new checksum. Amounts in COP: read `23500` and `23500.00` as the same amount, 23,500 pesos.
@@ -717,10 +741,10 @@ refused  no currency: missing: ['53']
 ## Sources
 
 - **EMVCo**: [QR codes](https://www.emvco.com/emv-technologies/qr-codes/) for the versions and the bulletin; [merchant-presented specification 1.1, public copy](https://mvallim.github.io/emv-qrcode/docs/EMVCo-Merchant-Presented-QR-Specification-v1.1.pdf) for the order of the fields, the tip indicator, tag 62. Search summaries. The complete tables in sections 2 and 3 and the sample are general knowledge of the specification. The sample's checksum was recalculated and is right.
-- **Colombia, rules**: [Banco de la República, circular DSP-465 of 20 November 2026](https://www.banrep.gov.co/sites/default/files/reglamentacion/archivos/junta-directiva-boletin-29-2026.pdf), 3.4.6 and 3.4.7. Read directly. [Circular Externa 005 of 2023](https://normograma.com/keralty/compilacion/docs/circular_superfinanciera_0005_2023.htm): search summary; confirmed by the [central bank's technical paper on Bre-B](https://d1b4gd4m8561gs.cloudfront.net/sites/default/files/publicaciones/archivos/documento-tecnico-bre-b-febrero-2026.pdf), read directly.
-- **Colombia, fields**: [ACH Colombia, version 1.5](https://www.achcolombia.com.co/documents/d/guest/easpbv-campos-qrcode-emvco-industria-v1-5-2026), [version 1.4](https://www.achcolombia.com.co/campos-qr-code-emvco), the [copy of version 1.5 at Redeban](https://www.redeban.com/sites/default/files/2026-02/EASPBV-Campos-QRCode-EMVCo-Industria-v1.5-2026.pdf) and [Credibanco's consolidated specification 6.2](https://www.credibanco.com/wp-content/uploads/2025/02/Especificaciones-consolidadas-QR-EMVco-V6.2.pdf). Search extracts only; the files didn't open.
+- **Colombia, rules**: [Banco de la República, circular DSP-465 of 20 November 2026](https://www.banrep.gov.co/sites/default/files/reglamentacion/archivos/junta-directiva-boletin-29-2026.pdf), 3.4.6 and 3.4.7. Read directly. [Circular Externa 005 of 2023](https://normograma.com/keralty/compilacion/docs/circular_superfinanciera_0005_2023.htm): search summary. The industry document quotes the two years and the date for the plan; the use of the EMVCo format is confirmed by the [central bank's technical paper on Bre-B](https://d1b4gd4m8561gs.cloudfront.net/sites/default/files/publicaciones/archivos/documento-tecnico-bre-b-febrero-2026.pdf), read directly.
+- **Colombia, fields**: [ACH Colombia, version 1.5](https://www.achcolombia.com.co/documents/d/guest/easpbv-campos-qrcode-emvco-industria-v1-5-2026), read directly, complete, with its log of changes. The same file is at [Redeban](https://www.redeban.com/sites/default/files/2026-02/EASPBV-Campos-QRCode-EMVCo-Industria-v1.5-2026.pdf). The six zeros in a static code come from a search extract of [Credibanco's consolidated specification 6.2](https://www.credibanco.com/wp-content/uploads/2025/02/Especificaciones-consolidadas-QR-EMVco-V6.2.pdf) and version 1.4.
 - **Switzerland**: [SIX, Implementation Guidelines for the QR-bill 2.4](https://www.six-group.com/dam/download/banking-services/standardization/qr-bill/ig-qr-bill-v2.4-en.pdf). Read directly. The mapping of `QRR` and `SCOR` in section 8: [SIX, credit transfers 2026](https://www.six-group.com/dam/download/banking-services/standardization/sps/ig-credit-transfer-sps-2026-en.pdf), search summary; the place of the message is general knowledge. Combined addresses before version 2.3: revision history of 2.4, and general knowledge for the letter `K`.
 - **European code**: general knowledge of the guideline EPC069-12.
 - Persons, addresses, the merchant code and the invoice are invented. The Swiss account numbers are public example numbers.
 
-Checked on 22 December 2026.
+Checked on 22 and 23 December 2026.

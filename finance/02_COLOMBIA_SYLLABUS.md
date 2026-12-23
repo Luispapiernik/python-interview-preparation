@@ -42,7 +42,7 @@
 | C2.9 | Bilateral arrangements outside the systems, and why regulators worry | A | G5.5 |
 | C2.10 | One transfer over four routes: same bank, ACH, PSE, Bre-B. Minutes, messages, accounts | A | G5.9, C3.5 |
 
-**Watch:** a draft decree on low-value payments (bilateral schemes, a National Payments Council, acquiring by cooperatives) was published by URF. No issued version was found.
+**Watch:** Decree 1069 of 15 October 2025 is being phased in until 2028 (bilateral schemes, National Payments Council, duty to offer immediate transfers, minimum availability).
 
 ### C3 · Bre-B
 
@@ -123,7 +123,7 @@
 | Id | Lesson | Level | Builds on |
 |---|---|---|---|
 | C7.1 | The hierarchy: law, financial statute, Decree 2555 of 2010, circulars, central-bank resolutions | F | G4.1, C1.1 |
-| C7.2 | Payment regulation: Decrees 1692 of 2020 and 1297 of 2022, and the pending draft | F | C1.8 |
+| C7.2 | Payment regulation: Decrees 1692 of 2020, 1297 of 2022 and 1069 of 2025 | F | C1.8 |
 | C7.3 | SARLAFT: the anti-money-laundering system of supervised entities, and who falls under SAGRILAFT instead | F | G18.2 |
 | C7.4 | Digital customer identification in practice | A | G18.1 |
 | C7.5 | Consumer protection: financial consumer, statute of the consumer, ombudsman, complaints | A | G18.6 |
