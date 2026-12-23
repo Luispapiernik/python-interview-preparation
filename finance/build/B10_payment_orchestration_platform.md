@@ -8,6 +8,8 @@
 
 **What you start from.** The gateway of B5 (API, idempotency, webhooks, outbox), the matching engine of B7, and G12.8 for the theory: expected gain, circuit breaker, one live attempt per payment. G12.8 simulates the outage in one loop in which every timeout is known at once. Here a timeout takes time, and that changes the numbers.
 
+Two differences from B5. The shop's API here is smaller: one call `POST /v1/payments` with the states of `payment` in R13, no intents. And B5's port `Acquirer` becomes your first adapter for the wider contract in section 5: its `in_progress` is `PENDING` there, and its `not_found` is `NOT_PROCESSED` only after the waiting time of the provider.
+
 **How you work** (`practice/00_PRACTICE_SYSTEM.md` §2). Write down four predictions for the experiment of section 8: one payment per second for an hour, provider A silent for ten minutes, a timeout of 5 seconds, a breaker that opens after 5 timeouts in a row.
 
 1. How many payments end as `unknown`, if the breaker protects all later ones?
@@ -85,6 +87,7 @@ CREATE TABLE payments (
   amount_minor  bigint NOT NULL CHECK (amount_minor > 0),
   currency      char(3) NOT NULL,
   credential_id text   NOT NULL,                       -- vault token, never a card number
+  margin_minor  bigint NOT NULL,                       -- what the shop earns on the goods: for the ranking
   state         text   NOT NULL,                       -- machine `payment` of R13
   late_until    timestamptz NOT NULL                   -- a later approval is voided
 );
@@ -121,6 +124,8 @@ CREATE TABLE provider_events (                         -- inbox for webhooks
   received_at timestamptz NOT NULL, PRIMARY KEY (provider, event_id)
 );
 ```
+
+Captures and refunds have the tables of B5 §4.1, with `attempt_id` in place of the intent. The attempt says which provider has to do them.
 
 The two partial indexes are the heart. `one_live_attempt` stops the platform from starting a second attempt. `one_live_payment_per_order` stops the *customer*, who reloads the page and presses "pay" again while the first payment is unknown.
 
@@ -163,7 +168,7 @@ An authorisation, a timeout, a void and a change of route have no posting.
 
 | Call | Answer |
 |---|---|
-| `POST /v1/payments` + `Idempotency-Key` | 201 `authorized` or `declined`; 202 `unknown`; 409 the order has a live payment; 422 key used for another request; 503 no route |
+| `POST /v1/payments` + `Idempotency-Key` | 201 `authorized` or `declined`; 202 `authorizing` (the result comes later) or `unknown`; 409 the order has a live payment; 422 key used for another request; 503 no route |
 | `GET /v1/payments/{id}` | State, attempts, reasons |
 | `POST /v1/payments/{id}/capture`, `/void`, `/refunds` | Always to the provider of the approved attempt |
 | `GET /v1/routes/explain?…` | Ranking for a payment that isn't made |
@@ -210,7 +215,10 @@ class Provider(Protocol):
     def void(self, reference: str) -> Result: ...
     def capture(self, reference: str, amount_minor: int) -> Result: ...
     def refund(self, reference: str, refund_id: str, amount_minor: int) -> Result: ...
+    def probe(self) -> bool: ...         # artificial test request, can't hold money
 ```
+
+`reference` is the id of the attempt. After `PENDING` the attempt stays `sending` until the webhook comes. If nothing comes within the timeout, it becomes `unknown` like any other.
 
 An adapter never raises a network error to the caller. It decides, and there is only one hard question: *was anything sent?*
 
@@ -233,9 +241,11 @@ An adapter never raises a network error to the caller. It decides, and there is 
 | Result | In the answer | In the answer | `PENDING`, then a webhook, sometimes twice |
 | Currencies, stored cards | CHF, EUR, JPY; yes | CHF, JPY; yes | EUR; no |
 
+The simulators of section 8 decide by the order number *n*, which a real provider doesn't see. In the tests, let the token carry it: `tok-1203`.
+
 ⚠️ JPY has no decimals: 5000 minor units are `"5000"` for B, not `"50.00"`. Take the number of decimals from a table of currencies.
 
-**Daily report** of each provider, translated into the common format of B7: provider, our reference, provider's reference, type (`sale`, `refund`, `fee`), gross, fee, currency, day, batch.
+**Daily report** of each provider, translated into the common format of B7: provider, our reference, provider's reference, type (`sale`, `refund`, `fee`, and `open_authorisation` for a hold that isn't captured), gross, fee, currency, day, batch. In B7 each provider is a comparison of its own, like `acquirer` there: movements of `receivable:provider-a` against the lines of A.
 
 ## 6. State machines
 
@@ -270,6 +280,8 @@ The **resolver** is the worker that empties `unknown`: it asks after 5, 15, 60 s
  closed ──5 timeouts or technical errors in a row──▶ open ──probe every 30 s──▶ 2 good probes ──▶ closed
 ```
 
+The first probe runs 30 seconds after the opening. The two good ones must follow each other.
+
 Declines don't count: they are answers. A probe is an artificial test request that can't hold money. A new route table or a manual switch by operations is a second way to close a route.
 
 ## 7. Failure list
@@ -301,7 +313,7 @@ F8 draws a line. A lost route table costs some centimes. A lost attempt table co
 **T2. The golden outage.** Orders 0 to 3,599, one per second, CHF 50.00, margin 10.00, stored cards.
 
 - A approves order *n*, unless *n* mod 10 = 0. B approves, unless *n* mod 25 is 3, 11 or 19.
-- Orders with *n* mod 20 = 7 always go to B first: the 5% that keep the second route warm. With one provider this rule is off.
+- Orders with *n* mod 20 = 7 always go to B first: the 5% that keep the second route warm. With one provider this rule is off. The share is a parameter of the router, stored with the version of the route table.
 - A is silent for orders sent in seconds 1,200 to 1,799. If *n* mod 3 = 0, A has processed the order and only the answer is lost. Otherwise nothing has arrived. A's status service is silent in the same time.
 - All other answers come within the same second. The timeout is 5 seconds.
 - In each second: first timeouts, then the probe, then the new order. A probe at A succeeds outside the outage.
@@ -335,7 +347,7 @@ Read the second column again: in the end it wins six sales more, 3,228 against 3
 
 **T9. The refund follows the payment.** Disable A in the route table and refund a payment of A. It goes to A.
 
-**T10. Reconciliation.** Feed the reports of A and B to B7. In the third column of T2 every line finds its attempt. In the second column, capture only the orders that the platform knows, and let A report its open authorisations: 170 holds without a sale at A (146 + 24) must appear as breaks.
+**T10. Reconciliation.** Feed the reports of A and B to B7. In the third column of T2 every line finds its attempt. In the second column, capture only the orders that the platform knows, and let A report its open authorisations: 170 holds without a sale at A (146 + 24) must appear as breaks, class `missing_in_ledger`.
 
 **T11. Fair comparison.** Load the table of G12.8 §5 (A better for domestic and for foreign cards, worse in total). Your calculation of approval rates per segment ranks A first in both.
 
@@ -415,4 +427,4 @@ If each of ten instances counts alone, each needs its own five timeouts. Share t
 - Lifetimes of idempotency keys at real providers: G15.3 §5 and R11. The three simulated providers are invented.
 - All prices, approval rates and the outage are invented. The numbers of T2 to T4 were calculated with a reference simulation.
 
-Checked on 22 December 2026.
+Checked on 23 December 2026.

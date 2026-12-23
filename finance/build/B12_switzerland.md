@@ -8,6 +8,8 @@
 
 S3.2 to S3.7 explain the bill, the account numbers, the files and the rules. B7 gave you a general reconciliation engine. Here you turn it into a product for one country, where the reference is strong and the difficulty lies in files, amounts and exceptions.
 
+**What you take from B7:** landing and quarantine of files, the work list with class, owner and age (`recon_breaks`), the rule that a proposal closes nothing, and the generator with a truth file. **What changes:** the statement is XML, one bank line can contain many payments, and the partner of a payment is an open claim, whose amount may differ for good reasons. So the matching rules are new (section 5.4).
+
 Work in the order of `practice/00_PRACTICE_SYSTEM.md` §2: predict, build the wrong way, break it, decide, fix, keep the evidence.
 
 ---
@@ -82,10 +84,21 @@ The files move nothing. If one is missing, the money is there and the books are 
 ### 4.1 Tables
 
 ```sql
+CREATE TABLE creditor (                                -- our own data on the bill; a change is a new row
+  valid_from date PRIMARY KEY, qr_iban text NOT NULL, iban text NOT NULL,
+  name text NOT NULL, street text, building text, postcode text NOT NULL, town text NOT NULL,
+  country char(2) NOT NULL, vat_uid text NOT NULL,     -- '109322551', for line 32
+  created_by text NOT NULL, approved_by text NOT NULL CHECK (approved_by <> created_by)
+);
+CREATE TABLE customer (
+  code text PRIMARY KEY, name text NOT NULL, street text, building text,
+  postcode text NOT NULL, town text NOT NULL, country char(2) NOT NULL,
+  known_iban text                                      -- evidence for a proposal, never for a match
+);
 CREATE TABLE invoice (
   id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   number        text   NOT NULL UNIQUE,
-  customer      text   NOT NULL,
+  customer      text   NOT NULL REFERENCES customer (code),
   issued_on     date   NOT NULL,
   due_on        date   NOT NULL,
   currency      text   NOT NULL CHECK (currency IN ('CHF', 'EUR')),
@@ -116,6 +129,11 @@ CREATE TABLE statement (
   file_sha text NOT NULL REFERENCES bank_file (sha256),
   PRIMARY KEY (account_iban, year, number)
 );
+CREATE TABLE statement_day (                           -- one row per bank day, created before the file comes
+  account_iban text NOT NULL, day date NOT NULL, deadline timestamptz NOT NULL,
+  state text NOT NULL CHECK (state IN ('expected', 'received', 'proven', 'reconciled', 'missing', 'refused')),
+  reason text, PRIMARY KEY (account_iban, day)
+);
 CREATE TABLE bank_credit (
   account_iban text NOT NULL, credit_key text NOT NULL,  -- see 4.2
   statement_year int, statement_number int,              -- NULL while only announced
@@ -136,6 +154,8 @@ CREATE TABLE allocation (                              -- append-only: where the
 );
 ```
 
+`allocation` contains only money that arrived. Discounts, deducted charges and small differences are in `settled_minor` and in the ledger. A debit entry without `RvslInd`, such as the account fee, isn't a credit and gets no row here. It is posted at once: a known fee to `expense:bank-fees`, everything else to `suspense:payments` with a break.
+
 ### 4.2 The key of a credit
 
 The reference can't be the key, because one invoice can be paid twice. Use, in this order:
@@ -147,7 +167,7 @@ The Swiss business rules for 2026 name number 1 for this purpose. They require i
 
 ### 4.3 Postings
 
-All entries are in Beat's books, amounts in CHF. New accounts: `receivable:<invoice>` (asset), `credit:<customer>` (liability, "we owe the customer"), `income:discounts` (reduces income).
+All entries are in Beat's books, amounts in CHF. Accounts that R1 doesn't have: `receivable:<invoice>` (asset; one account per invoice below `receivable:customers`), `credit:<customer>` (liability, "we owe the customer"), `income:discounts` (reduces income).
 
 **Invoice issued**, key `invoice:<number>`:
 
@@ -311,7 +331,7 @@ Events (R13): `invoice.issued`, `invoice.part_paid`, `invoice.paid`, `batch.reco
 
 **Credit.** `announced` (only in a notice) → `unassigned` or `assigned` (on a statement) → `returned`.
 
-**Bank day.** This machine holds the unknown:
+**Statement day.** This machine holds the unknown (table `statement_day`; it isn't the `bank_day` of B9):
 
 ```text
  expected ──file──▶ received ──five proofs──▶ proven ──posted──▶ reconciled
@@ -320,7 +340,9 @@ Events (R13): `invoice.issued`, `invoice.part_paid`, `invoice.paid`, `batch.reco
     └────────▶ missing / refused ──new file──▶ received
 ```
 
-As long as a bank day is `expected`, `missing` or `refused`, you **don't know** who has paid. Two actions are forbidden in this state: sending reminders, and posting a later statement.
+The five proofs of S3.6 §5: the statement is new; its number and its opening balance follow the last one; opening + entries = closing; the payments in a notice add up to their entry; each pointer finds exactly one notice with the same bank reference and amount.
+
+As long as a statement day is `expected`, `missing` or `refused`, you **don't know** who has paid. Two actions are forbidden in this state: sending reminders, and posting a later statement.
 
 ---
 
@@ -347,7 +369,7 @@ As long as a bank day is `expected`, `missing` or `refused`, you **don't know** 
 
 | No. | Input | Expected |
 |---|---|---|
-| A1 | Invoice 2026118, CHF 1,250.00, as in R5 §6 | The payload of R5 byte for byte, 237 bytes with the billing information |
+| A1 | Invoice 2026118, CHF 1,250.00, with the creditor and the customer of R5 §6 | The payload of R5 byte for byte, 237 bytes with the billing information |
 | A2 | The same in EUR with the QR-IBAN | Refused: QR reference only in CHF |
 | A3 | In EUR with IBAN `CH5604835012345678009` | `SCOR`, `RF052026118`. The invoice has two references if it was sent in both forms |
 | A4 | Change each digit of the reference to each other digit (27 × 9 = 243 cases) | All 243 refused |
@@ -508,7 +530,7 @@ A reversal may carry the reference of the original, or only the bank's text. Try
 - [SIX, Implementation Guidelines QR-bill 2.4, 24 February 2026](https://www.six-group.com/dam/download/banking-services/standardization/qr-bill/ig-qr-bill-v2.4-en.pdf): content of the code, allowed pairs of account and reference, currency, validity.
 - [SIX, Swiss Business Rules for Payments and Cash Management, SPS 2026, version 3.3](https://www.six-group.com/dam/download/banking-services/standardization/sps/business-rules-sps-2026-en.pdf): batch criteria (4.3), notices for instant payments and the bank reference of the single payment for finding duplicates (2.4.5), credits to a QR-IBAN without a reference (4.3.3).
 - [SIX, Implementation Guidelines Cash Management, SPS 2026, version 2.3](https://www.six-group.com/dam/download/banking-services/standardization/sps/ig-cash-management-sps-2026-en.pdf): statement number restarting each year, reversal indicator, charges, pointer to the `camt.054`, bank reference for duplicate checks.
-- Period of ten years for accounting records: general knowledge of the Swiss Code of Obligations, not looked up here.
+- Ten years for accounting records: general knowledge (Swiss Code of Obligations, Article 958f). Confirm it with the current text.
 - Beat, his customers, all files and amounts are invented. The rules for differences are design advice.
 
-Checked on 22 December 2026.
+Checked on 23 December 2026.

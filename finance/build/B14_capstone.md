@@ -121,7 +121,7 @@ One row per event, for your product. The normal case of CO-1, books of Acme Pay,
 | `merchant:shop-1` | 194,000 | |
 | `payout:in-transit` | | 194,000 |
 
-**Payout executed**, key `payout-executed:<payout id>`:
+**Payout executed**, key `payout:<payout id>:confirmed`:
 
 | Account | Debit | Credit |
 |---|---|---|
@@ -339,7 +339,7 @@ A review day with ten cards. The reviewer draws five, injects them, and watches 
 | A2 | The reviewer picks any number of the report | `trace report` returns payments whose sum is exactly this number |
 | A3 | Click to report for a refunded, a disputed, a refused and an unknown payment | Four complete threads. The refused one ends without a posting |
 | A4 | Delete one link by hand | A daily check finds the payment with a broken thread |
-| A5 | Sum over all payments of the month | Sales − refunds − disputes − fees = payouts + balances, per shop (B6) |
+| A5 | Sum over all payments of the month, per shop (B6) | Opening balance + sales − refunds − disputes − fees = payouts + closing balance, reserve and payouts in transit included |
 | A6 | Customer money, each simulated day | Held ≥ owed. On one planted day it is 5,000 short: alarm, cause, correction |
 | A7 | `dossier_check.py` | No formal gaps |
 | A8 | Numbers in the dossier | Each one marked `measured` is produced by a named test or query |
@@ -507,4 +507,4 @@ Store the report as lines, and for each line the *query with its parameters and 
 - Current laws, authorities and dates: R8 for Colombia, R9 for Switzerland.
 - The product options, rates, volumes, marks and time limits are invented for this project. Nothing here is legal, tax or investment advice. Before a real launch a lawyer in the country must confirm the route.
 
-Checked on 22 December 2026.
+Checked on 23 December 2026.

@@ -8,6 +8,8 @@
 
 You already have an instant rail with a key directory (B8), a ledger (G14.1) and holds (G14.3). B11 replaces the invented rail by a model of the Colombian one. C3.4 to C3.7 explain the rules, C3.12 the design. This file says what to build and how to know that it is right.
 
+**What you take from B8.** Its table `aliases` with the index `one_living_alias` becomes DICE. S1 and S2 each get a copy of the same table for the keys that they keep. The order in the payer's bank and the masked name stay. Not used here: the state `moving`, because Bre-B can't move keys yet (C3.4), and the entry on `transfer:in-transit`. Acme Coop holds first and posts once, after the settlement.
+
 Work in the order of `practice/00_PRACTICE_SYSTEM.md` §2: predict, build the wrong way, break it, decide, fix, keep the evidence.
 
 ---
@@ -110,6 +112,15 @@ Before all this, the key is resolved, with its own clock of 10 seconds:
 Beside `accounts`, `transactions`, `entries` (G14.1), `holds` (G14.3) and the outbox of `lab/01_PROOFS.md`:
 
 ```sql
+CREATE TABLE resolution (                               -- what the customer saw; never changed
+  id               uuid PRIMARY KEY,
+  key              text NOT NULL,  asked_by text NOT NULL,      -- our customer
+  holder           text NOT NULL,  masked   text NOT NULL,      -- only `masked` goes to the app
+  participant      text NOT NULL,  account  text NOT NULL,      -- of the payee
+  receiving_system text NOT NULL,
+  source           text NOT NULL CHECK (source IN ('federated', 'central')),
+  resolved_at      timestamptz NOT NULL
+);
 CREATE TABLE instant_order (
   id           uuid        PRIMARY KEY,                 -- created before sending, used in every query
   role         text        NOT NULL CHECK (role IN ('payer', 'payee')),
@@ -117,11 +128,14 @@ CREATE TABLE instant_order (
   account      text,                                    -- 'deposit:ana'; NULL while the payee is unknown
   amount       bigint      NOT NULL CHECK (amount > 0), -- whole pesos
   counterparty text        NOT NULL,                    -- the other participant
+  counterparty_account text NOT NULL,                   -- its customer's account: needed for a return
+  resolution_id uuid       REFERENCES resolution (id),
   return_of    uuid        REFERENCES instant_order (id),
   confirmed_at timestamptz NOT NULL,                    -- T110: all limits count from here
   state        text        NOT NULL,
   reason       text,
-  CHECK ((state IN ('rejected', 'refused', 'expired')) = (reason IS NOT NULL))
+  CHECK ((state IN ('rejected', 'refused', 'expired')) = (reason IS NOT NULL)),
+  CHECK ((role = 'payer' AND return_of IS NULL) = (resolution_id IS NOT NULL))
 );
 CREATE TABLE order_step (                               -- append-only: every change of state
   order_id uuid NOT NULL REFERENCES instant_order (id), step_no int NOT NULL,
@@ -166,13 +180,13 @@ The maximum order in 2026 is therefore 1,000 × 12,110 = COP 12,110,000.
 
 ### 4.2 Postings
 
-New accounts beside R1 §2.2. Amounts are whole pesos (C8.2).
+Two accounts have local names here. Amounts are whole pesos (C8.2).
 
-| Ledger code | Type | Meaning |
-|---|---|---|
-| `bank:central-bank:cud` | asset | Our money at the central bank, outside the MOL |
-| `bank:central-bank:mol` | asset | The part assigned to instant orders |
-| `incoming:to-credit` | liability | Received orders, customer not credited yet |
+| Ledger code | Type | Meaning | In R1 |
+|---|---|---|---|
+| `bank:central-bank:cud` | asset | Our money at the central bank, outside the MOL | `bank:central-bank` |
+| `bank:central-bank:mol` | asset | The part assigned to instant orders | `bank:central-bank:instant` |
+| `incoming:to-credit` | liability | Received orders, customer not credited yet | The same |
 
 All entries are in the books of Acme Coop.
 
@@ -208,7 +222,7 @@ C3.5 uses the intermediate account only when the core system is down. Here it is
 
 **Rejected, refused, expired, time-out:** no entry. The hold is released.
 
-**A return** is a new order with `return_of`. It has its own id and the postings above. The old order keeps its state.
+**A return** is a new order with `return_of`. It has its own id and the postings above. It needs no lookup: the account comes from the order that it returns. The old order keeps its state.
 
 ---
 
@@ -231,7 +245,7 @@ GET  /v1/instant-orders/{order_id}
 ```
 
 - The app gets the masked name and a `resolution_id`. **Document number, full name and account number never leave the server.** The circular forbids storing them in the channel.
-- The order refers to the resolution that the customer *saw*. If it is older than five minutes (own rule), resolve again and show the name again.
+- The order refers to the resolution that the customer *saw*. If it is older than five minutes (own rule; B8 uses 60 seconds), resolve again and show the name again.
 
 ### 5.2 For a payment system
 
@@ -266,10 +280,13 @@ M1 as an example. In reality this is ISO 20022 content; that it corresponds to a
   "type": "order", "message_id": "coop-m-7001",
   "order_id": "5b0c1e7a-0000-4000-8000-000000000001",
   "payer_participant": "COOP", "payee_participant": "BANKB", "receiving_system": "S2",
-  "payee_account": "B-7", "amount": "80000.00", "currency": "COP",
+  "payer_account": "C-1", "payee_account": "B-7", "amount": "80000.00", "currency": "COP",
+  "return_of": null,
   "marks": {"T110": "2026-12-22T21:14:03.512", "T120": "2026-12-22T21:14:03.598"}
 }
 ```
+
+Four more types are enough for the simulator, each with `message_id` and `order_id`: `answer` (M5 to M7: yes, or no with a reason), `settle` (M8), `result` (M9 to M12 and the time-out: `settled` or `rejected` with a reason), and `status_query` with its `status_answer`.
 
 **Time marks.** Local time, milliseconds, no offset. Each station keeps the marks that it received and adds its own. Yours are:
 
@@ -284,7 +301,7 @@ The 20 seconds run from `T110` to `T140`.
 
 ### 5.3 Events and the daily report
 
-Events follow R13: `instant_order.completed`, `instant_order.rejected`, `instant_order.unknown`, `alias.blocked`, `alias.cancelled`.
+Events follow R13: `instant_order.completed`, `instant_order.rejected`, `instant_order.unknown`, `instant_in.credited`, `alias.blocked`, `alias.cancelled`.
 
 The central bank sends each participant a report of all orders, settled or rejected (**BREB100**), and one of movements between MOL and CUD (**BREB101**). Their official structure isn't public. Use this:
 
@@ -292,6 +309,11 @@ The central bank sends each participant a report of all orders, settled or rejec
 at;order_id;role;counterparty;amount;result;reason
 2026-12-22T21:14:05.112;5b0c1e7a-…-000000000001;payer;BANKB;80000;settled;
 2026-12-22T21:20:41.007;5b0c1e7a-…-000000000002;payer;BANKB;50000;rejected;institution_no_liquidity
+```
+
+```text
+at;movement_id;direction;amount
+2026-12-22T06:00:00.000;mv-118;cud_to_mol;100000
 ```
 
 ---
@@ -311,7 +333,7 @@ at;order_id;role;counterparty;amount;result;reason
                           └─▶ expired ◀──────────┘ definite "no"
 ```
 
-The payer's names are those of R13 §3.8. Its states `guaranteed` and `accepted` belong to the record of S1, because nobody tells you about these steps. The payee's machine is new.
+The payer's names are those of R13 §3.8. Its states `guaranteed` and `accepted` belong to the record of S1, because nobody tells you about these steps. So your table gets the direct step from `submitted` to `settled`. The payee's machine is `instant_in` of R13 §3.21.
 
 | Rule | Reason |
 |---|---|
@@ -319,7 +341,8 @@ The payer's names are those of R13 §3.8. Its states `guaranteed` and `accepted`
 | Silence until `T110` + 50 s → `unknown`, hold stays, first query | 45 s belong to the systems; 5 s are your margin |
 | First query at 50 s, then pauses of 5, 10, 20, 40 s and so on, none longer than 5 minutes | `in_progress` means: ask again |
 | `rejected` needs a definite answer: a message, or `not_found` *after* 45 s | Silence isn't a no |
-| `settled` arrives in any earlier state, also after `rejected` | Post it, open a case, alarm. The money has moved |
+| `settled` arrives earlier than expected, for example while your state is still `reserved` | Post it. The money has moved |
+| `settled` arrives after `rejected` | The state stays `rejected`, since final states have no exits. Alarm, open a case, and book the normal entry with the key `settled:<order id>`. The hold is gone, so Ana's balance may fall below zero: the case decides what happens then |
 | Payee side: no credit before `settled` | Your own "yes" is only an offer |
 
 ### Keys
@@ -354,7 +377,7 @@ The rules of 24 November 2026 (DSP-470, annex 2) are precise:
 | Register, change, reactivate, move a key | **Suspended.** Disable the buttons; send nothing |
 | Block, cancel | **Continue**, final in the federated directory without DICE |
 
-A block protects somebody *now* and can't create a second owner. A registration without DICE can. (The date from which systems must follow the parts on key management wasn't readable in the saved text.)
+A block protects somebody *now* and can't create a second owner. A registration without DICE can. (The manual gives the systems a later date for the parts on key management. This date isn't confirmed here.)
 
 ---
 
@@ -373,7 +396,7 @@ Common start: Ana has 200,000 at Acme Coop, Beat 5,000 at Bank B. MOL balances: 
 | A7 | Lose M11 | Bank B at 2.0; Acme Coop completes at 50.8 |
 | A8 | Delay M5 by 18 s, by 22 s | Completed at 20.0 (within the target) and 24.0 (outside it, valid) |
 | A9 | Delay M5 by 43.4 s, by 43.6 s | Completed at 45.4; `rejected` at 45.2 |
-| A10 | Beat's account closed | `refused`, Acme Coop `rejected` at 1.6, no entry in any book |
+| A10 | Beat's account closed | `refused`, Acme Coop `rejected` at 1.6 with `payee_account_unusable`, no entry in any book |
 | A11 | MOL balance 50,000 | `rejected` at 0.8, reason `institution_no_liquidity`, treasury alarm |
 | A12 | Any delay of M5 from 0 to 60 s together with any single loss | The four assertions below |
 | A13 | Order of COP 12,110,000, and of 12,110,001 | Accepted; refused before the hold with the limit in the text |
@@ -512,9 +535,9 @@ Store M4 in the inbox and decide, then write the order, the answer and the outbo
 ## Sources
 
 - [Banco de la República, bulletin 29 with circular DSP-465, 20 November 2026](https://www.banrep.gov.co/sites/default/files/reglamentacion/archivos/junta-directiva-boletin-29-2026.pdf): maximum, limits, rules for keys and synchronisation (3.1 to 3.4), protection of looked-up data (3.4.5), directories (4), 20 seconds and 99.5% (5.1), rejection before acceptance (5.2.1), the thirteen steps (annex 2).
-- [Banco de la República, bulletin 8 with annex 5 of DSP-465, 5 March 2026](https://www.banrep.gov.co/sites/default/files/reglamentacion/archivos/junta-directiva-boletin-8-2026.pdf): time marks, start and end of the 20 and 45 seconds, lookup in 5 and 10 seconds, weekly calculation, query by pacs.028, messages to customers, daily reconciliation. The annex of the November version wasn't available; check for changes.
+- [Banco de la República, bulletin 8 with annex 5 of DSP-465, 5 March 2026](https://www.banrep.gov.co/sites/default/files/reglamentacion/archivos/junta-directiva-boletin-8-2026.pdf): time marks, start and end of the 20 and 45 seconds, lookup in 5 and 10 seconds, weekly calculation, query by pacs.028, messages to customers, daily reconciliation. This annex may have changed with the circular of November; check the current version.
 - [DSP-471, rules of the MOL, 24 November 2026](https://d1b4gd4m8561gs.cloudfront.net/sites/default/files/reglamentacion/archivos/compendio-dsp-471.pdf): reports (6), access and certification (7.2), rejection for lack of funds (10), liquidity (11), controls and settlement on the system's instruction (12), outages and notices (20).
 - [DSP-470, rules of DICE, 24 November 2026](https://www.banrep.gov.co/sites/default/files/reglamentacion/archivos/ceos_dsp-470_Asunto_19_nov_24_2026.pdf): controls (9), resolution of active keys (10), operation during an outage (annex 2).
 - Value of the UVB for 2026: R8. Messages, reason names, rules 2 to 4 of the simulated world, tests and amounts are invented for this project.
 
-Checked on 22 December 2026.
+Checked on 23 December 2026.

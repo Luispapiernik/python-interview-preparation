@@ -130,12 +130,16 @@ CREATE TABLE resolutions (                          -- the evidence: who saw wha
   alias_id    uuid        NOT NULL REFERENCES aliases (id),
   asked_by    text        NOT NULL,                 -- bank
   payer_ref   text        NOT NULL,                 -- pseudonym of the customer, for the limits
+  uetr        uuid        NOT NULL UNIQUE,          -- chosen by the bank for the order that may follow
   resolved_at timestamptz NOT NULL,
-  valid_until timestamptz NOT NULL                  -- resolved_at + 60 s
+  valid_until timestamptz NOT NULL,                 -- resolved_at + 60 s
+  sent_at     timestamptz                           -- the bank reports: the order has left
 );
 ```
 
 ### 4.2 Banks and till
+
+A lookup reads the living row: `active` and `moving` answer with the account, `blocked` with `key_blocked`, no living row with `key_unknown`. A refused lookup has no `alias_id`, so count it for the limits of section 5.4 outside this table.
 
 Bank A stores with each order what G5.7 §8 asks for: the text that was scanned, `resolution_id`, resolved bank and account, the name shown. The columns are filled *before* the customer confirms and never change.
 
@@ -143,15 +147,17 @@ Bank A stores with each order what G5.7 §8 asks for: the text that was scanned,
 CREATE TABLE instant_orders (
   uetr          uuid   PRIMARY KEY,                 -- fixed before sending, used in every question
   request_key   text   NOT NULL UNIQUE,             -- two taps on "pay", one order
-  resolution_id uuid   NOT NULL,
-  payee_bank    text   NOT NULL,
+  resolution_id uuid,                               -- NULL only for a refund: nobody looked up a key
+  payer_account text   NOT NULL,
+  payee_bank    text   NOT NULL,                    -- refund: bank, account and name of the first payer
   payee_account text   NOT NULL,
   name_shown    text   NOT NULL,
   amount_minor  bigint NOT NULL CHECK (amount_minor > 0),
   reference     text,
   refund_of     uuid   UNIQUE,                      -- a payment is given back at most once
   status        text   NOT NULL,                    -- machine `instant_order` of R13
-  confirmed_at  timestamptz NOT NULL
+  confirmed_at  timestamptz NOT NULL,
+  CHECK ((resolution_id IS NULL) = (refund_of IS NOT NULL))
 );
 ```
 
@@ -204,12 +210,24 @@ Every call carries the bank's identity, and every `POST` a `Request-Id`. The sam
 |---|---|---|
 | `POST /aliases` | 201 | 409 `held_by_other`; 409 `held_elsewhere_by_same_holder`: offer a move |
 | `POST /resolutions` | 201, below | 404 `key_unknown`, 409 `key_blocked`, 429 `too_many_lookups` |
+| `POST /resolutions/{id}/sent`, when the order leaves the bank | 200 | 404 |
 | `POST /aliases/{key}/block`, `/reactivate`, `/cancel` | 200 | 403 if the caller isn't the provider; 409 while a move is open |
 | `POST /moves`, by the **new** bank | 201, `open` | 404, 403 `holder_differs`, 409 `move_open` or `key_blocked` |
 | `POST /moves/{id}/confirm`, `/refuse`, by the **old** bank | 200 | 409 `not_open` |
 | `GET /aliases?provider=me&changed_since=…` | All own keys, for the daily comparison | |
 
 The two answers 409 for `POST /aliases` copy an idea of DICT, which also tells the bank whether the same person or somebody else holds the key.
+
+The bodies for a registration, for the opening of a move, and for its confirmation. The provider is the bank that calls:
+
+```json
+[{"key": "@cafeluna", "account": "acc-luna", "holder_id": "h-501", "holder_name": "Café Luna",
+  "is_merchant": true},
+ {"key": "@cafeluna", "account": "acc-luna-c", "holder_id": "h-501"},
+ {"customer_consent": true}]
+```
+
+A lookup and its answer:
 
 ```json
 {"key": "@CafeLuna", "payer_ref": "a-7f31", "uetr": "5b0c1e7a-0000-4000-8000-000000000001"}
@@ -262,21 +280,29 @@ class PayerBank(Protocol):
     def status(self, uetr: str) -> Literal["in_progress", "completed", "rejected"]: ...
 
 
+class PayeeBank(Protocol):                        # what the till may ask of the café's bank
+    def credits(self, account: str, after: str) -> list[tuple[str, int, str | None]]: ...
+    # uetr, amount, reference; `after` is the last uetr that the till has stored
+    def refund(self, uetr: str, request_key: str) -> str: ...   # uetr of the new payment
+
+
 class Till(Protocol):
     def charge(self, amount_minor: int, expires_in_s: int) -> tuple[str, str]: ...   # reference, code
     def on_credit(self, bank: str, uetr: str, amount_minor: int, reference: str | None) -> None: ...
     def state(self, reference: str) -> Literal["WAITING", "PAID", "EXPIRED", "CANCELLED"]: ...
 ```
 
+The café's bank calls `on_credit` after each credit, one hop of 100 ms away. The till calls `credits` when it starts, and every 30 seconds while a charge is `WAITING`, so a lost call repairs itself.
+
 Between bank and rail, use the `pacs.008`, `pacs.002` and `pacs.028` of B3 §5.3. The reference goes into `RmtInf` (R3). Events: `alias.active`, `alias.cancelled`, `instant_order.completed`, `instant_order.rejected`, `instant_order.unknown`.
 
 ### 5.4 Limits against harvesting
 
-A directory that answers everybody is a telephone book for criminals. DICT publishes its rule: a natural person has 100 points for lookups, and gets 2 back per minute. A lookup of an existing key costs 1, an unknown key **20**, and a payment that follows gives 1 back. Use the same numbers per `payer_ref`.
+A directory that answers everybody is a telephone book for criminals. DICT publishes its rule: a natural person has 100 points for lookups, and gets 2 back per minute. A lookup of an existing key costs 1, an unknown key **20**, and a payment that follows gives 1 back. Use the same numbers per `payer_ref`, with one more rule: a lookup starts only if at least 20 points are left, otherwise the answer is 429. The cost is taken after the answer. If the limit depended on the result, a 429 would reveal which keys exist.
 
 ## 6. State machines
 
-**Key** (`alias` in R13). R13 writes that a key is *suspended* while it is `moving`. Here this means: suspended for **changes**. Lookups still get the old account, because of rule 1.
+**Key** (`alias` in R13). While it is `moving`, no other change of the key is allowed. What a lookup gets in this time is left to each directory by R13. Here it still gets the old account, because of rule 1.
 
 ```text
           register          move opened             old bank confirms
@@ -293,7 +319,7 @@ A directory that answers everybody is a telephone book for criminals. DICT publi
 | The old bank is silent | The move expires after 24 hours (own rule), the key stays where it is, an alert goes to a person |
 | The café closes its account at Bank B | Only after the move, and at least 75 s later: 60 s for old lookups, 10 s for the rail, 5 s of margin |
 
-**Order** (`instant_order` in R13). Bank A sees `created`, `reserved`, `submitted`, `settled`, `completed`, `rejected` and `unknown`. The steps `guaranteed` and `accepted` happen at the rail. After 15 seconds without an answer the state is `unknown`, and `pacs.028` asks. The rail closes unknown references as in B3 §6.
+**Order** (`instant_order` in R13). Bank A sees `created`, `reserved`, `submitted`, `settled`, `completed`, `rejected` and `unknown`. The steps `guaranteed` and `accepted` happen at the rail, so your table gets the direct step from `submitted` to `settled`. As in B3, Bank A posts at once when it accepts the order: in `reserved`, the amount already stands on `transfer:in-transit`, and no separate hold is needed. (B11 does it the other way: a hold first, one posting after the settlement.) The café's bank uses `instant_in` of R13. After 15 seconds without an answer the state is `unknown`, and `pacs.028` asks. The rail closes unknown references as in B3 §6.
 
 **Charge:** only a credit reported by the café's bank leads from `WAITING` to `PAID`.
 
@@ -439,7 +465,7 @@ The order for the refund and the row in `till_receipts` belong to one transactio
 <details markdown="1">
 <summary><strong>4 · T10 blocks honest customers</strong></summary>
 
-Give the point back when the *order* is sent and not when it is settled. The directory learns this from the bank, by `uetr`. The upper limit stays 100.
+Give the point back when the *order* is sent (`POST /resolutions/{id}/sent`) and not when it is settled. Give it back once per lookup. The upper limit stays 100.
 
 </details>
 
@@ -457,6 +483,6 @@ Give the point back when the *order* is sent and not when it is settled. The dir
 - [Banco de la República, circular DSP-465 of 20 November 2026](https://www.banrep.gov.co/sites/default/files/reglamentacion/archivos/junta-directiva-boletin-29-2026.pdf): *portabilidad* and its missing specification (annex 1).
 - [PostgreSQL, transaction isolation](https://www.postgresql.org/docs/current/transaction-iso.html): how a locking `SELECT` checks its condition again. Page read.
 - [EMVCo, QR codes](https://www.emvco.com/emv-technologies/qr-codes/): the format; details and sources in R5.
-- Banks, keys, times and limits are invented, except the points of DICT. The codes, the random histories and the two numbers for the wrong ways come from programs that were run.
+- Banks, keys, times and limits are invented, except the points of DICT. The codes, the random histories and the two numbers for the wrong ways were calculated with a reference model.
 
-Checked on 22 December 2026.
+Checked on 23 December 2026.

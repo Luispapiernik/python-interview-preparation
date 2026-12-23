@@ -84,13 +84,14 @@ CREATE TABLE rule_version (
   PRIMARY KEY (rule, version)
 );
 CREATE TABLE monitored_transaction (
-  ledger_transaction uuid PRIMARY KEY,             -- one row per ledger transaction, once
-  party_id        bigint NOT NULL,
+  ledger_transaction uuid NOT NULL,
+  party_id        bigint NOT NULL,                 -- a transfer between two wallets has two rows
   happened_on     date   NOT NULL,                 -- event time: decides the window
   received_at     timestamptz NOT NULL,
   amount_minor    bigint NOT NULL,
   channel         text   NOT NULL,
-  counterparty    text   NOT NULL
+  counterparty    text   NOT NULL,
+  PRIMARY KEY (ledger_transaction, party_id)       -- each side once, also if the event comes twice
 );
 CREATE TABLE completeness_run (                    -- also stored when nothing is missing
   day date, product text, ledger_count bigint, ledger_sum bigint,
@@ -100,9 +101,22 @@ CREATE TABLE permission (                          -- the only table that other 
   party_id        bigint PRIMARY KEY,
   payout          text NOT NULL CHECK (payout IN ('allow', 'wait', 'stop')),
   message_key     text NOT NULL,                   -- 'under_review', 'documents_needed'
-  valid_until     date                             -- every 'wait' has an end
+  valid_until     date,
+  CHECK (payout <> 'wait' OR valid_until IS NOT NULL)      -- every 'wait' has an end
+);
+ALTER TABLE aml_case ADD COLUMN party_id bigint NOT NULL REFERENCES party;
+ALTER TABLE aml_case ADD COLUMN task text CHECK (task IN ('write_report', 'report_unconfirmed'));
+CREATE TABLE case_decision (                       -- F8 and T11: two persons, enforced here
+  case_id bigint NOT NULL REFERENCES aml_case, seq int NOT NULL,
+  decision text NOT NULL CHECK (decision IN ('escalate', 'dismiss', 'report', 'hold', 'freeze', 'release')),
+  proposed_by text NOT NULL, decided_by text NOT NULL, reason text NOT NULL,
+  legal_basis text, decided_at timestamptz NOT NULL,
+  CHECK (decision = 'dismiss' OR decided_by <> proposed_by),
+  PRIMARY KEY (case_id, seq)
 );
 ```
+
+An analyst may close a case alone as explained; everything else needs two names.
 
 **The reason for an alert** isn't a text. `aml_alert.facts` holds rule version, window, the ids of the transactions, the computed numbers and the profile version. From this row alone, a program must be able to recompute why the rule fired:
 
@@ -112,7 +126,7 @@ CREATE TABLE permission (                          -- the only table that other 
  "transactions": ["9b1c…", "a07e…", "c4d2…"]}
 ```
 
-**Postings.** The books are Acme Pay's. R1 has no accounts for held money, so this project adds two liabilities: `held:review:<customer>` and `blocked:sanctions:<customer>`. They stay two accounts, because their legal reasons and their exits differ.
+**Postings.** The books are Acme Pay's. Held money has two liability accounts in R1: `held:review:<customer>` (W20) and `blocked:sanctions:<customer>` (W21). They stay two accounts, because their legal reasons and their exits differ.
 
 A hold after an escalation. Two more payments of 1,100.00 have reached a customer whose case is open:
 
@@ -155,9 +169,9 @@ A refused merchant whose sales of 500.00 were held: refund them to the buyers (R
               "valid_until": "2026-11-20"}}
 ```
 
-**Events in:** `transaction.posted` from the ledger, with amount, account, time and counterparty; `merchant.*` and `account.*` from B6. **Events out:** `permission.changed` with the answer above, and `case.escalated` or `case.reported` with *only the case id* (R13 §4.3).
+**Events in:** `ledger_transaction.posted` of B1, with entries and effective time. Take one row per wallet or merchant account in it; channel and counterparty come from the payment behind it. Also `merchant.*` from B6 and `account.*` from B2. **Events out:** `permission.changed` with the answer above, which is the only one that other systems may receive. `case.escalated` and `case.reported` carry *only the case id* (R13 §4.3) and stay on a channel inside compliance.
 
-**Daily control file** from the ledger: `day;product;count;sum`. The ledger produces it from its own tables, never from the stream that feeds you.
+**Daily control file** from the ledger: `day;product;count;sum`, counted in the same way, per transaction and customer account. The ledger produces it from its own tables, never from the stream that feeds you.
 
 **List file** (invented format), one line per entry, header with version, date and number of entries:
 
@@ -217,7 +231,7 @@ Rule set of G18.1: points 25 for a cash business, 40 for a high-risk country, 40
 
 **T3.** With the list and the twelve cases of G18.3, and the word "limited" added to the noise words, the threshold 0.80 finds 6 of 6 with no false alarm. The threshold 0.95 misses 3. This test runs at every build. A change that misses one case fails the build.
 
-**T4.** On 10 October the list gets the entry *Marta Oberfeld, 1970*. Customer Marta Oberfeld, birth year unknown, was accepted in August. The delta run compares 400 customers with one entry, finds one hit, and sets the permission to `wait` before a person looks. After the confirmation the freeze is booked. A second import of the same file changes nothing.
+**T4.** On 10 October the list gets the entry *Marta Oberfeld, 1970*. In the data set of 8.3, customer 42 is called Marta Oberfeld, birth year unknown, accepted in August; the others are called `Muster 000` to `Muster 399`. The delta run compares 400 customers with one entry, finds one hit, and sets the permission to `wait` before a person looks. After the confirmation the freeze is booked. A second import of the same file changes nothing.
 
 ### 8.3 Monitoring: the labelled data set
 
@@ -238,9 +252,9 @@ Build it by the following table, without random numbers. Customers 0 to 399, day
 | 396, 397 | 4,000 | E, and 6 × 1,100 from strangers on D, 2,100 out on D+2, D+3, D+4 | **suspicious** |
 | 398, 399 | 4,000 | E, and 4 × 900 from strangers on D, 3,500 out on D+1 | **suspicious** |
 
-E, an employee, means in both months: the declared amount from the employer on days 25 and 55; 40% of it to the landlord on the next day; eight card payments of 50, on days 3, 6, … 24 and 33, 36, … 54. Each stranger, friend and member is a different counterparty. Check your generator: **8,454 transactions, 7,200,400 in, 1,676,200 out**, 1,235 of them in cash.
+The *segment* is `shop` for shops, `association` for associations, and `person` for all others. E, an employee, means in both months: the declared amount from the employer on days 25 and 55; 40% of it to the landlord on the next day; eight card payments of 50, on days 3, 6, … 24 and 33, 36, … 54. Each stranger, friend and member is a different counterparty. Check your generator: **8,454 transactions, 7,200,400 in, 1,676,200 out**, 1,235 of them in cash.
 
-**The rules.** Version 1 is G18.4. A window of *n* days is the period of *n* days that ends with a transaction. A rule fires at most once per customer. In `pass-through`, all money out counts, card payments too. Version 2 keeps every condition that the table doesn't change:
+**The rules.** Version 1 is the program of G18.4, whatever version its labels show. A window of *n* days is the period of *n* days that ends with a transaction. A rule fires at most once per customer. In `pass-through`, all money out counts, card payments too. Version 2 keeps every condition that the table doesn't change:
 
 | Rule | Version 1 | Version 2 |
 |---|---|---|
@@ -359,4 +373,4 @@ Don't filter fields in the API. Let the case system *push* the permission into a
 - [State Secretariat for International Finance, Anti-Money Laundering Act](https://www.sif.admin.ch/en/anti-money-laundering-act-amla): the revised Swiss act and the transparency act in force since 1 October 2026.
 - The data set, rules, limits, list entries and points are invented. The results in T3, T5, T6 and T8 were calculated with a reference implementation.
 
-Checked on 22 December 2026.
+Checked on 23 December 2026.

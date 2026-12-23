@@ -72,7 +72,7 @@ Only transfers over B3's rails change Bank A's balance at the central bank (`ban
 
 ## 4. Data model and postings
 
-Add these tables to the ledger. The other tables (`customers`, `arrangements`) are in G16.1, `loan_schedules` and `loan_payments` in G16.5, `gl_batches`, `gl_batch_items` and `gl_lines` in G14.7. Give `loan_payments` a column `booked_on` as well, because "what did we know on day *d*" is a question about business days.
+Add these tables to the ledger. The other tables (`customers`, `arrangements`) are in G16.1, `loan_schedules` and `loan_payments` in G16.5, `gl_batches`, `gl_batch_items` and `gl_lines` in G14.7. `product_terms` below replaces the table `products` of G16.1, so an arrangement names only its product, and the day decides which terms apply. `loan_payments` has three dates; `known_on` in section 5 means `booked_on`, because "what did we know on day *d*" is a question about business days. The export takes the transactions with `booked_on = d`, not all that are new.
 
 ```sql
 CREATE TABLE transaction_dates (
@@ -108,6 +108,9 @@ CREATE TABLE bank_days (
 );
 CREATE TABLE eod_steps (day date REFERENCES bank_days, step text, finished_at timestamptz NOT NULL,
                         PRIMARY KEY (day, step));
+CREATE TABLE eod_rates (                         -- the rates that this night really used: never changed
+  day date REFERENCES bank_days, product text, credit_bps int NOT NULL, debit_bps int NOT NULL,
+  PRIMARY KEY (day, product));
 ```
 
 **The chart** (invented numbers; the second column is what the export maps to):
@@ -119,9 +122,9 @@ CREATE TABLE eod_steps (day date REFERENCES bank_days, step text, finished_at ti
 | `interest-receivable:loans` | 1210 | Loan engine: interest accrued minus paid |
 | `allowance:credit-losses` | 1290 | `provisions`, latest target per loan |
 | (no ledger account) overdrafts | 1300 | Accounts below zero |
-| `interest-receivable:overdrafts` | 1310 | `accruals`, side debit |
+| `interest-receivable:overdrafts` | 1310 | `accruals`, side debit, minus interest already charged |
 | `deposit:<customer>:current`, `…:savings` | 2100, 2200 | The accounts |
-| `interest-payable:savings` | 2300 | `accruals`, side credit |
+| `interest-payable:savings` | 2300 | `accruals`, side credit, minus interest already paid out |
 | `transfer:in-transit`, `clearing:interbank` | 2500, 2510 | Transfers by state |
 | `loan-unapplied` | 2600 | Loan engine: `unapplied` |
 | `suspense:receipts` | 2900 | Work list |
@@ -143,7 +146,9 @@ The accrual of day *d* for one account and one month, by hand:
  change = target - sum of change_minor already stored for this month
 ```
 
-Compute it for the current month *and* for each earlier month whose balances were changed by a late value date. Months belong to the interest engine only; the entry is always booked today. Whatever the night itself books on customer accounts (interest, fees, collection) has `booked_on = d` and `value_on = d + 1`.
+Compute it for the current month *and* for each earlier month whose balances were changed by a late value date. Months belong to the interest engine only; the entry is always booked today. Whatever the night itself books on customer accounts (interest, fees, collection) has `booked_on = d` and `value_on = d + 1`. The rows in `accruals` are written in the same database transaction as their posting.
+
+One exception has two sides. A collection is debited from Beat's account with `value_on = d + 1`, but in the loan engine it is a payment *of day d*: `value_date = booked_on = d`. Otherwise everybody who pays by collection would be one day late.
 
 **Entries.** Payments follow R1: A1 (internal), A2 to A4 (batch), A5 (instant), A8 (unknown receiver), L1 (loan paid out). The entries of the night are below, with the amounts of the golden run in section 8.
 
@@ -215,11 +220,14 @@ Books of Bank A, provision, closing 8 July (target 59.97, before 68.72):
 | `POST /accounts` | `Idempotency-Key` | unknown product |
 | `GET /accounts/{id}/balance?booked_on=…` | – | – |
 | `POST /holds` = `reserve` | `payment_id` | `not_enough_money`, `account_blocked` |
-| `POST /postings` = `book` | `payment_id` + `event_kind` | `day_closed`, `no_rule` |
+| `POST /postings` = `book` | `payment_id` + `event_kind` | `no_rule`, `account_blocked` |
 | `DELETE /holds/{payment_id}` = `release` | `payment_id` | – |
 | `POST /credits` = `credit` | `rail_reference` | `account_closed` → suspense |
 | `POST /loans` | `Idempotency-Key` | – |
 | `GET /loans/{id}/position?as_of=…&known_on=…` | – | – |
+| `POST /suspense/{transaction_id}/assign` ✱ | `transaction_id` | `already_assigned` |
+
+✱ waits until another person confirms it with `POST /approvals/{id}`.
 
 ```json
 {"request":  {"payment_id": "o3", "event_kind": "transfer_out", "account": "deposit:carla:current",
@@ -228,9 +236,17 @@ Books of Bank A, provision, closing 8 July (target 59.97, before 68.72):
               "balance_minor": -20000, "available_minor": 30000}}
 ```
 
-The caller never sends `booked_on`; the core sets it to the open day. A `value_on` in the past needs a reason and a second person.
+The other two bodies that the golden run needs:
 
-**Operator:** `POST /days/{day}/close` starts or continues the run, `GET /days/{day}` shows state, steps and failed controls. **Events** (R13 §4): `day.closing`, `day.stopped`, `day.closed`, `account.*`, `loan.in_arrears`, `loan.current`, `loan.defaulted`.
+```json
+{"POST /loans": {"loan_id": "L1", "account": "deposit:beat:current", "principal_minor": 600000,
+                 "rate_bps": 1000, "first_due": "2027-07-01", "instalments": 6},
+ "POST /suspense/7c1f…/assign": {"to": "loan:L1", "value_on": "2027-07-01", "reason": "found by name"}}
+```
+
+The caller never sends `booked_on`; the core sets it to the open day. A `value_on` in the past needs a reason and a second person. For a payment from outside, the rail's message gives the value date.
+
+**Operator:** `POST /days/{day}/close` starts or continues the run, `GET /days/{day}` shows state, steps and failed controls. `POST /days/{day}/corrections` ✱ is the only call that names a day: it books an entry on the day that is `stopped`, and answers `day_closed` in every other state. **Events** (R13 §4, where the first three are called `bank_day.*`): `day.closing`, `day.stopped`, `day.closed`, `account.*`, `loan.in_arrears`, `loan.current`, `loan.defaulted`.
 
 **File for the general ledger,** one per day. The batch number is the date, so a repetition is recognisable:
 
@@ -247,7 +263,7 @@ The caller never sends `booked_on`; the core sets it to the open day. A `value_o
 
 ## 6. State machines
 
-`account`, `loan`, `hold`, `transfer_out` and `transfer_in` come from R13. R13 has no machine for the day, so this project adds `bank_day`:
+`account`, `loan`, `hold`, `transfer_out`, `transfer_in` and `bank_day` come from R13. The last one was made for this project (R13 §3.23):
 
 ```text
  open ──▶ closing ──▶ controlled ──▶ exported ──▶ closed
@@ -264,7 +280,7 @@ The caller never sends `booked_on`; the core sets it to the open day. A `value_o
 - A dead worker leaves `closing`. That isn't an error state: the next start continues with the first step that isn't in `eod_steps`.
 - An outgoing transfer in state `unknown` doesn't stop the night. Its amount stays in `transfer:in-transit`, on a list with an age.
 
-⚠️ `eod_steps` only saves time. If the process dies after a step and before its row, the step runs twice. The posting keys (`accrual:savings:2027-07-02`, `fee:<account>:2027-06-30`, `collect:L1:2027-07-01`, `provision:L1:2027-07-08`) must make that harmless.
+⚠️ `eod_steps` only saves time. If the process dies after a step and before its row, the step runs twice. The posting keys (`accrual:savings:2027-07-02`, `interest:<account>:2027-06-30`, `fee:<account>:2027-06-30`, `collect:L1:2027-07-01`, `provision:L1:2027-07-08`) must make that harmless.
 
 ## 7. Failure list
 
@@ -283,7 +299,7 @@ F8 is the exception to the rule of repeatable calculation. A collection is an *a
 
 ## 8. Acceptance tests
 
-**The golden run.** Start on 15 June 2027, close thirty days, the last one is 14 July. Terms: *everyday* 0% credit, 12% debit interest, overdraft 500.00, fee 5.00 a month in full, also in the month of opening. *Savings* 1%, no fee.
+**The golden run.** Start on 15 June 2027, close thirty days, the last one is 14 July. Terms: *everyday* 0% credit, 12% debit interest, overdraft 500.00, fee 5.00 a month in full, also in the month of opening. *Savings* 1%, no fee. Money from other banks arrives by gross settlement (A5). Batch orders are given after the last file of B3, 14:30, so they settle on the next day. (B3 is closed at weekends; no batch payment here falls on one.)
 
 | Booked on | Event | CHF |
 |---|---|---|
@@ -291,13 +307,13 @@ F8 is the exception to the rule of repeatable calculation. A collection is an *a
 | | From other banks: Ana current, Ana savings, Carla current | 3,000.00, 10,000.00, 200.00 |
 | | Loan L1 to Beat's current account, 10%, six instalments on the 1st, July to December | 6,000.00 |
 | 16 June | Beat → Bank B, batch; settled 17 June | 5,695.00 |
-| 20 June | Carla → Ana, internal | 500.00 |
+| 20 June | Carla → Ana's current account, internal | 500.00 |
 | 25 June | Carla's salary from outside | 1,000.00 |
 | 28 June | Carla → Bank B, batch; settled 29 June | 900.00 |
 | 1 July | From Bank B, no usable reference → suspense | 729.37 |
 | 2 July | To Ana's savings, **value date 28 June** | 2,000.00 |
 | 8 July | The 729.37 is assigned to L1, value date 1 July | |
-| 14 July | Ana → Bank B, accepted, not cleared yet | 100.00 |
+| 14 July | Ana's current account → Bank B, batch, accepted, not cleared yet | 100.00 |
 
 **The schedule of L1.** The instalment is the annuity for six full months, 1,029.37. The first period has only 16 days, so its interest is 6,000 × 10% × 16 / 360 = 26.67. The last instalment takes the rest:
 
@@ -307,7 +323,7 @@ F8 is the exception to the rule of repeatable calculation. A collection is an *a
 | 1 Aug | 41.64 | 987.73 | | 1 Nov | 16.74 | 1,012.63 |
 | 1 Sep | 33.41 | 995.96 | | 1 Dec | 8.31 | 996.72 |
 
-The nightly accrual follows this schedule: interest of the period × days elapsed under 30E/360 / days of the period, rounded, minus what is posted.
+The nightly accrual follows this schedule: interest of the period × days elapsed under 30E/360 / days of the period, rounded, minus what is posted. When day *d* is closed, the days count from the start of the period to *d + 1*, since the night is included: 10 days on 24 June, 16 on 30 June.
 
 **Checkpoints after the close of each day:**
 
@@ -365,7 +381,7 @@ The nightly accrual follows this schedule: interest of the period × days elapse
 |---|---|
 | State and age of the oldest day that isn't `closed` | Not `closed` at 06:00: wake somebody |
 | Duration per step against the last 30 days | 50% longer than usual |
-| Accrual per product, without repairs of earlier nights, against balance × *yesterday's* rate / 365. If an approved version starts today, its rate | More than 5% and more than 0.02 per account: `stopped` |
+| Interest of this one night per product (balance × tonight's rate / 365, without repairs of earlier nights) against balance × the rate in `eod_rates` for the night before. If an approved version starts today, against its rate | More than 5% and more than 0.02 per account: `stopped` |
 | Items and age in `suspense:receipts`, `transfer:in-transit`, `unknown` | Older than one day |
 | Failed controls, by name | Any |
 
@@ -374,7 +390,7 @@ The nightly accrual follows this schedule: interest of the period × days elapse
 1. Read the failed control: detail, total, difference, list of accounts.
 2. Don't touch the closed days and don't switch off the control. Payments of the new day continue.
 3. Find the cause: a posting without detail, a detail without posting, a wrong parameter.
-4. Correct with a new entry (G14.5) on the day that is closing, with reason and second person.
+4. Correct with a new entry (G14.5) on the stopped day, through `POST /days/{day}/corrections`, with reason and second person.
 5. Start the close again. It repeats the controls and then exports.
 
 **Deployment.** One database, one API process, one EOD worker with a lease, so that a second one waits. Never deploy a change of the calculation between `closing` and `closed`. A new version of the interest code first runs beside the old one for a month of data, and the difference must be explained account by account.
@@ -438,4 +454,4 @@ You probably round 1/30 of the interest each night. Compute the accrued total up
 - [Oracle FLEXCUBE, end of cycle operations](https://docs.oracle.com/cd/E64763_01/html/AEOD/Oper_03.htm): the stages, what blocks the first one, the status and rerun of a batch.
 - Interest methods, the order of the night and the control accounts are general banking knowledge, explained in G3.2, G14.7, G16.2 and G16.5. All products, rates, probabilities and account numbers are invented. The figures of the golden run were calculated with a reference implementation.
 
-Checked on 22 December 2026.
+Checked on 23 December 2026.
